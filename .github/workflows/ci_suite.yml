@@ -30,6 +30,9 @@ jobs:
       - name: Установка зависимости парсера карт
         run: python -m pip install bidict==0.22.0
 
+      - name: Тест автоматических меток PR
+        run: python -m unittest tools.ci.test_pr_labels
+
       - name: Тест проверки совместимости с Voidworks
         run: python -m unittest tools.ci.test_voidworks_compat
 
