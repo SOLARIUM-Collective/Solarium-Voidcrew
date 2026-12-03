@@ -47,29 +47,29 @@ export function Hulls(props: { ctx: YardCtx }) {
   const hy = TOP + 1;
   out.push(
     <Put key="hh" x={3} y={hy} cls="dim">
-      HULL
+      КОРПУС
     </Put>,
     <Put key="hc" x={crewAt} y={hy} cls="dim">
-      CREW
+      ЭКИПАЖ
     </Put>,
     <Put key="hr" x={roomsAt} y={hy} cls="dim">
-      ROOMS
+      ОТСЕКИ
     </Put>,
     <Put key="hp" x={price} y={hy} cls="dim">
-      PRICE
+      ЦЕНА
     </Put>,
   );
   if (showModel) {
     out.push(
       <Put key="hm" x={28} y={hy} cls="dim">
-        MODEL
+        МОДЕЛЬ
       </Put>,
     );
   }
   if (showFin) {
     out.push(
       <Put key="hf" x={fin} y={hy} cls="dim">
-        FINISH
+        ОТДЕЛКА
       </Put>,
     );
   }
@@ -96,9 +96,9 @@ export function Hulls(props: { ctx: YardCtx }) {
     const cost = partsOf(hl.cost);
     const priceText = owned
       ? cost && !hl.free && !own.free
-        ? 'OWNED'
-        : 'FREE'
-      : `${cost} PARTS`;
+        ? 'КУПЛЕН'
+        : 'БЕСПЛАТНО'
+      : `${cost} ДЕТ.`;
     if (sel) {
       out.push(
         <Put key={`bar${i}`} x={1} y={y} cls="inv">
@@ -202,7 +202,7 @@ export function Hulls(props: { ctx: YardCtx }) {
 
   return (
     <>
-      <Frame x={0} y={TOP} w={lw} h={h} title={`HULLS  ${catalog.length}`} />
+      <Frame x={0} y={TOP} w={lw} h={h} title={`КОРПУСА  ${catalog.length}`} />
       {out}
       {split && !!hull && (
         <HullRecord ctx={ctx} hull={hull} x={lw + 1} w={cols - lw - 1} />

@@ -481,7 +481,7 @@ const Surveying = () => {
         ? {
             content: 'Open map',
             action: 'map',
-            disabled: selectedTarget.mappable ? false : true,
+            disabled: !selectedTarget.mappable,
             tooltip: selectedTarget.mappable
               ? undefined
               : 'Mapping is not yet unlocked',
@@ -582,9 +582,7 @@ const Surveying = () => {
             icon="globe"
             fontSize={3}
             tooltip={currentOption.tooltip ? currentOption.tooltip : undefined}
-            disabled={
-              shipMoving === 0 ? true : currentOption.disabled ? true : false
-            }
+            disabled={shipMoving === 0 || !!currentOption.disabled}
             onClick={() => {
               if (!currentOption.action) {
                 return;
@@ -1352,7 +1350,7 @@ const Research = () => {
             textColor={currentThemeColors?.buttonText}
             icon="print"
             fontSize={3}
-            disabled={!bankedPoints || bankedPoints === 0 ? true : false}
+            disabled={!bankedPoints || bankedPoints === 0}
             onClick={() => {
               act('printResearch');
             }}
@@ -1395,7 +1393,7 @@ const Settings = () => {
               act('downloadData');
             }}
             tooltip={surveyDataDisk ? undefined : 'no disk loaded'}
-            disabled={surveyDataDisk ? false : true}
+            disabled={!surveyDataDisk}
           >
             Load
           </Button>
@@ -1410,7 +1408,7 @@ const Settings = () => {
               act('saveData');
             }}
             tooltip={surveyDataDisk ? undefined : 'no disk loaded'}
-            disabled={surveyDataDisk ? false : true}
+            disabled={!surveyDataDisk}
           >
             Save
           </Button>
@@ -1425,7 +1423,7 @@ const Settings = () => {
             onClick={() => {
               act('eject');
             }}
-            disabled={surveyDataDisk ? false : true}
+            disabled={!surveyDataDisk}
           >
             Eject
           </Button>

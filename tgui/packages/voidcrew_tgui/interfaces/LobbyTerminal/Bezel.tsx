@@ -16,12 +16,12 @@ import type { LobbyData } from './types';
 type KeyId = 'join' | 'ready' | 'notready' | 'observe' | 'character' | 'start';
 
 const KEY_LABEL: Record<KeyId, string> = {
-  join: 'JOIN',
-  ready: 'READY',
-  notready: 'READY',
-  observe: 'OBSERVE',
-  character: 'CHARACTER',
-  start: 'START',
+  join: 'ВОЙТИ',
+  ready: 'ГОТОВ',
+  notready: 'ГОТОВ',
+  observe: 'НАБЛЮДАТЬ',
+  character: 'ПЕРСОНАЖ',
+  start: 'СТАРТ',
 };
 
 function Key(props: {
@@ -133,7 +133,7 @@ export function Bezel(props: {
                 <Key
                   id={ready ? 'ready' : 'notready'}
                   disabled={!preRound}
-                  title={ready ? 'Ready' : 'Not ready'}
+                  title={ready ? 'Готов' : 'Не готов'}
                   onClick={() => act('ready')}
                 />
                 <span
@@ -144,27 +144,27 @@ export function Bezel(props: {
               <Key
                 id="join"
                 disabled={data.phase !== 'playing'}
-                title="Join"
+                title="Присоединиться"
                 onClick={() => act('join')}
               />
             )}
             <Key
               id="observe"
               disabled={!data.can_observe}
-              title="Observe"
+              title="Наблюдать"
               onClick={() => act('observe')}
             />
             <Key
               id="character"
               disabled={!data.prefs_ready}
               lit={characterLit}
-              title="Character"
+              title="Персонаж"
               onClick={onCharacter}
             />
             {data.localhost_admin && preRound ? (
               <Key
                 id="start"
-                title="Start now"
+                title="Начать сейчас"
                 onClick={() => act('start_now')}
               />
             ) : null}
@@ -185,31 +185,31 @@ export function Bezel(props: {
             )}
             <SmallButton
               id="wiki"
-              title="Wiki"
+              title="Вики"
               disabled={!data.wiki}
               onClick={() => act('wiki')}
             />
             <SmallButton
               id="poll"
-              title="Polls"
+              title="Опросы"
               disabled={!data.polls}
               mark={data.polls === 2}
               onClick={() => act('polls')}
             />
             <SmallButton
               id="crew_manifest"
-              title="Crew manifest"
+              title="Список экипажа"
               onClick={() => act('manifest')}
             />
             <SmallButton
               id="settings"
-              title="Settings"
+              title="Настройки"
               disabled={!data.prefs_ready}
               onClick={() => act('settings')}
             />
             <SmallButton
               id="changelog"
-              title="Changelog"
+              title="Список изменений"
               onClick={() => act('changelog')}
             />
           </div>
@@ -229,7 +229,11 @@ const LEGEND_CSS = `
   font-family: 'VCR', monospace; font-size: calc(var(--s) * 10px);
   line-height: calc(var(--s) * 22px); text-align: center; }
 .lt-sbtn.is-focus .lt-discord-label { background: #7effbf; color: #07130d; }
-.lt-key-legend { display: none; }
+.lt-key { position: relative; }
+.lt-key .lt-key-legend { display: block; position: absolute;
+  left: calc(var(--s) * 6px); right: calc(var(--s) * 6px); top: calc(var(--s) * 9px); height: calc(var(--s) * 13px);
+  background: #36373a; color: #7effbf; font-family: 'VCR', monospace; font-size: calc(var(--s) * 9px);
+  line-height: calc(var(--s) * 13px); text-align: center; letter-spacing: calc(var(--s) * 1px); }
 .lt-key--start { width: calc(var(--s) * 52px); height: calc(var(--s) * 34px); position: relative;
   background: #9aa39f; box-shadow: inset 0 0 0 calc(var(--s) * 2px) #20202a; }
 .lt-key--start .lt-key-legend, .lt-ph .lt-key-legend { display: block; position: absolute;

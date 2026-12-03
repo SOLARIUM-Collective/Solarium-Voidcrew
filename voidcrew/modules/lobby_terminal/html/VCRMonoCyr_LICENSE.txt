@@ -1,0 +1,8 @@
+﻿The FontStruction “VCRMonoCyr”
+(https://fontstruct.com/fontstructions/show/1149521) by “usr_share” is
+licensed under a Creative Commons Attribution license
+(http://creativecommons.org/licenses/by/3.0/).
+“VCRMonoCyr” was originally cloned (copied) from the FontStruction “VCR
+Font” (https://fontstruct.com/fontstructions/show/734610) by
+“unknownthingamabob”, which is licensed under a Creative Commons Attribution
+license (http://creativecommons.org/licenses/by/3.0/).

@@ -7064,8 +7064,12 @@
 #include "voidcrew\mapping\ship_crew\patrol_bee.dm"
 #include "voidcrew\mapping\ship_crew\squab.dm"
 #include "voidcrew\mapping\shuttles\_shuttle.dm"
+#if defined(ASTRAMILITARUM) && !defined(HORUSHERESY)
+#include "Astramilitarum\translations\voidcrew\mapping\shuttles\bogatyr.dm"
+#else
 #if !defined(ASTRAMILITARUM) || !defined(HORUSHERESY)
 #include "voidcrew\mapping\shuttles\bogatyr.dm"
+#endif
 #endif
 #include "voidcrew\mapping\shuttles\box.dm"
 #include "voidcrew\mapping\shuttles\boyardee.dm"
@@ -7205,29 +7209,61 @@
 #include "voidcrew\modules\bounties\bounty_ai_human.dm"
 #include "voidcrew\modules\bounties\bounty_ai_meek.dm"
 #include "voidcrew\modules\bounties\bounty_ai_normal.dm"
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\bounties\bounty_board.dm"
+#else
 #include "voidcrew\modules\bounties\bounty_board.dm"
+#endif
 #include "voidcrew\modules\bounties\bounty_boss.dm"
 #include "voidcrew\modules\bounties\bounty_boss_kits.dm"
 #include "voidcrew\modules\bounties\bounty_chrome.dm"
 #include "voidcrew\modules\bounties\bounty_combat_sense.dm"
 #include "voidcrew\modules\bounties\bounty_companions.dm"
 #include "voidcrew\modules\bounties\bounty_criminal.dm"
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\bounties\bounty_identity.dm"
+#else
 #include "voidcrew\modules\bounties\bounty_identity.dm"
+#endif
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\bounties\bounty_kingpin.dm"
+#else
 #include "voidcrew\modules\bounties\bounty_kingpin.dm"
+#endif
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\bounties\bounty_lair.dm"
+#else
 #include "voidcrew\modules\bounties\bounty_lair.dm"
+#endif
 #include "voidcrew\modules\bounties\bounty_lair_mafia.dm"
 #include "voidcrew\modules\bounties\bounty_lair_maps.dm"
 #include "voidcrew\modules\bounties\bounty_lair_types.dm"
 #include "voidcrew\modules\bounties\bounty_looks.dm"
 #include "voidcrew\modules\bounties\bounty_outfits.dm"
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\bounties\bounty_outpost.dm"
+#else
 #include "voidcrew\modules\bounties\bounty_outpost.dm"
+#endif
 #include "voidcrew\modules\bounties\bounty_placement.dm"
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\bounties\bounty_posting.dm"
+#else
 #include "voidcrew\modules\bounties\bounty_posting.dm"
+#endif
 #include "voidcrew\modules\bounties\bounty_restraints.dm"
 #include "voidcrew\modules\bounties\bounty_styles.dm"
 #include "voidcrew\modules\bounties\bounty_suits.dm"
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\bounties\bounty_turn_in.dm"
+#else
 #include "voidcrew\modules\bounties\bounty_turn_in.dm"
+#endif
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\bounties\bounty_types.dm"
+#else
 #include "voidcrew\modules\bounties\bounty_types.dm"
+#endif
 #include "voidcrew\modules\bounties\bounty_weapons.dm"
 #include "voidcrew\modules\bounties\chrome\bounty_chrome_cascade.dm"
 #include "voidcrew\modules\bounties\chrome\bounty_chrome_deadeye.dm"
@@ -7509,16 +7545,36 @@
 #include "voidcrew\modules\lich\lich_spells.dm"
 #include "voidcrew\modules\lich\lich_thrall.dm"
 #include "voidcrew\modules\lich\lich_wards.dm"
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\lobby_terminal\_lobby_terminal.dm"
+#else
 #include "voidcrew\modules\lobby_terminal\_lobby_terminal.dm"
+#endif
 #include "voidcrew\modules\lobby_terminal\lobby_assets.dm"
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\lobby_terminal\lobby_bezel.dm"
+#else
 #include "voidcrew\modules\lobby_terminal\lobby_bezel.dm"
+#endif
 #include "voidcrew\modules\lobby_terminal\lobby_character.dm"
 #include "voidcrew\modules\lobby_terminal\lobby_character_prefs.dm"
 #include "voidcrew\modules\lobby_terminal\lobby_character_preview.dm"
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\lobby_terminal\lobby_crews.dm"
+#else
 #include "voidcrew\modules\lobby_terminal\lobby_crews.dm"
+#endif
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\lobby_terminal\lobby_housing.dm"
+#else
 #include "voidcrew\modules\lobby_terminal\lobby_housing.dm"
+#endif
 #include "voidcrew\modules\lobby_terminal\lobby_tgui.dm"
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\lobby_terminal\lobby_yard.dm"
+#else
 #include "voidcrew\modules\lobby_terminal\lobby_yard.dm"
+#endif
 #include "voidcrew\modules\loot\abandoned_crate.dm"
 #include "voidcrew\modules\loot\gene_injectors.dm"
 #include "voidcrew\modules\loot\loot_guns.dm"
@@ -7584,8 +7640,16 @@
 #include "voidcrew\modules\missions\design.dm"
 #endif
 #include "voidcrew\modules\missions\gps_link.dm"
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\missions\mission_board.dm"
+#else
 #include "voidcrew\modules\missions\mission_board.dm"
+#endif
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\missions\mission_pad.dm"
+#else
 #include "voidcrew\modules\missions\mission_pad.dm"
+#endif
 #include "voidcrew\modules\missions\mission_target.dm"
 #include "voidcrew\modules\missions\player_bounty.dm"
 #include "voidcrew\modules\missions\site_dressing.dm"
@@ -7775,7 +7839,11 @@
 #include "voidcrew\modules\npc_ships\code\spawner_subsystem.dm"
 #include "voidcrew\modules\npc_ships\code\behaviors\ship_combat_behaviors.dm"
 #include "voidcrew\modules\npc_ships\code\behaviors\ship_movement_behaviors.dm"
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\npc_ships\code\bounty\bounty.dm"
+#else
 #include "voidcrew\modules\npc_ships\code\bounty\bounty.dm"
+#endif
 #include "voidcrew\modules\npc_ships\code\bounty\bounty_loot.dm"
 #include "voidcrew\modules\npc_ships\code\bounty\bounty_subsystem.dm"
 #include "voidcrew\modules\npc_ships\code\faction_pirates\faction_pirate_bosses.dm"
@@ -7783,7 +7851,11 @@
 #include "voidcrew\modules\npc_ships\code\faction_pirates\faction_pirate_equipment.dm"
 #include "voidcrew\modules\npc_ships\code\faction_pirates\faction_pirate_humans.dm"
 #include "voidcrew\modules\npc_ships\code\faction_pirates\faction_pirate_mobs.dm"
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\npc_ships\code\faction_pirates\faction_pirate_ships.dm"
+#else
 #include "voidcrew\modules\npc_ships\code\faction_pirates\faction_pirate_ships.dm"
+#endif
 #include "voidcrew\modules\npc_ships\code\faction_pirates\nt_patrol.dm"
 #include "voidcrew\modules\npc_ships\code\faction_pirates\pirate_siphon.dm"
 #include "voidcrew\modules\npc_ships\code\negotiation\cargo_demands.dm"
@@ -8160,6 +8232,7 @@
 #include "voidcrew\modules\trade\outpost_elevator.dm"
 #include "voidcrew\modules\trade\outpost_ghost_teleport.dm"
 #include "voidcrew\modules\trade\outpost_hangar.dm"
+#include "voidcrew\modules\trade\outpost_orbit.dm" // SOL-EDIT
 #include "voidcrew\modules\trade\outpost_jukebox.dm"
 #include "voidcrew\modules\trade\outpost_missions.dm"
 #include "voidcrew\modules\trade\outpost_quests.dm"
@@ -8239,9 +8312,17 @@
 #include "voidcrew\modules\tutorials\hooks_world.dm"
 #include "voidcrew\modules\tutorials\hooks_zones.dm"
 #include "voidcrew\modules\tutorials\preferences.dm"
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\tutorials\tutorial_catalog.dm"
+#else
 #include "voidcrew\modules\tutorials\tutorial_catalog.dm"
+#endif
 #include "voidcrew\modules\tutorials\tutorial_highlights.dm"
+#ifdef ASTRAMILITARUM
+#include "Astramilitarum\translations\voidcrew\modules\tutorials\tutorial_panel.dm"
+#else
 #include "voidcrew\modules\tutorials\tutorial_panel.dm"
+#endif
 #include "voidcrew\modules\tutorials\tutorial_progress.dm"
 #include "voidcrew\modules\tutorials\tutorial_ship_hud.dm"
 #include "voidcrew\modules\transporter\_transporter.dm"

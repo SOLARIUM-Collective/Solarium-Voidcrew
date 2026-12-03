@@ -377,7 +377,7 @@ const MissionBoardContent = () => {
                 {has_pad ? 'Подключена' : 'Не найдена'}
               </Box>
             </LabeledList.Item>
-            <LabeledList.Item label="MOD GPS">
+            <LabeledList.Item label="GPS модкостюма">
               <Button
                 icon="location-dot"
                 disabled={!has_mod_gps}
@@ -569,7 +569,7 @@ const RewardSummary = (props: { mission: Mission }) => {
   if (vouchers > 0) {
     segments.push(
       <Box as="span" bold color="gold">
-        {vouchers} trade voucher{vouchers > 1 ? 's' : ''}
+        {vouchers} {voucherWord(vouchers)}
       </Box>,
     );
   }
@@ -581,7 +581,7 @@ const RewardSummary = (props: { mission: Mission }) => {
   return (
     <Box mb={1}>
       <Box as="span" color="label">
-        Pays:{' '}
+        Оплата:{' '}
       </Box>
       {segments.map((segment, index) => (
         <Box as="span" key={index}>
@@ -628,7 +628,7 @@ const MissionCard = (props: MissionCardProps) => {
       }
     >
       <Box italic color="label" mb={1}>
-        From: {mission.author}
+        От: {mission.author}
       </Box>
       <Box mb={1}>{mission.desc}</Box>
 
@@ -639,7 +639,7 @@ const MissionCard = (props: MissionCardProps) => {
         </Box>
       )}
       <Box color="label" mb={1}>
-        {isActive ? 'Срок: ' : 'Time allowed: '}
+        {isActive ? 'Осталось: ' : 'Время на выполнение: '}
         {isActive ? mission.time_remaining_text : formatTime(mission.duration)}
       </Box>
 
@@ -767,7 +767,7 @@ const BountyCard = (props: BountyCardProps) => {
 
       <Box mb={1}>
         <Box as="span" color="label">
-          Rewards:{' '}
+          Награды:{' '}
         </Box>
         <Box as="span" color="good" bold>
           {displayReward} кр.
@@ -790,7 +790,7 @@ const BountyCard = (props: BountyCardProps) => {
         bounty.target_y !== undefined && (
           <Box mb={1} p={1} backgroundColor="rgba(0, 255, 0, 0.1)">
             <Box color="good" bold>
-              Target Coordinates: ({bounty.target_x}, {bounty.target_y})
+              Координаты цели: ({bounty.target_x}, {bounty.target_y})
             </Box>
           </Box>
         )}
@@ -832,7 +832,7 @@ const BountyCard = (props: BountyCardProps) => {
                     color="teal"
                     onClick={() => act('enable_tracking', { ref: bounty.ref })}
                   >
-                    Track (-{bounty.tracking_cost})
+                    Отслеживать (-{bounty.tracking_cost})
                   </Button>
                 </Stack.Item>
               )}
@@ -890,6 +890,15 @@ const formatWantedTime = (seconds: number) => {
   return `${minutes}:${rest.toString().padStart(2, '0')}`;
 };
 
+function voucherWord(count: number) {
+  const lastTwo = count % 100;
+  const last = count % 10;
+  if (lastTwo >= 11 && lastTwo <= 14) return 'торговых ваучеров';
+  if (last === 1) return 'торговый ваучер';
+  if (last >= 2 && last <= 4) return 'торговых ваучера';
+  return 'торговых ваучеров';
+}
+
 type WantedCardProps = {
   entry: WantedEntry;
   mugshot?: string;
@@ -924,9 +933,7 @@ const WantedCard = (props: WantedCardProps) => {
       buttons={
         <Box inline bold color="gold">
           {formatMoney(entry.value ?? 0)} кр.
-          {vouchers > 0
-            ? ` + ${vouchers} ваучер(ов)`
-            : ''}
+          {vouchers > 0 ? ` + ${vouchers} ${voucherWord(vouchers)}` : ''}
         </Box>
       }
     >
@@ -1079,7 +1086,7 @@ const PlayerBountyCreator = (props: PlayerBountyCreatorProps) => {
         </LabeledList.Item>
         <LabeledList.Item label="Название">
           <Input
-            placeholder="Bounty name..."
+            placeholder="Название контракта..."
             width="100%"
             maxLength={64}
             value={bountyName}
@@ -1106,7 +1113,7 @@ const PlayerBountyCreator = (props: PlayerBountyCreatorProps) => {
             onChange={(value) => setReward(value)}
           />
           <Box as="span" color="label" ml={1}>
-            cr
+            кр.
           </Box>
         </LabeledList.Item>
       </LabeledList>
@@ -1354,7 +1361,7 @@ const PlayerBountyCard = (props: PlayerBountyCardProps) => {
       }
     >
       <Box mb={1} italic color="label">
-        From: {bounty.creator_name || 'Неизвестно'}
+        От: {bounty.creator_name || 'Неизвестно'}
       </Box>
       <Box mb={1} color={bounty.was_abandoned ? 'gray' : undefined}>
         {bounty.desc}
@@ -1367,15 +1374,14 @@ const PlayerBountyCard = (props: PlayerBountyCardProps) => {
               as="span"
               color={bounty.contractor_count > 0 ? 'orange' : 'gray'}
             >
-              {bounty.contractor_count} contractor
-              {bounty.contractor_count !== 1 ? 's' : ''}
+              {bounty.contractor_count} подрядчик(ов)
             </Box>
           </Box>
         </Flex.Item>
         <Flex.Item>
           {!!bounty.was_abandoned && (
             <Box color="bad" bold>
-              [ABANDONED]
+              [ЗАБРОШЕН]
             </Box>
           )}
         </Flex.Item>

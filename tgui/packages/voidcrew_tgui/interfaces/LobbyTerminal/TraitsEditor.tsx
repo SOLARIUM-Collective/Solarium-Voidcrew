@@ -28,11 +28,12 @@ import {
 import type { CellBox, LobbyData } from './types';
 import { usePrefsCatalog } from './usePrefsCatalog';
 
-type Filter = 'good' | 'bad' | 'other';
+type Filter = 'good' | 'bad' | 'other' | 'classes';
 const FILTERS: [Filter, string][] = [
   ['good', 'GOOD'],
   ['bad', 'BAD'],
   ['other', 'OTHER'],
+  ['classes', 'КЛАССЫ'],
 ];
 
 const HEX = /^#?[0-9a-f]{6}$/i;
@@ -89,6 +90,11 @@ export function TraitsEditor(props: CellBox) {
     quirk_blacklist: blacklist,
     points_enabled: pointsOn,
   } = catalog.quirks;
+  const classNames = catalog.astramilitarum_classes?.class_names || [];
+  const classSet = new Set(classNames);
+  const classInfo = catalog.astramilitarum_classes?.class_info || {};
+  const isClassQuirk = (key: string) =>
+    classSet.has(info[key]?.name || '');
 
   const taken = (char.quirks || []).filter((k) => !!info[k]);
   let balance = 0;
@@ -172,6 +178,7 @@ export function TraitsEditor(props: CellBox) {
         y={ty}
         w={TW}
         quirk={q}
+        label={classInfo[k]?.display_name || q.name}
         sel={k === sel}
         canRemove={can}
         onSelect={() => setSel(k)}
@@ -208,7 +215,14 @@ export function TraitsEditor(props: CellBox) {
 
   const list = Object.keys(info).filter((k) => {
     const v = info[k].value;
-    return filter === 'good' ? v > 0 : filter === 'bad' ? v < 0 : v === 0;
+    const isClass = isClassQuirk(k);
+    if (filter === 'classes') {
+      return isClass;
+    }
+    if (filter === 'other') {
+      return v === 0 && !isClass;
+    }
+    return filter === 'good' ? v > 0 : v < 0;
   });
   list.sort((a, b) => {
     const va = Math.abs(info[a].value);
@@ -226,19 +240,28 @@ export function TraitsEditor(props: CellBox) {
   const current = sel && info[sel] ? sel : rows[0] || null;
   // The quirk whose words show at the bottom: the hovered row, else the current one.
   const shown = hover && info[hover] ? hover : current;
-  const descLines = shown
-    ? wrap(firstSentence(info[shown].description), aw - 6).slice(
-        0,
-        options.length ? 1 : 2,
-      )
-    : [];
+  const shownClass = shown ? classInfo[shown] : null;
+  const classBonusText = (shownClass?.skill_bonuses || [])
+    .map((bonus) => `${bonus.name || bonus.name_en} +${bonus.level}`)
+    .join(', ');
+  const descLines = shownClass
+    ? wrap(
+        `${shownClass.display_name || shownClass.name}: ${classBonusText}`,
+        aw - 6,
+      ).slice(0, 2)
+    : shown
+      ? wrap(firstSentence(info[shown].description), aw - 6).slice(
+          0,
+          options.length ? 1 : 2,
+        )
+      : [];
   const py = y + h - 2 - descH;
   const descY = y + h - 1 - descH;
   const recent = fileColors(char.prefs);
 
   return (
     <>
-      {!!split && <Frame x={tx} y={y} w={TW} h={h - 2} title="TAKEN" dim />}
+      {!!split && <Frame x={tx} y={y} w={TW} h={h - 2} title="ЗАНЯТО" dim />}
       {takenRows}
       {!split && <Rule x={x + 1} y={ruleY} w={w - 2} />}
       <FilterKeys
@@ -248,11 +271,15 @@ export function TraitsEditor(props: CellBox) {
         onFilter={(f) => {
           setFilter(f);
           setPage(1);
+          setSel(null);
           setHover(null);
         }}
       />
       {rows.map((k, i) => {
         const isTaken = taken.includes(k);
+        const label = isClassQuirk(k)
+          ? classInfo[k]?.display_name || info[k].name
+          : info[k].name;
         return (
           <QuirkRow
             key={k}
@@ -260,6 +287,7 @@ export function TraitsEditor(props: CellBox) {
             y={yy + i}
             w={aw}
             quirk={info[k]}
+            label={label}
             taken={isTaken}
             cant={!isTaken && !canAdd(k)}
             locked={isTaken && !canRemove(k)}
@@ -346,12 +374,14 @@ function TakenRow(props: {
   y: number;
   w: number;
   quirk: Quirk;
+  /** Localized class label, or the quirk name. */
+  label?: string;
   sel: boolean;
   canRemove: boolean;
   onSelect: () => void;
   onRemove: () => void;
 }) {
-  const { x, y, w, quirk, sel, canRemove, onSelect, onRemove } = props;
+  const { x, y, w, quirk, label, sel, canRemove, onSelect, onRemove } = props;
   const v = quirk.value;
   return (
     <>
@@ -362,7 +392,7 @@ function TakenRow(props: {
         hoverCls="inv"
         onClick={onSelect}
       >
-        {pad(quirk.name, w - 13)}
+        {pad(label || quirk.name, w - 13)}
       </Put>
       <Put x={x + w - 9} y={y} cls={v > 0 ? 'amb' : v < 0 ? 'dim' : 'faint'}>
         {lpad(v, 3)}
@@ -415,6 +445,8 @@ function QuirkRow(props: {
   y: number;
   w: number;
   quirk: Quirk;
+  /** Localized class label, or the quirk name. */
+  label?: string;
   taken: boolean;
   /** Can't be taken now: dim, and a click only selects it. */
   cant: boolean;
@@ -424,7 +456,7 @@ function QuirkRow(props: {
   onClick: () => void;
   onHover: (over: boolean) => void;
 }) {
-  const { x, y, w, quirk, taken, cant, sel, onClick, onHover } = props;
+  const { x, y, w, quirk, label, taken, cant, sel, onClick, onHover } = props;
   const v = quirk.value;
   const nameCls = sel ? 'inv' : taken ? 'amb' : cant ? 'faint' : '';
   const valCls = sel ? 'inv' : cant ? 'faint' : v > 0 ? 'amb' : 'dim';
@@ -439,7 +471,7 @@ function QuirkRow(props: {
         {taken ? '*' : ' '}
       </Put>
       <Put x={x + 3} y={y} cls={nameCls}>
-        {pad(quirk.name, w - 10)}
+        {pad(label || quirk.name, w - 10)}
       </Put>
       <RPut x={x + w - 3} y={y} cls={valCls}>
         {String(v)}

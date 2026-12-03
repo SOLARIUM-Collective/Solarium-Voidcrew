@@ -536,6 +536,7 @@ export class PreviewView extends Component<PreviewViewProps> {
           minHeight="100%"
           backgroundColor={paper_color}
           className="Paper__Page"
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: paper HTML is sanitized unless advanced HTML is enabled
           dangerouslySetInnerHTML={textHTML}
           p="10px"
         />

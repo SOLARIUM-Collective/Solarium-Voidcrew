@@ -19,10 +19,10 @@ import {
 import type { LobbyData, Outpost, OutpostMode } from './types';
 
 const MODES: Record<OutpostMode, [string, Cls]> = {
-  open: ['OPEN', ''],
-  password: ['CODE', 'amb'],
-  approved: ['INVITE', 'amb'],
-  closed: ['CLOSED', 'red'],
+  open: ['ОТКРЫТО', ''],
+  password: ['КОД', 'amb'],
+  approved: ['ПРИГЛАШЕНИЕ', 'amb'],
+  closed: ['ЗАКРЫТО', 'red'],
 };
 
 /** Cuts a name to n cells, ending a cut in '.'. */
@@ -32,7 +32,7 @@ function cutName(name: string, n: number): string {
 
 /** Width of the code field between its brackets. */
 const FIELD = 10;
-const MOVE_IN = '[ MOVE IN ]';
+const MOVE_IN = '[ ВСЕЛИТЬСЯ ]';
 /** Widest key group at the right of a row: CODE [field] [ MOVE IN ]. */
 const KEYS_W = 5 + FIELD + 3 + MOVE_IN.length;
 
@@ -75,7 +75,7 @@ export function HousingTab() {
     return (
       <>
         <Put x={fx - 6} y={y} cls={cls}>
-          CODE
+          КОД
         </Put>
         <Field
           x={fx - 1}
@@ -92,7 +92,7 @@ export function HousingTab() {
           x={right}
           y={y}
           right
-          label="MOVE IN"
+          label="ВСЕЛИТЬСЯ"
           auto={o === shown[0] ? 1 : undefined}
           amber
           lit={code.length > 0}
@@ -111,13 +111,13 @@ export function HousingTab() {
     let ask: ReactNode = null;
     if (o.can_ask) {
       ask = o.asked ? (
-        <Btn x={ax} y={y} right label="ASKED" disabled />
+        <Btn x={ax} y={y} right label="ЗАПРОШЕНО" disabled />
       ) : (
         <Btn
           x={ax}
           y={y}
           right
-          label="REQUEST"
+          label="ЗАПРОС"
           amber
           onClick={() => act('home_request', { outpost: o.ref })}
         />
@@ -142,7 +142,7 @@ export function HousingTab() {
             x={right}
             y={y}
             right
-            label="MOVE IN"
+            label="ВСЕЛИТЬСЯ"
             lit
             auto={o === shown[0] ? 1 : undefined}
             onClick={() => moveIn(o)}
@@ -153,21 +153,21 @@ export function HousingTab() {
   };
 
   return (
-    <Frame x={0} y={TOP} w={cols} h={h} title={`OUTPOSTS  ${outposts.length}`}>
+    <Frame x={0} y={TOP} w={cols} h={h} title={`АУТПОСТЫ  ${outposts.length}`}>
       {outposts.length === 0 ? (
         <Put x={3} y={hy + 1} cls="dim">
-          NO ROOMS TO LET.
+          НЕТ СВОБОДНЫХ МЕСТ.
         </Put>
       ) : (
         <>
           <Put x={3} y={hy} cls="dim">
-            OUTPOST
+            АУТПОСТ
           </Put>
           <Put x={colA} y={hy} cls="dim">
-            ADMITS
+            ДОПУСК
           </Put>
           <Put x={colR} y={hy} cls="dim">
-            {narrow ? 'RES' : 'RESIDENTS'}
+            {narrow ? 'ЖИЛ.' : 'ЖИЛЬЦЫ'}
           </Put>
         </>
       )}

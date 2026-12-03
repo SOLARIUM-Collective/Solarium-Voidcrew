@@ -45,7 +45,7 @@ export function SaveSlots(props: Props) {
     return <SaveList {...props} />;
   }
   return (
-    <Frame x={x} y={y} w={w} h={h} title="SAVED SHIPS">
+    <Frame x={x} y={y} w={w} h={h} title="СОХРАНЁННЫЕ КОРАБЛИ">
       {saves.map((sv, i) => (
         <Card
           key={i}
@@ -76,13 +76,13 @@ function Card(props: {
   const out: ReactNode[] = [];
   if (!sv) {
     return (
-      <Frame x={x} y={y} w={w} h={h} title={`SLOT ${n}`} dim>
+      <Frame x={x} y={y} w={w} h={h} title={`СЛОТ ${n}`} dim>
         <Put
           x={x + Math.floor((w - 5) / 2)}
           y={y + Math.floor(h / 2)}
           cls="faint"
         >
-          EMPTY
+          ПУСТО
         </Put>
       </Frame>
     );
@@ -98,16 +98,16 @@ function Card(props: {
     f[2] ?? 'red',
   ]);
   if (sv.lab) {
-    lines.push(['Lab machines', sv.lab, '']);
+    lines.push(['Лабораторные машины', sv.lab, '']);
   }
   if (sv.cargo) {
-    lines.push(['Cargo machines', sv.cargo, 'amb']);
+    lines.push(['Грузовые машины', sv.cargo, 'amb']);
   }
   if (sv.research) {
-    lines.push([`Research, ${sv.research} nodes`, null, '']);
+    lines.push([`Исследования: ${sv.research} узлов`, null, '']);
   }
   if (sv.funds) {
-    lines.push([`Holds ${thousands(sv.funds)} cr`, null, 'amb']);
+    lines.push([`Хранит ${thousands(sv.funds)} кр.`, null, 'amb']);
   }
 
   const nameRows = Math.min(2, wrap(sv.name.toUpperCase(), iw).length);
@@ -154,7 +154,7 @@ function Card(props: {
     if (sv.mass !== undefined) {
       out.push(
         <Put key="ml" x={ix} y={yy} cls="dim">
-          MASS
+          МАССА
         </Put>,
         <Put key="mv" x={ix + 5} y={yy} cls={denied ? 'dim' : ''}>
           {cut(`${thousands(sv.mass)} t`, sv.crew !== undefined ? 10 : iw - 5)}
@@ -165,7 +165,7 @@ function Card(props: {
       const cx = sv.mass !== undefined ? ix + 16 : ix;
       out.push(
         <Put key="cl" x={cx} y={yy} cls="dim">
-          CREW
+          ЭКИПАЖ
         </Put>,
         <Put key="cv" x={cx + 5} y={yy} cls={denied ? 'dim' : ''}>
           {String(sv.crew)}
@@ -206,7 +206,7 @@ function Card(props: {
   if (room > 0 && show.length < lines.length) {
     out.push(
       <Put key="more" x={ix + 2} y={yy++} cls="faint">
-        {`+${lines.length - show.length} more`}
+        {`+${lines.length - show.length} ещё`}
       </Put>,
     );
   }
@@ -224,7 +224,7 @@ function Card(props: {
   } else if (sv.locked) {
     out.push(
       <Put key="uw" x={ix} y={by} cls="faint">
-        UNDER WAY
+        В ПУТИ
       </Put>,
     );
   } else {
@@ -232,7 +232,7 @@ function Card(props: {
     if (ctx.crewChange && confirming) {
       out.push(
         <Put key="lv" x={ix} y={by - 1} cls="amb">
-          {pad(`LEAVES ${ctx.crewChange.toUpperCase()}`, iw)}
+          {pad(`УХОДИТ ${ctx.crewChange.toUpperCase()}`, iw)}
         </Put>,
       );
     }
@@ -241,7 +241,7 @@ function Card(props: {
         key="load"
         x={ix}
         y={by}
-        label={confirming ? 'CONFIRM' : 'LOAD'}
+        label={confirming ? 'ПОДТВЕРДИТЬ' : 'ЗАГРУЗИТЬ'}
         cls="inv"
         disabled={!ctx.open}
         onClick={() => load(sv)}
@@ -250,7 +250,7 @@ function Card(props: {
   }
 
   return (
-    <Frame x={x} y={y} w={w} h={h} title={`SLOT ${n}`} dim>
+    <Frame x={x} y={y} w={w} h={h} title={`СЛОТ ${n}`} dim>
       {out}
     </Frame>
   );
@@ -276,7 +276,7 @@ function SaveList(props: Props) {
     if (!sv) {
       out.push(
         <Put key={`e${i}`} x={x + 6} y={yy} cls="faint">
-          EMPTY
+          ПУСТО
         </Put>,
       );
       yy += 2;
@@ -297,7 +297,7 @@ function SaveList(props: Props) {
     } else if (sv.locked) {
       out.push(
         <RPut key={`u${i}`} x={x + w - 3} y={yy} cls="faint">
-          UNDER WAY
+          В ПУТИ
         </RPut>,
       );
     } else {
@@ -311,7 +311,7 @@ function SaveList(props: Props) {
           x={x + w - 3}
           y={yy}
           right
-          label={confirming ? 'CONFIRM' : 'LOAD'}
+          label={confirming ? 'ПОДТВЕРДИТЬ' : 'ЗАГРУЗИТЬ'}
           cls="inv"
           disabled={!ctx.open}
           onClick={() => load(sv)}
@@ -323,12 +323,12 @@ function SaveList(props: Props) {
   if (ctx.crewChange && ctx.view.confirm?.startsWith('load')) {
     out.push(
       <Put key="lv" x={x + 3} y={y + h - 2} cls="amb">
-        {pad(`LEAVES ${ctx.crewChange.toUpperCase()}`, w - 6)}
+        {pad(`УХОДИТ ${ctx.crewChange.toUpperCase()}`, w - 6)}
       </Put>,
     );
   }
   return (
-    <Frame x={x} y={y} w={w} h={h} title="SAVED SHIPS">
+    <Frame x={x} y={y} w={w} h={h} title="СОХРАНЁННЫЕ КОРАБЛИ">
       {out}
     </Frame>
   );

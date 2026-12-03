@@ -36,6 +36,12 @@
 	/// whether a gun can be unsuppressed. for ballistics, also determines if it generates a suppressor overlay
 	var/can_unsuppress = TRUE
 	var/recoil = 0 //boom boom shake the room
+	// SOLARIUM EDIT START
+	/// Base recoil used by the classic shake_camera() effect. Kept separate from
+	/// gun_feel's directional kick so the one-handed +3 bonus does not inflate
+	/// the random screen shake. Null means "use recoil" outside the wield system.
+	var/recoil_shake = null
+	// SOLARIUM EDIT END
 	var/clumsy_check = TRUE
 	var/obj/item/ammo_casing/chambered = null
 	trigger_guard = TRIGGER_GUARD_NORMAL //trigger guard on the weapon, hulks can't fire them with their big meaty fingers
@@ -208,10 +214,19 @@
 		playsound(src, fire_sound, fire_sound_volume, vary_fire_sound)
 
 /obj/item/gun/proc/shoot_live_shot(mob/living/user, pointblank = FALSE, atom/pbtarget = null, message = TRUE)
-	// VOIDCREW EDIT REMOVAL START - gun_feel: voidcrew/modules/gun_feel kicks the camera away from the shot instead of shaking it at random
-	// if(recoil && !tk_firing(user))
-	// 	shake_camera(user, recoil + 1, recoil)
-	// VOIDCREW EDIT REMOVAL END
+	// SOLARIUM EDIT START: classic recoil shake, kept alongside gun_feel's directional kick.
+	// recoil_shake is the weapon's base recoil: the wield system stores it before adding
+	// the one-handed penalty, so a pistol does not shake the camera by three tiles.
+	var/classic_recoil = max(isnull(recoil_shake) ? recoil : recoil_shake, 0)
+#ifdef ASTRAMILITARUM
+	if(wielded)
+		classic_recoil *= wield_recoil_multiplier
+	if(classic_recoil > 0 && user?.mind)
+		classic_recoil *= user.mind.astramilitarum_get_gun_recoil_multiplier()
+#endif
+	if(classic_recoil > 0 && !tk_firing(user))
+		shake_camera(user, classic_recoil + 1, classic_recoil * GUN_SHAKE_SCALE)
+	// SOLARIUM EDIT END
 	fire_sounds()
 	if(suppressed || !message)
 		return FALSE

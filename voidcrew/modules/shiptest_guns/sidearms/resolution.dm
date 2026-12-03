@@ -58,6 +58,8 @@
 		update_weight_class(w_class - 1)
 		spread = initial(spread)
 		recoil = initial(recoil)
+	// SOLARIUM EDIT: keep the classic shake tied to the stock's base recoil.
+	recoil_shake = recoil
 	if(user)
 		balloon_alert(user, extend ? "stock extended" : "stock folded")
 	playsound(src, 'sound/items/weapons/empty.ogg', 100, TRUE)

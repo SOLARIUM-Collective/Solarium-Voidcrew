@@ -9,7 +9,7 @@ import {
   Stack,
   Table,
 } from 'tgui-core/components';
-import { type BooleanLike } from 'tgui-core/react';
+import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
@@ -114,11 +114,11 @@ const CrewPanel = () => {
             </Box>
           )}
           {crew.length === 0 ? (
-            <NoticeBox info mt={!!memo ? 1 : 0}>
+            <NoticeBox info mt={memo ? 1 : 0}>
               No crew members on this ship.
             </NoticeBox>
           ) : (
-            <Table mt={!!memo ? 1 : 0}>
+            <Table mt={memo ? 1 : 0}>
               <Table.Row header>
                 <Table.Cell>Name</Table.Cell>
                 <Table.Cell>Role</Table.Cell>

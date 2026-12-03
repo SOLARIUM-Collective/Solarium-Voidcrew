@@ -224,6 +224,10 @@ GLOBAL_LIST_INIT(shove_disarming_types, typecacheof(list(
 #define SAWN_OFF_ACC_PENALTY 25
 ///added recoil of sawn off guns
 #define SAWN_OFF_RECOIL 1
+// SOLARIUM EDIT START
+/// Global multiplier for the classic shake_camera() screen shake.
+#define GUN_SHAKE_SCALE 1.5
+// SOLARIUM EDIT END
 
 //ammo box sprite defines
 ///ammo box will always use provided icon state

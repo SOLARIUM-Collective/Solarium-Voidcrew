@@ -78,6 +78,15 @@ const ARCHETYPE_ICONS = {
   contract: 'file-signature',
 } as const;
 
+function voucherWord(count: number) {
+  const lastTwo = count % 100;
+  const last = count % 10;
+  if (lastTwo >= 11 && lastTwo <= 14) return 'торговых ваучеров';
+  if (last === 1) return 'торговый ваучер';
+  if (last >= 2 && last <= 4) return 'торговых ваучера';
+  return 'торговых ваучеров';
+}
+
 const archetypeIcon = (archetype: string) =>
   ARCHETYPE_ICONS[archetype as keyof typeof ARCHETYPE_ICONS] ??
   ARCHETYPE_ICONS.contract;
@@ -87,7 +96,7 @@ const ReputationLabel = (props: { reputation: Reputation }) => {
   const { reputation } = props;
   return (
     <Box inline nowrap color="label">
-      Reputation:{' '}
+      Репутация:{' '}
       <Box inline bold color="good">
         {reputation.total}
       </Box>
@@ -129,7 +138,7 @@ const RewardLine = (props: { offer: Offer }) => {
   if (offer.voucher_count > 0) {
     segments.push(
       <Box as="span" bold color="purple">
-        {offer.voucher_count} ваучер(ов)
+        {offer.voucher_count} {voucherWord(offer.voucher_count)}
       </Box>,
     );
   }
@@ -151,7 +160,6 @@ const RewardLine = (props: { offer: Offer }) => {
         Оплата:{' '}
       </Box>
       {segments.map((segment, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: static, order-stable list
         <Box as="span" key={index}>
           {index > 0 && (
             <Box as="span" color="label">
@@ -200,7 +208,7 @@ const OfferCard = (props: { offer: Offer; canAccept: boolean }) => {
               </Stack.Item>
             )}
             <Stack.Item color="label" fontSize="0.85em">
-              Time allowed: {formatTime(offer.duration, 'short')}
+              Время на выполнение: {formatTime(offer.duration, 'short')}
             </Stack.Item>
           </Stack>
         </Stack.Item>

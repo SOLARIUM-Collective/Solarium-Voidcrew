@@ -233,7 +233,7 @@ export function Fit(props: { ctx: YardCtx; hull: Hull }) {
     if (cy + 2 < stop) {
       out.push(
         <Put key="cl" x={3} y={cy} cls="dim">
-          CREW
+          ЭКИПАЖ
         </Put>,
         <Put key="cv" x={10} y={cy}>
           {String(crewN)}
@@ -258,7 +258,7 @@ export function Fit(props: { ctx: YardCtx; hull: Hull }) {
         key="bill"
         x={3}
         y={TOP + h - 3}
-        label="BILL"
+        label="СЧЁТ"
         cls="inv"
         onClick={() => set({ screen: 'bill' })}
       />,
@@ -329,7 +329,7 @@ export function Fit(props: { ctx: YardCtx; hull: Hull }) {
         </Put>,
       );
     }
-    const tag = cut(o.def ? 'STOCK' : owned ? 'OWNED' : costOf(o.cost), tagW);
+    const tag = cut(o.def ? 'ШТАТНЫЙ' : owned ? 'КУПЛЕНО' : costOf(o.cost), tagW);
     out.push(
       <Put key={`om${j}`} x={x + 1} y={y} cls={sel ? 'inv' : ''}>
         {sel ? '>' : ' '}
@@ -384,7 +384,7 @@ export function Fit(props: { ctx: YardCtx; hull: Hull }) {
       y++;
       out.push(
         <Put key="ocl" x={x + 3} y={y} cls="dim">
-          CREW
+          ЭКИПАЖ
         </Put>,
       );
       jl.slice(0, Math.max(1, by - (narrow ? 2 : 1) - y)).forEach((l, i) => {
@@ -401,7 +401,7 @@ export function Fit(props: { ctx: YardCtx; hull: Hull }) {
     const short = Object.keys(bill.short).length > 0;
     out.push(
       <Put key="ntl" x={x + 3} y={by - 1} cls="dim">
-        {`CREW ${crewN}`}
+        {`ЭКИПАЖ ${crewN}`}
       </Put>,
     );
     if (tot) {
@@ -417,7 +417,7 @@ export function Fit(props: { ctx: YardCtx; hull: Hull }) {
           key="nbill"
           x={x + 3}
           y={by}
-          label="BILL"
+          label="СЧЁТ"
           cls="dim"
           onClick={() => set({ screen: 'bill' })}
         />,
@@ -430,7 +430,7 @@ export function Fit(props: { ctx: YardCtx; hull: Hull }) {
         key="prev"
         x={x + w - 26}
         y={by}
-        label="PREV"
+        label="НАЗАД"
         cls="dim"
         bg
         onClick={() => set({ step: st - 1 })}
@@ -442,7 +442,7 @@ export function Fit(props: { ctx: YardCtx; hull: Hull }) {
       key="next"
       x={x + w - 15}
       y={by}
-      label={last ? 'BILL' : 'NEXT'}
+      label={last ? 'СЧЁТ' : 'ДАЛЕЕ'}
       cls="inv"
       onClick={next}
     />,

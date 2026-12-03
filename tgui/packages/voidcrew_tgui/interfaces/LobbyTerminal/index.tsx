@@ -26,7 +26,7 @@ import { YardTab } from './YardTab';
 
 const FONT = 'VCR';
 /** Advance of one character at 1px, for when the font hasn't loaded yet. */
-const FALLBACK_ADVANCE = 0.6;
+const FALLBACK_ADVANCE = 0.75;
 
 function usePaneSize() {
   const read = () => ({
@@ -69,14 +69,14 @@ function measureAdvance(family: string): number {
   return w > 0.3 && w < 1 ? w : FALLBACK_ADVANCE;
 }
 
-/** Loads VCR OSD Mono from the lobby asset and returns the measured advance. */
+/** Loads VCRMonoCyr (VCR OSD Mono + Cyrillic) from the lobby asset and returns the measured advance. */
 function useTerminalFont() {
   const [advance, setAdvance] = useState(FALLBACK_ADVANCE);
   useEffect(() => {
     let cancelled = false;
     let tries = 0;
     const load = () => {
-      const url = resolveAsset('VCR_OSD_Mono.ttf');
+      const url = resolveAsset('VCRMonoCyr.otf');
       const face = new FontFace(FONT, `url(${url})`);
       face
         .load()

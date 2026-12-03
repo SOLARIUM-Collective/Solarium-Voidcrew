@@ -1,14 +1,17 @@
 // Tunables for voidcrew/modules/gun_feel: recoil kick, muzzle flash, flying casings, sounds and bullet speeds.
 
 // ---- Recoil kick ----
-// Kick strengths are in tiles of camera travel (1 = 32 px). Keep them well under 1.
+// Kick strengths are in tiles of camera travel (1 = 32 px). Keep the base values
+// well under 1; GUN_FEEL_RECOIL_SCALE applies the global balance multiplier.
 
 /// Random spread, in degrees, around "straight back" for each kick.
 #define GUN_FEEL_RECOIL_DEVIATION 22.5
-/// Hard cap on any single kick, in tiles.
+/// Hard cap on the pre-scale kick, in tiles. The final kick is multiplied by GUN_FEEL_RECOIL_SCALE.
 #define GUN_FEEL_MAX_KICK 1.5
 /// Tiles of kick added per point of a gun's upstream `recoil` var (nagant, sawn-offs, the sniper rifle...).
 #define GUN_FEEL_LEGACY_RECOIL_KICK 0.15
+/// Global multiplier for the directional gun_feel kick.
+#define GUN_FEEL_RECOIL_SCALE 1.7
 /// Animation tag for the kick, so a new shot supersedes the last kick instead of stacking on it.
 #define GUN_FEEL_RECOIL_ANIM_TAG "gun_feel_recoil"
 

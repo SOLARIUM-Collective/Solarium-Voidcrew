@@ -32,7 +32,16 @@ const tierColor = (level: number) =>
   level >= 3 ? 'bad' : level === 2 ? 'average' : 'label';
 
 /** The poster's heading: MOST WANTED for tier 3, WANTED for the rest */
-const heading = (level: number) => (level >= 3 ? 'MOST WANTED' : 'WANTED');
+const heading = (level: number) => (level >= 3 ? 'ОСОБО ОПАСЕН' : 'РОЗЫСК');
+
+function voucherWord(count: number) {
+  const lastTwo = count % 100;
+  const last = count % 10;
+  if (lastTwo >= 11 && lastTwo <= 14) return 'торговых ваучеров';
+  if (last === 1) return 'торговый ваучер';
+  if (last >= 2 && last <= 4) return 'торговых ваучера';
+  return 'торговых ваучеров';
+}
 
 const WantedCard = (props: { entry: Entry; mugshot?: string }) => {
   const { entry, mugshot } = props;
@@ -47,10 +56,8 @@ const WantedCard = (props: { entry: Entry; mugshot?: string }) => {
             {entry.alias ? ` "${entry.alias}"` : ''}
           </Stack.Item>
           <Stack.Item shrink={0} nowrap bold color="gold">
-            {formatMoney(entry.reward)} cr
-            {vouchers > 0
-              ? ` + ${vouchers} voucher${vouchers > 1 ? 's' : ''}`
-              : ''}
+            {formatMoney(entry.reward)} кр.
+            {vouchers > 0 ? ` + ${vouchers} ${voucherWord(vouchers)}` : ''}
           </Stack.Item>
         </Stack>
       }
@@ -83,12 +90,12 @@ const WantedCard = (props: { entry: Entry; mugshot?: string }) => {
           </Box>
           <Box>
             {entry.terms}
-            {entry.crime ? ` for ${entry.crime}` : ''}.
+            {entry.crime ? ` за ${entry.crime}` : ''}.
           </Box>
           <Box color="label">{entry.place}.</Box>
           {(entry.reputation_gain ?? 0) > 0 && (
             <Box bold color="teal">
-              Reputation +{entry.reputation_gain}
+              Репутация +{entry.reputation_gain}
             </Box>
           )}
         </Stack.Item>
@@ -105,7 +112,7 @@ export const WantedBoard = (props) => {
     <Window width={420} height={520}>
       <Window.Content scrollable>
         {entries.length === 0 ? (
-          <Box color="label">No one is wanted right now.</Box>
+          <Box color="label">Сейчас никто не в розыске.</Box>
         ) : (
           entries.map((entry) => (
             <WantedCard

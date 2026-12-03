@@ -202,7 +202,11 @@
 
 // SOLARIUM EDIT START: apply piloting proficiency to mech interaction.
 /obj/vehicle/sealed/mecha/proc/get_exit_delay(mob/user)
+#ifdef ASTRAMILITARUM
+	return astramilitarum_get_mecha_piloting_action_delay(user, exit_delay)
+#else
 	return exit_delay
+#endif
 // SOLARIUM EDIT END
 
 /obj/vehicle/sealed/mecha/container_resist_act(mob/living/user)

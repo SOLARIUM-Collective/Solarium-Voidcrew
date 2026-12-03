@@ -88,7 +88,8 @@ export type Quirk = {
   // VOIDCREW EDIT: SOLARIUM - the server may send a quirk without an icon.
   icon: string | null;
   name: string;
-  skill_bonuses?: { name: string; level: number }[]; // SOLARIUM EDIT: display class bonuses.
+  // SOLARIUM EDIT: display class bonuses, including the English label for the terminal UI.
+  skill_bonuses?: { name: string; name_en?: string; level: number }[];
   value: number;
   customizable: boolean;
   customization_options?: string[];

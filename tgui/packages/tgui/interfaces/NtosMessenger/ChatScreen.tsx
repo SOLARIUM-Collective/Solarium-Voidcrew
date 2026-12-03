@@ -407,6 +407,7 @@ const ChatMessage = (props: ChatMessageProps) => {
   return (
     <Box className={`NtosChatMessage${outgoing ? '_outgoing' : ''}`}>
       <Box className="NtosChatMessage__content">
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: message HTML is sanitized and emoji-parsed server-side */}
         <Box as="span" dangerouslySetInnerHTML={messageHTML} />
         <Tooltip content={timestamp} position={outgoing ? 'left' : 'right'}>
           <Icon

@@ -40,7 +40,7 @@ export const NaniteChamberControlContent = (props, context) => {
 
   return (
     <Section
-      title={'Chamber: ' + occupant_name}
+      title={`Chamber: ${occupant_name}`}
       buttons={
         <Button
           icon={locked ? 'lock' : 'lock-open'}
@@ -283,7 +283,7 @@ export const NaniteChamberControlContent = (props, context) => {
               );
             })}
             {missing_programs.map((program, i) => (
-              <Flex key={'missing' + i} color="label" ml={1} lineHeight="20px">
+              <Flex key={`missing${i}`} color="label" ml={1} lineHeight="20px">
                 <Flex.Item grow={1}>{program.name}</Flex.Item>
                 <Flex.Item mr={1}>Not installed</Flex.Item>
               </Flex>

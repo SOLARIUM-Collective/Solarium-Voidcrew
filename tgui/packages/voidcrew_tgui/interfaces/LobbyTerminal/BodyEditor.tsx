@@ -32,42 +32,42 @@ import {
 } from './usePrefsCatalog';
 
 const LABELS: Record<string, string> = {
-  real_name: 'NAME',
-  age: 'AGE',
-  species: 'SPECIES',
-  body_type: 'BODY',
-  gender: 'PRONOUNS',
-  background: 'BACKGROUND',
-  skin_tone: 'SKIN',
-  hairstyle_name: 'HAIR',
-  hair_color: 'HAIR',
-  hair_gradient: 'GRADIENT',
-  hair_gradient_color: 'GRADIENT',
-  facial_style_name: 'FACIAL HAIR',
-  facial_hair_color: 'FACIAL HAIR',
-  feature_mcolor: 'SCALES',
-  feature_ethcolor: 'GLOW',
-  eye_color: 'EYES',
-  voice_pack: 'VOICE',
-  bark_speech_pitch: 'PITCH',
-  bark_speech_speed: 'SPEED',
-  backpack: 'BAG',
-  jumpsuit_style: 'UNIFORM',
-  underwear: 'UNDERWEAR',
-  undershirt: 'UNDERSHIRT',
-  socks: 'SOCKS',
-  feature_human_ears: 'EARS',
-  feature_human_tail: 'TAIL',
-  feature_lizard_snout: 'SNOUT',
-  feature_lizard_horns: 'HORNS',
-  feature_lizard_frills: 'FRILLS',
-  feature_lizard_spines: 'SPINES',
-  feature_lizard_body_markings: 'MARKINGS',
-  feature_lizard_legs: 'LEGS',
-  feature_lizard_tail: 'TAIL',
-  feature_moth_wings: 'WINGS',
-  feature_moth_antennae: 'ANTENNAE',
-  feature_moth_markings: 'MARKINGS',
+  real_name: 'ИМЯ',
+  age: 'ВОЗРАСТ',
+  species: 'ВИД',
+  body_type: 'ТЕЛО',
+  gender: 'МЕСТОИМЕНИЯ',
+  background: 'ПРОИСХОЖДЕНИЕ',
+  skin_tone: 'КОЖА',
+  hairstyle_name: 'ВОЛОСЫ',
+  hair_color: 'ВОЛОСЫ',
+  hair_gradient: 'ГРАДИЕНТ',
+  hair_gradient_color: 'ГРАДИЕНТ',
+  facial_style_name: 'БОРОДА',
+  facial_hair_color: 'БОРОДА',
+  feature_mcolor: 'ЧЕШУЯ',
+  feature_ethcolor: 'СВЕЧЕНИЕ',
+  eye_color: 'ГЛАЗА',
+  voice_pack: 'ГОЛОС',
+  bark_speech_pitch: 'ТОН',
+  bark_speech_speed: 'СКОРОСТЬ',
+  backpack: 'СУМКА',
+  jumpsuit_style: 'УНИФОРМА',
+  underwear: 'НИЖНЕЕ БЕЛЬЁ',
+  undershirt: 'МАЙКА',
+  socks: 'НОСКИ',
+  feature_human_ears: 'УШИ',
+  feature_human_tail: 'ХВОСТ',
+  feature_lizard_snout: 'МОРДА',
+  feature_lizard_horns: 'РОГА',
+  feature_lizard_frills: 'ВОРОТНИК',
+  feature_lizard_spines: 'ШИПЫ',
+  feature_lizard_body_markings: 'УЗОРЫ',
+  feature_lizard_legs: 'НОГИ',
+  feature_lizard_tail: 'ХВОСТ',
+  feature_moth_wings: 'КРЫЛЬЯ',
+  feature_moth_antennae: 'УСИКИ',
+  feature_moth_markings: 'УЗОРЫ',
 };
 
 /** Species feature rows, in this order after SCALES; unknown ones follow, by key. */
@@ -203,7 +203,7 @@ export function BodyEditor(props: CellBox) {
     if (key === 'body_type') {
       const fem =
         value === 'female' || (value !== 'male' && prefs.gender === 'female');
-      shownValue = fem ? 'Feminine' : 'Masculine';
+      shownValue = fem ? 'Женственный' : 'Мужественный';
       prev = () => set(key, fem ? 'male' : 'female');
       next = prev;
     }
@@ -243,7 +243,7 @@ export function BodyEditor(props: CellBox) {
               key="play"
               x={after}
               y={ry}
-              label="PLAY"
+              label="ПРОСЛУШАТЬ"
               onClick={() => act('char_voice_play')}
             />,
           );
@@ -379,10 +379,10 @@ export function BodyEditor(props: CellBox) {
         h: 1,
         draw: (L, V, ry) => [
           <Put key="suit-l" x={L} y={ry} cls="dim">
-            {'SUIT'}
+            {'КОСТЮМ'}
           </Put>,
           <Put key="suit-v" x={V + 2} y={ry} cls="dim">
-            {'ENVIROSUIT'}
+            {'СКАФАНДР'}
           </Put>,
         ],
       });
@@ -398,7 +398,7 @@ export function BodyEditor(props: CellBox) {
         h: 1,
         draw: (L, V, ry) => [
           <Put key="age-l" x={L} y={ry} cls="dim">
-            {'AGE'}
+            {'ВОЗРАСТ'}
           </Put>,
           <Cycler
             key="age-v"
@@ -426,7 +426,7 @@ export function BodyEditor(props: CellBox) {
 
   function confirmRow(): Row {
     const c = char!.confirm!;
-    const text = `${nameOf(cat, 'species', c.value)} can't keep: ${c.quirks.join(', ')}`;
+    const text = `${nameOf(cat, 'species', c.value)} не может сохранить: ${c.quirks.join(', ')}`;
     return {
       key: '@confirm',
       h: 0, // set when laid out (depends on the column width)
@@ -442,7 +442,7 @@ export function BodyEditor(props: CellBox) {
             key="cf-ok"
             x={L}
             y={ry + lines.length}
-            label="CHANGE"
+            label="ИЗМЕНИТЬ"
             amber
             onClick={() => act('char_confirm', { ok: 1 })}
           />,
@@ -450,7 +450,7 @@ export function BodyEditor(props: CellBox) {
             key="cf-no"
             x={L + 12}
             y={ry + lines.length}
-            label="CANCEL"
+            label="ОТМЕНА"
             onClick={() => act('char_confirm', { ok: 0 })}
           />,
         ];
@@ -468,7 +468,7 @@ export function BodyEditor(props: CellBox) {
     if (r.key === '@confirm') {
       return (
         wrap(
-          `${nameOf(cat, 'species', char.confirm?.value)} can't keep: ${char.confirm?.quirks.join(', ')}`,
+          `${nameOf(cat, 'species', char.confirm?.value)} не может сохранить: ${char.confirm?.quirks.join(', ')}`,
           Math.max(10, colEnd - L),
         ).length + 1
       );
@@ -534,7 +534,7 @@ export function BodyEditor(props: CellBox) {
   const nameRow = (
     <div onBlur={commitName}>
       <Put x={L0} y={nameY} cls="dim">
-        {'NAME'}
+        {'ИМЯ'}
       </Put>
       <Field
         x={V0}
@@ -548,7 +548,7 @@ export function BodyEditor(props: CellBox) {
       <Btn
         x={V0 + fw + 3}
         y={nameY}
-        label="RANDOM"
+        label="СЛУЧАЙНО"
         onClick={() => act('char_random_name')}
       />
     </div>
@@ -674,7 +674,7 @@ function ListPicker(props: {
   return (
     <Panel x={px} y={py} w={pw} h={ph} title={title}>
       <Put x={px + 3} y={py + 2} cls="dim">
-        {'FIND'}
+        {'ПОИСК'}
       </Put>
       <Field
         x={px + 8}
@@ -708,7 +708,7 @@ function ListPicker(props: {
       })}
       {!slice.length && (
         <Put x={px + 3} y={listTop} cls="faint">
-          {'NO MATCH'}
+          {'НЕТ СОВПАДЕНИЙ'}
         </Put>
       )}
       <Pager
@@ -721,7 +721,7 @@ function ListPicker(props: {
       <Btn
         x={px + pw - 2}
         y={py + ph - 2}
-        label="CANCEL"
+        label="ОТМЕНА"
         right
         onClick={onClose}
       />

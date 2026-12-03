@@ -466,7 +466,7 @@ function NameRow(props: {
         onEnter={send}
       />
       {!!dirty && (
-        <Btn x={x + fw + 8} y={y} label="SET" disabled={!ok} onClick={send} />
+        <Btn x={x + fw + 8} y={y} label="ОК" disabled={!ok} onClick={send} />
       )}
     </>
   );
@@ -528,7 +528,7 @@ function Packed(props: {
   const max = Math.max(0, h - 3);
   return (
     <>
-      <Frame x={x} y={y} w={w} h={h} title="PACKED" dim />
+      <Frame x={x} y={y} w={w} h={h} title="УПАКОВАНО" dim />
       {packed.slice(0, max).map((path, i) => {
         const slots = kitColors[path] || 0;
         const own = kit[path]?.name;

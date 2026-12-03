@@ -5,10 +5,10 @@ import { cut, Put, pad, RPut, Rule, useGrid } from './term';
 import type { LobbyData, TabId } from './types';
 
 export const TABS: [TabId, string][] = [
-  ['crews', 'CREWS'],
-  ['shipyard', 'SHIPYARD'],
-  ['housing', 'HOUSING'],
-  ['character', 'CHARACTER'],
+  ['crews', 'ЭКИПАЖИ'],
+  ['shipyard', 'ВЕРФЬ'],
+  ['housing', 'АВАНПОСТ'],
+  ['character', 'ПЕРСОНАЖ'],
 ];
 
 const two = (n: number) => String(Math.floor(n)).padStart(2, '0');
@@ -46,13 +46,13 @@ function clockText(data: LobbyData, elapsed: number): string {
     case 'loading':
     case 'pregame':
       if (clock < 0) {
-        return 'DEPARTURE DELAYED';
+        return 'ОТПРАВЛЕНИЕ ЗАДЕРЖАНО';
       }
-      return clock > 0 ? `DEPARTURE ${ms(clock - elapsed)}` : 'DEPARTURE SOON';
+      return clock > 0 ? `ОТПРАВЛЕНИЕ ${ms(clock - elapsed)}` : 'СКОРО ОТПРАВЛЕНИЕ';
     case 'setup':
-      return 'DEPARTING';
+      return 'ОТПРАВЛЯЕМСЯ';
     default:
-      return 'PORT CLOSED';
+      return 'ПОРТ ЗАКРЫТ';
   }
 }
 
@@ -64,15 +64,15 @@ export function Header(props: { tab: TabId; setTab: (tab: TabId) => void }) {
   const elapsed = useElapsed(data.clock);
 
   const title = data.port
-    ? ` ${data.port.toUpperCase()}  :  BERTH OFFICE`
-    : ' BERTH OFFICE';
+    ? ` ${data.port.toUpperCase()}  :  БЮРО ПРИЧАЛОВ`
+    : ' БЮРО ПРИЧАЛОВ';
   let right = clockText(data, elapsed);
   if (data.phase !== 'playing' || !narrow) {
-    right = `${data.online} ONLINE   ${right}`;
+    right = `${data.online} В СЕТИ   ${right}`;
   }
   if (data.admin_ready) {
     const [ready, admins, adminTotal] = data.admin_ready;
-    right = `${ready} READY  ${admins}/${adminTotal} ADM   ${right}`;
+    right = `${ready} ГОТОВЫ  ${admins}/${adminTotal} АДМ   ${right}`;
   }
 
   if (right.length > cols - 2) {

@@ -58,7 +58,7 @@ export function CrewRecord(props: Props) {
   let y = TOP + 2;
   useBack(onClose);
 
-  const closeLabel = narrow ? ' BACK ' : ' X ';
+  const closeLabel = narrow ? ' НАЗАД ' : ' X ';
   out.push(
     <Put
       key="close"
@@ -76,20 +76,20 @@ export function CrewRecord(props: Props) {
 
   out.push(
     <Put key="cls" x={x + 3} y={y} cls="dim">
-      {pad(c.cls.toUpperCase(), Math.max(1, w - 9 - `${c.crew} ABOARD`.length))}
+      {pad(c.cls.toUpperCase(), Math.max(1, w - 9 - `${c.crew} НА БОРТУ`.length))}
     </Put>,
     <RPut key="aboard" x={x + w - 3} y={y} cls="dim">
-      {`${c.crew} ABOARD`}
+      {`${c.crew} НА БОРТУ`}
     </RPut>,
   );
   y += 1;
   if (c.doors) {
     out.push(
       <Put key="doors" x={x + 3} y={y} cls="dim">
-        DOORS
+        ДВЕРИ
       </Put>,
       <Put key="doors2" x={x + 10} y={y} cls="amb">
-        CREW ONLY
+        ТОЛЬКО ЭКИПАЖ
       </Put>,
     );
   }
@@ -142,7 +142,7 @@ export function CrewRecord(props: Props) {
         if (capt) {
           out.push(
             <Put key={`ac${i}`} x={x + 3} y={y} cls="amb">
-              CAPT
+              КАП.
             </Put>,
           );
         }
@@ -151,7 +151,7 @@ export function CrewRecord(props: Props) {
       if (more > 0) {
         out.push(
           <Put key="abm" x={nameX} y={y} cls="faint">
-            {`+${more} MORE`}
+            {`+${more} ЕЩЁ`}
           </Put>,
         );
         y++;
@@ -165,14 +165,14 @@ export function CrewRecord(props: Props) {
   if (!c.jobs.length) {
     out.push(
       <Put key="full" x={x + 3} y={y + 1} cls="red">
-        NO BERTHS OPEN
+        НЕТ СВОБОДНЫХ МЕСТ
       </Put>,
     );
     y += 3;
     if (c.ping_wait > 0) {
       out.push(
         <Put key="ping" x={x + 3} y={y} cls="faint">
-          [ PING CREW ]
+          [ ПОЗВАТЬ ЭКИПАЖ ]
         </Put>,
         <Put key="pingw" x={x + 17} y={y} cls="faint">
           {clock(c.ping_wait)}
@@ -184,7 +184,7 @@ export function CrewRecord(props: Props) {
           key="ping"
           x={x + 3}
           y={y}
-          label="PING CREW"
+          label="ПОЗВАТЬ ЭКИПАЖ"
           lit
           auto={2}
           onClick={() => act('crew_ping', { ship: c.ref })}
@@ -198,14 +198,14 @@ export function CrewRecord(props: Props) {
     y += 1;
     out.push(
       <Put key="rejoin" x={x + 3} y={y} cls="amb">
-        {`BACK ABOARD IN ${clock(c.rejoin_wait)}`}
+        {`ВОЗВРАЩЕНИЕ ЧЕРЕЗ ${clock(c.rejoin_wait)}`}
       </Put>,
     );
     y += 2;
   }
 
   const grey = locked || !!c.applied;
-  const sign = '[ SIGN ON ]';
+  const sign = '[ ВОЙТИ ]';
   // The job name gets the whole width up to SIGN ON; the open berths sit on the line under it.
   const nameW = Math.max(8, w - 3 - sign.length - 5);
   const maxBlocks = Math.max(1, Math.floor((nameW - 1) / 2));
@@ -246,7 +246,7 @@ export function CrewRecord(props: Props) {
         x={x + w - 3}
         y={y}
         right
-        label="SIGN ON"
+        label="ВОЙТИ"
         disabled={!usable}
         auto={first ? 2 : undefined}
         onClick={() => act('crew_sign_on', { ship: c.ref, job: job.ref })}
@@ -257,7 +257,7 @@ export function CrewRecord(props: Props) {
   if (jobsCut) {
     out.push(
       <Put key="jmore" x={x + 3} y={y} cls="faint">
-        {`+${c.jobs.length - jobRoom} MORE`}
+        {`+${c.jobs.length - jobRoom} ЕЩЁ`}
       </Put>,
     );
     y += 1;
@@ -276,7 +276,7 @@ export function CrewRecord(props: Props) {
     };
     out.push(
       <Put key="codel" x={x + 3} y={y} cls="amb">
-        CODE
+        КОД
       </Put>,
       <Field
         key="codef"
@@ -295,7 +295,7 @@ export function CrewRecord(props: Props) {
         key="codeb"
         x={x + 22}
         y={y}
-        label="ENTER"
+        label="ВВОД"
         amber
         disabled={waiting}
         onClick={sendCode}
@@ -315,7 +315,7 @@ export function CrewRecord(props: Props) {
     };
     out.push(
       <Put key="notel" x={x + 3} y={y} cls="amb">
-        NOTE
+        ЗАМЕТКА
       </Put>,
       <Field
         key="notef"
@@ -334,7 +334,7 @@ export function CrewRecord(props: Props) {
         key="apply"
         x={x + 3}
         y={y}
-        label="APPLY"
+        label="ЗАЯВКА"
         lit
         amber
         onClick={sendNote}
@@ -345,7 +345,7 @@ export function CrewRecord(props: Props) {
     y += 2;
     out.push(
       <Put key="applied" x={x + 3} y={y} cls="faint">
-        [ APPLIED ]
+        [ ЗАЯВКА ПОДАНА ]
       </Put>,
     );
   }

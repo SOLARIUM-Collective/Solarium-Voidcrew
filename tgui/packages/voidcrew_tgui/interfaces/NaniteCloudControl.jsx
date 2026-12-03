@@ -448,7 +448,7 @@ export const NaniteCloudBackupList = (props, context) => {
     <Button
       fluid
       key={backup.cloud_id}
-      content={'Backup #' + backup.cloud_id}
+      content={`Backup #${backup.cloud_id}`}
       textAlign="center"
       onClick={() =>
         act('set_view', {
@@ -469,7 +469,7 @@ export const NaniteCloudBackupDetails = (props, context) => {
   const cloud_programs = data.cloud_programs || [];
   return (
     <Section
-      title={'Backup #' + current_view + ' - Load ' + (cloud_load || 0)}
+      title={`Backup #${current_view} - Load ${cloud_load || 0}`}
       level={2}
       buttons={
         !!has_program && (
@@ -589,7 +589,7 @@ export const NaniteProgramHub = (props, context) => {
   const { act, data } = useBackend(context);
   const { detail_view, has_techweb, programs = {} } = data;
   const [selectedCategory, setSelectedCategory] = useSharedState('category');
-  const programsInCategory = (programs && programs[selectedCategory]) || [];
+  const programsInCategory = programs?.[selectedCategory] || [];
   return (
     <Section
       title="Programs"

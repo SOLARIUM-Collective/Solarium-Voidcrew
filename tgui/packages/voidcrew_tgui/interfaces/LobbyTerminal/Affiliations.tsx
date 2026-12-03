@@ -24,9 +24,9 @@ export function Affiliations(props: {
   const logoY = logoBelow ? TOP + 14 : TOP + (rows - TOP - 1 - logoHeight) / 2;
   return (
     <>
-      <Frame x={0} y={TOP} w={cols} h={rows - TOP - 1} title="FACTION / SUBFACTION" />
-      <Put x={3} y={TOP + 2} cls="dim">FACTION</Put>
-      <Put x={subX} y={TOP + 2} cls="dim">SUBFACTION</Put>
+      <Frame x={0} y={TOP} w={cols} h={rows - TOP - 1} title="ФРАКЦИЯ / ПОДФРАКЦИЯ" />
+      <Put x={3} y={TOP + 2} cls="dim">ФРАКЦИЯ</Put>
+      <Put x={subX} y={TOP + 2} cls="dim">ПОДФРАКЦИЯ</Put>
       {props.factions.map((entry, i) => (
         <Btn key={entry.id} x={3} y={TOP + 4 + i * 2}
           label={entry.name} lit={selected === entry.id}
@@ -44,7 +44,7 @@ export function Affiliations(props: {
             filter: 'brightness(0) saturate(100%) invert(88%) sepia(38%) saturate(700%) hue-rotate(95deg)',
             pointerEvents: 'none' }} />
       )}
-      <Put x={3} y={rows - 4} cls="dim">Choose a faction, then a subfaction.</Put>
+      <Put x={3} y={rows - 4} cls="dim">Выберите фракцию, затем подфракцию.</Put>
     </>
   );
 }

@@ -277,7 +277,7 @@ const VoidcrewCargoCartButtons = () => {
       <Box inline mx={1}>
         {cart.length === 0 && 'Корзина пуста'}
         {cart.length === 1 && '1 товар'}
-        {cart.length >= 2 && cart.length + ' товаров'}{' '}
+        {cart.length >= 2 && `${cart.length} товаров`}{' '}
         {total > 0 && `(${formatMoney(total)} cr)`}
       </Box>
       {!cartLocked && (

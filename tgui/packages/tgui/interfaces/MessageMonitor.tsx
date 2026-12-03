@@ -136,6 +136,7 @@ const MessageLogsScreen = (props) => {
                 <Table.Cell>
                   <Box
                     as="span"
+                    // biome-ignore lint/security/noDangerouslySetInnerHtml: PDA messages are sanitized before storage
                     dangerouslySetInnerHTML={{ __html: message.message }}
                   />
                 </Table.Cell>

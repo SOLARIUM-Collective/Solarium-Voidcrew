@@ -46,12 +46,12 @@ import {
 } from './usePrefsCatalog';
 
 const SECTIONS: [CharSection, string][] = [
-  ['body', 'BODY'],
-  ['roles', 'ROLES'],
-  ['traits', 'TRAITS'],
-  ['kit', 'KIT'],
+  ['body', 'ТЕЛО'],
+  ['roles', 'РОЛИ'],
+  ['traits', 'ЧЕРТЫ'],
+  ['kit', 'СНАРЯЖЕНИЕ'],
 ];
-const PRIO = ['NEVER', 'LOW', 'MED', 'HIGH'];
+const PRIO = ['НИКОГДА', 'НИЗКИЙ', 'СРЕДНИЙ', 'ВЫСОКИЙ'];
 /** Facings in clockwise order: S, W, N, E. */
 const TURN: CharDir[] = [2, 8, 1, 4];
 
@@ -164,8 +164,8 @@ export function CharacterTab(props: { home: number }) {
   // ---- crumbs and [ BACK ] on the tab row
   const crumbs = (label: string) => {
     const seg: [string, (() => void) | null][] = [
-      ['CHARACTER', () => setSection(null)],
-      [NAME || 'FILE', () => setSection(null)],
+      ['ПЕРСОНАЖ', () => setSection(null)],
+      [NAME || 'ФАЙЛ', () => setSection(null)],
       [label, null],
     ];
     const room = cols - 1 - 42 - 12;
@@ -180,7 +180,7 @@ export function CharacterTab(props: { home: number }) {
         key="back"
         x={x - 12}
         y={2}
-        label="[ BACK ]"
+        label="[ НАЗАД ]"
         onClick={() => setSection(null)}
       />,
     ];
@@ -249,7 +249,7 @@ export function CharacterTab(props: { home: number }) {
   const slots = char?.slots || [];
   const pw = Math.min(40, Math.floor(cols * 0.3));
   const files = (
-    <Frame x={0} y={TOP} w={pw} h={h} title="FILES">
+    <Frame x={0} y={TOP} w={pw} h={h} title="ФАЙЛЫ">
       {slots.map((s, i) => {
         const cur = i + 1 === char?.slot;
         const shown = cur ? name : s;
@@ -310,7 +310,7 @@ export function CharacterTab(props: { home: number }) {
         <Key
           x={cx + gw - 11}
           y={cy}
-          label="[ EDIT ]"
+          label="[ ИЗМЕНИТЬ ]"
           cls=""
           bg
           onClick={() => setSection(sec)}
@@ -324,10 +324,10 @@ export function CharacterTab(props: { home: number }) {
     const p = c.prefs;
     const voice = nameOf(cat, 'voice_pack', p.voice_pack);
     const lines: [string, string][] = [
-      ['SPECIES', nameOf(cat, 'species', p.species)],
-      ['AGE', String(p.age ?? '')],
-      ['PRONOUNS', nameOf(cat, 'gender', p.gender)],
-      ['VOICE', voice.includes(': ') ? voice.split(': ').pop()! : voice],
+      ['ВИД', nameOf(cat, 'species', p.species)],
+      ['ВОЗРАСТ', String(p.age ?? '')],
+      ['МЕСТОИМЕНИЯ', nameOf(cat, 'gender', p.gender)],
+      ['ГОЛОС', voice.includes(': ') ? voice.split(': ').pop()! : voice],
     ];
     const chips: [string, string][] = [];
     const add = (lab: string, hex: string | null) => {
@@ -336,19 +336,19 @@ export function CharacterTab(props: { home: number }) {
       }
     };
     if ('skin_tone' in p) {
-      add('SKIN', namedHex(cat, 'skin_tone', p.skin_tone));
+      add('КОЖА', namedHex(cat, 'skin_tone', p.skin_tone));
     }
     if ('hairstyle_name' in p && 'hair_color' in p) {
-      add('HAIR', parseHex(p.hair_color));
+      add('ВОЛОСЫ', parseHex(p.hair_color));
     }
     if ('feature_mcolor' in p) {
-      add('SCALES', parseHex(p.feature_mcolor));
+      add('ЧЕШУЯ', parseHex(p.feature_mcolor));
     }
     if ('feature_ethcolor' in p) {
-      add('GLOW', namedHex(cat, 'feature_ethcolor', p.feature_ethcolor));
+      add('СВЕЧЕНИЕ', namedHex(cat, 'feature_ethcolor', p.feature_ethcolor));
     }
     if ('eye_color' in p) {
-      add('EYES', parseHex(p.eye_color));
+      add('ГЛАЗА', parseHex(p.eye_color));
     }
     return { lines, chips };
   }
@@ -414,7 +414,7 @@ export function CharacterTab(props: { home: number }) {
     if (yy === cy) {
       out.push(
         <Put key="any" x={cx} y={cy} cls="dim">
-          {'ANY BERTH'}
+          {'ЛЮБОЕ МЕСТО'}
         </Put>,
       );
     }
@@ -451,14 +451,14 @@ export function CharacterTab(props: { home: number }) {
     if (!char.quirks.length) {
       out.push(
         <Put key="none" x={cx} y={cy} cls="faint">
-          {'NONE'}
+          {'НЕТ'}
         </Put>,
       );
     }
     if (cat?.quirks?.points_enabled !== false) {
       out.push(
         <Put key="pl" x={cx} y={cy + rh - 1} cls="dim">
-          {'POINTS'}
+          {'ОЧКИ'}
         </Put>,
         <RPut key="pv" x={cx + cw} y={cy + rh - 1} cls={pts ? 'amb' : ''}>
           {String(pts)}
@@ -473,7 +473,7 @@ export function CharacterTab(props: { home: number }) {
     if (!items.length) {
       return (
         <Put x={cx} y={cy} cls="faint">
-          {'NOTHING PACKED'}
+          {'НИЧЕГО НЕ УПАКОВАНО'}
         </Put>
       );
     }
@@ -493,7 +493,7 @@ export function CharacterTab(props: { home: number }) {
     const lines: [CharSection, string, string][] = [
       [
         'body',
-        'BODY',
+        'ТЕЛО',
         body
           ? body.lines
               .slice(0, 3)
@@ -501,18 +501,18 @@ export function CharacterTab(props: { home: number }) {
               .join(', ')
           : '',
       ],
-      ['roles', 'ROLES', top ? `${top}` : 'Any berth'],
+      ['roles', 'РОЛИ', top ? `${top}` : 'Любое место'],
       [
         'traits',
-        'TRAITS',
-        char.quirks.map((q) => quirkOf(cat, q)?.name || q).join(', ') || 'None',
+        'ЧЕРТЫ',
+        char.quirks.map((q) => quirkOf(cat, q)?.name || q).join(', ') || 'Нет',
       ],
       [
         'kit',
-        'KIT',
+        'СНАРЯЖЕНИЕ',
         Object.keys(char.kit)
           .map((p) => kitName(cat, p))
-          .join(', ') || 'Nothing packed',
+          .join(', ') || 'Ничего не упаковано',
       ],
     ];
     const step = h - 4 >= 8 ? 2 : 1;
@@ -529,7 +529,7 @@ export function CharacterTab(props: { home: number }) {
           <Key
             x={x + w - 11}
             y={yy}
-            label="[ EDIT ]"
+            label="[ ИЗМЕНИТЬ ]"
             cls=""
             onClick={() => setSection(sec)}
           />
@@ -543,7 +543,7 @@ export function CharacterTab(props: { home: number }) {
       {files}
       <Rule x={1} y={py - 1} w={pw - 2} />
       {ph >= 3 && preview(2, py, pw - 4, ph)}
-      <Frame x={x} y={TOP} w={w} h={h} title="PERSONNEL FILE" />
+      <Frame x={x} y={TOP} w={w} h={h} title="ЛИЧНОЕ ДЕЛО" />
       {!!char && (
         <>
           <Put x={x + 3} y={TOP + (compact ? 1 : 2)}>

@@ -13,7 +13,7 @@ import { useBackend } from 'tgui/backend';
 import { Blocks, Hit, Put, pad, useGrid } from './term';
 import type { CellBox, LobbyData, RoleLevel } from './types';
 
-const LEVELS = ['NEVER', 'LOW', 'MED', 'HIGH'] as const;
+const LEVELS = ['НИКОГДА', 'НИЗКИЙ', 'СРЕДНИЙ', 'ВЫСОКИЙ'] as const;
 /** Cells per level column. */
 const COL = 7;
 

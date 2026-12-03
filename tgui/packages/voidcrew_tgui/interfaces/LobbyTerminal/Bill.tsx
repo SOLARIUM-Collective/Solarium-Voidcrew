@@ -18,6 +18,7 @@ import {
   fitOf,
   Key,
   PART_ORDER,
+  partLabel,
   partsOf,
   usePreview,
   type YardCtx,
@@ -60,7 +61,7 @@ export function Bill(props: {
     y++;
     out.push(
       <Put key="cl" x={3} y={y} cls="dim">
-        CREW
+        ЭКИПАЖ
       </Put>,
       <Put key="cv" x={9} y={y}>
         {String(crewN)}
@@ -92,7 +93,7 @@ export function Bill(props: {
 
   const x = narrow ? 0 : lw + 1;
   const w = cols - x;
-  out.push(<Frame key="bf" x={x} y={TOP} w={w} h={h} title="BILL" />);
+  out.push(<Frame key="bf" x={x} y={TOP} w={w} h={h} title="СЧЁТ" />);
   let y = TOP + 2;
   // Keys on by; the status line two above; the parts table above that; the bill lines on top.
   const by = TOP + h - 3;
@@ -113,7 +114,7 @@ export function Bill(props: {
       if (y >= 0) {
         out.push(
           <Put key="lmore" x={x + 3} y={y} cls="faint">
-            {`+${lines.length - i} MORE`}
+            {`+${lines.length - i} ЕЩЁ`}
           </Put>,
         );
       }
@@ -158,8 +159,8 @@ export function Bill(props: {
   const cell = (n: number) => lpad(cut(String(n), colW - 1), colW - 1);
   const due = partsOf(bill.total);
   PART_ORDER.forEach((k, j) => {
-    const head =
-      colW - 1 >= k.length ? k.toUpperCase() : k.slice(0, 3).toUpperCase();
+    const label = partLabel(k);
+    const head = colW - 1 >= label.length ? label : partLabel(k, true);
     out.push(
       <Put key={`ph${k}`} x={colX(j)} y={tableTop + 1} cls="faint">
         {lpad(head, colW - 1)}
@@ -191,16 +192,16 @@ export function Bill(props: {
   });
   out.push(
     <Put key="tl" x={x + 3} y={tableTop + 2} cls={due ? '' : 'dim'}>
-      TOTAL
+      ИТОГО
     </Put>,
     <Put key="al" x={x + 3} y={tableTop + 3} cls="dim">
-      {longLabels ? 'ON ACCOUNT' : 'HELD'}
+      ЗА СЧЁТ
     </Put>,
   );
   if (short) {
     out.push(
       <Put key="sl" x={x + 3} y={tableTop + 4} cls="red">
-        SHORT
+        НЕДОСТ.
       </Put>,
     );
   }
@@ -210,13 +211,13 @@ export function Bill(props: {
   if (!short && !ctx.open) {
     out.push(
       <Put key="wait" x={x + 3} y={by - 2} cls="amb">
-        {cut('THE YARD OPENS AT DEPARTURE', w - 6)}
+        {cut('ВЕРФЬ ОТКРОЕТСЯ ПРИ ОТПРАВЛЕНИИ', w - 6)}
       </Put>,
     );
   } else if (!short && ctx.crewChange) {
     out.push(
       <Put key="lv" x={x + 3} y={by - 2} cls="amb">
-        {pad(`LEAVES ${ctx.crewChange.toUpperCase()}`, w - 6)}
+        {pad(`УХОДИТ ${ctx.crewChange.toUpperCase()}`, w - 6)}
       </Put>,
     );
   }
@@ -243,7 +244,7 @@ export function Bill(props: {
       key="com"
       x={x + 3}
       y={by}
-      label={confirming ? 'CONFIRM' : 'COMMISSION'}
+      label={confirming ? 'ПОДТВЕРДИТЬ' : 'ЗАКАЗАТЬ'}
       cls={confirming ? 'inva' : 'inv'}
       disabled={blocked}
       onClick={commission}
@@ -257,7 +258,7 @@ export function Bill(props: {
         key="chg"
         x={x + 20}
         y={by}
-        label="CHANGE FIT"
+        label="СМЕНИТЬ КОМПЛЕКТ"
         cls="dim"
         auto={1}
         onClick={() => set({ screen: 'fit' })}

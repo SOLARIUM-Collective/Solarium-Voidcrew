@@ -44,7 +44,7 @@ export const OrientationBriefing = () => {
   const [tab, setTab] = useState<TabName>('welcome');
 
   return (
-    <Window title="Добро пожаловать в Voidcrew" width={600} height={560}>
+    <Window title="Добро пожаловать в Voidcrew" width={900} height={960}>
       <Window.Content scrollable>
         <Stack vertical fill>
           <Stack.Item>

@@ -142,7 +142,7 @@ export const TutorialChecklist = () => {
   };
 
   return (
-    <Window title="Tutorials" width={640} height={480}>
+    <Window title="Обучение" width={640} height={480}>
       <Window.Content>
         <Stack vertical fill>
           <Stack.Item grow>
@@ -232,7 +232,7 @@ export const TutorialChecklist = () => {
                     selected && selected.id === suggested ? (
                       <Box color="yellow">
                         <Icon name="star" mr={0.5} />
-                        Next up
+                        Следующее
                       </Box>
                     ) : (
                       <Box color="label">
@@ -268,7 +268,7 @@ export const TutorialChecklist = () => {
                   checked={!data.spawn_open}
                   onClick={() => act('toggle_spawn_open')}
                 >
-                  Don&apos;t open on spawn
+                  Не открывать при появлении
                 </Button.Checkbox>
               </Stack.Item>
               <Stack.Item>
@@ -276,7 +276,7 @@ export const TutorialChecklist = () => {
                   checked={!!data.highlights}
                   onClick={() => act('toggle_highlights')}
                 >
-                  Highlight objects
+                  Подсвечивать объекты
                 </Button.Checkbox>
               </Stack.Item>
             </Stack>
@@ -351,7 +351,7 @@ const StepList = (props: StepListProps) => {
                 my={0.5}
                 style={{ letterSpacing: '1px' }}
               >
-                OR
+                ИЛИ
               </Box>
             ) : null}
             <Box
@@ -369,7 +369,7 @@ const StepList = (props: StepListProps) => {
                 {group.routeName}
                 {quiet ? (
                   <Box as="span" ml={1} bold={false} italic>
-                    not needed
+                    не требуется
                   </Box>
                 ) : null}
               </Box>
@@ -422,7 +422,7 @@ const StepRow = (props: StepRowProps) => {
           ) : null}
           {step.optional ? (
             <Box as="span" color="label" ml={1} bold={false}>
-              (optional)
+              (необязательно)
             </Box>
           ) : null}
         </Box>

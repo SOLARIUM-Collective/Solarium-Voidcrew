@@ -24,7 +24,7 @@ const getComponent = (interfacePath, requireInterface) => {
  * This places precedence on Voidcrew's interfaces over the default ones
  */
 export const loadInterface = (interfacePath) => {
-  let esModule = getComponent(interfacePath, requireModularInterface);
+  const esModule = getComponent(interfacePath, requireModularInterface);
 
   if (esModule) {
     return esModule;

@@ -56,13 +56,13 @@ export function HullRecord(props: {
   if (y < by - (owned ? 0 : 2)) {
     out.push(
       <Put key="cl" x={x + 3} y={y} cls="dim">
-        CREW
+        ЭКИПАЖ
       </Put>,
       <Put key="cv" x={x + 9} y={y}>
         {String(crewCount(fit))}
       </Put>,
       <Put key="rl" x={x + 14} y={y} cls="dim">
-        ROOMS
+        ОТСЕКИ
       </Put>,
       <Put key="rv" x={x + 21} y={y}>
         {String(hull.slots.length)}
@@ -71,7 +71,7 @@ export function HullRecord(props: {
     if (hull.finishes.length && w >= 44) {
       out.push(
         <Put key="fl" x={x + 26} y={y} cls="dim">
-          FINISHES
+          ОТДЕЛКИ
         </Put>,
         <Put key="fv" x={x + 36} y={y}>
           {String(hull.finishes.length)}
@@ -82,7 +82,7 @@ export function HullRecord(props: {
   if (!owned) {
     out.push(
       <Put key="pl" x={x + 3} y={by - 2} cls="dim">
-        PRICE
+        ЦЕНА
       </Put>,
       <Put key="pv" x={x + 10} y={by - 2} cls="amb">
         {cut(costOf(hull.cost), w - 13)}
@@ -94,7 +94,7 @@ export function HullRecord(props: {
       key="fit"
       x={x + 3}
       y={by}
-      label="FIT OUT"
+      label="КОМПЛЕКТОВАТЬ"
       cls="inv"
       auto={1}
       onClick={() =>

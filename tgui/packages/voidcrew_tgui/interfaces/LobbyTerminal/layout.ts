@@ -78,7 +78,11 @@ export function computeLayout(
   const sw = Math.max(0, paneW - 2 * sx);
   const sh = Math.max(0, paneH - sy - BEZEL.screenBottom * s);
 
-  const fs = clamp(Math.floor(sw / (0.6 * 110)), 11, 24);
+  const fs = clamp(
+    Math.floor(sw / (Math.max(advance, 0.4) * 110)),
+    11,
+    24,
+  );
   const cw = fs * advance;
   const ch = Math.round(fs * 1.2);
   const cols = Math.max(20, Math.floor((sw - 2 * cw) / cw));

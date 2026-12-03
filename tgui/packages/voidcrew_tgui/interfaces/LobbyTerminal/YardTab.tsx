@@ -34,10 +34,30 @@ import type {
 export const PART_ORDER: PartClass[] = ['combat', 'science', 'trade', 'misc'];
 let chosenAffiliation = { faction: '', subfaction: '' };
 
-/** "4 COMBAT  2 TRADE", or '' when nothing is due. */
+const PART_LABELS: Record<string, string> = {
+  combat: 'БОЙ',
+  science: 'НАУКА',
+  trade: 'ТОРГОВЛЯ',
+  misc: 'РАЗНОЕ',
+};
+
+const PART_SHORT: Record<string, string> = {
+  combat: 'БОЙ',
+  science: 'НАУКА',
+  trade: 'ТОРГ.',
+  misc: 'РАЗН.',
+};
+
+/** The Russian label for a part class, optionally in its short table form. */
+export function partLabel(key: string, short = false): string {
+  const label = PART_LABELS[key] || key.toUpperCase();
+  return short ? PART_SHORT[key] || label.slice(0, 3) : label;
+}
+
+/** "4 БОЙ  2 ТОРГОВЛЯ", or '' when nothing is due. */
 export function costOf(cost?: Parts | null): string {
   return PART_ORDER.filter((k) => (cost?.[k] || 0) > 0)
-    .map((k) => `${cost?.[k]} ${k.toUpperCase()}`)
+    .map((k) => `${cost?.[k]} ${partLabel(k)}`)
     .join('  ');
 }
 
@@ -193,11 +213,11 @@ export function billOf(
 ): ShipBill {
   const { hull, finish } = fit;
   const lines: BillLine[] = [
-    ['HULL', hull.short, hullOwned(o, hull) ? null : hull.cost],
+    ['КОРПУС', hull.short, hullOwned(o, hull) ? null : hull.cost],
   ];
   if (finish) {
     lines.push([
-      'FINISH',
+      'ОТДЕЛКА',
       finish.name,
       finishOwned(o, hull, finish) ? null : finish.cost,
     ]);
@@ -364,9 +384,9 @@ function Crumbs(props: { ctx: YardCtx; screen: YardScreen }) {
   const { view, set, hull } = ctx;
   const { cols } = useGrid();
   const seg: [string, (() => void) | null][] = [
-    ['SHIPYARD', () => set({ screen: 'home', hull: null })],
+    ['ВЕРФЬ', () => set({ screen: 'home', hull: null })],
     [
-      'HULLS',
+      'КОРПУСА',
       () =>
         set({
           screen: 'hulls',
@@ -380,10 +400,10 @@ function Crumbs(props: { ctx: YardCtx; screen: YardScreen }) {
   // A hull with no finishes and no rooms skips FIT entirely.
   const fittable = !hull || !!hull.finishes.length || !!hull.slots.length;
   if ((screen === 'fit' || screen === 'bill') && fittable) {
-    seg.push(['FIT', () => set({ screen: 'fit' })]);
+    seg.push(['КОМПЛЕКТ', () => set({ screen: 'fit' })]);
   }
   if (screen === 'bill') {
-    seg.push(['BILL', null]);
+    seg.push(['СЧЁТ', null]);
   }
   // The tab names end near column 41; drop leading crumbs until the rest fits.
   const room = cols - 1 - 42 - 12;
@@ -406,7 +426,7 @@ function Crumbs(props: { ctx: YardCtx; screen: YardScreen }) {
       key="back"
       x={x - 12}
       y={2}
-      label="BACK"
+      label="НАЗАД"
       cls="dim"
       onClick={() => set(back[screen])}
     />,
@@ -453,8 +473,8 @@ function Home(props: { ctx: YardCtx }) {
   const account = data.account || {};
   const confirmReq = ctx.view.confirm === 'req';
   const reqLine = ctx.crewChange
-    ? `LEAVES ${ctx.crewChange.toUpperCase()}`
-    : 'SURPLUS HULL';
+    ? `УХОДИТ ${ctx.crewChange.toUpperCase()}`
+    : 'СВОБОДНЫЙ КОРПУС';
 
   const requisition = () => {
     if (ctx.crewChange && !confirmReq) {
@@ -473,19 +493,19 @@ function Home(props: { ctx: YardCtx }) {
     // One box: NEW SHIP and the parts on account, the surplus hull below.
     th = req ? 6 : 5;
     out.push(
-      <Frame key="ns" x={0} y={TOP} w={cols} h={th} title="NEW SHIP" />,
+      <Frame key="ns" x={0} y={TOP} w={cols} h={th} title="НОВЫЙ КОРАБЛЬ" />,
       <Key
         key="nsk"
         x={3}
         y={y}
-        label="NEW SHIP"
+        label="НОВЫЙ КОРАБЛЬ"
         cls="inv"
         onClick={newShip}
         auto={1}
       />,
     );
     const short = PART_ORDER.map(
-      (k) => `${k.slice(0, 3).toUpperCase()} ${account[k] || 0}`,
+      (k) => `${partLabel(k, true)} ${account[k] || 0}`,
     ).join('  ');
     if (cols - 20 >= short.length) {
       out.push(
@@ -504,7 +524,7 @@ function Home(props: { ctx: YardCtx }) {
           x={cols - 3}
           y={y + 1}
           right
-          label={confirmReq ? 'CONFIRM' : 'REQUISITION'}
+          label={confirmReq ? 'ПОДТВЕРДИТЬ' : 'РЕКВИЗИЦИЯ'}
           cls="inva"
           disabled={!ctx.open}
           onClick={requisition}
@@ -514,19 +534,19 @@ function Home(props: { ctx: YardCtx }) {
   } else {
     const lw = req ? Math.floor(cols * 0.62) : cols;
     out.push(
-      <Frame key="ns" x={0} y={TOP} w={lw} h={th} title="NEW SHIP" />,
+      <Frame key="ns" x={0} y={TOP} w={lw} h={th} title="НОВЫЙ КОРАБЛЬ" />,
       <Key
         key="nsk"
         x={3}
         y={y}
-        label="NEW SHIP"
+        label="НОВЫЙ КОРАБЛЬ"
         cls="inv"
         onClick={newShip}
         auto={1}
       />,
     );
     const segs = PART_ORDER.map((k) => [
-      k.toUpperCase(),
+      partLabel(k),
       String(account[k] || 0),
     ]);
     const partsW =
@@ -536,7 +556,7 @@ function Home(props: { ctx: YardCtx }) {
     let x = lw - 3 - partsW;
     out.push(
       <Put key="pl" x={x} y={y} cls="dim">
-        PARTS
+        ДЕТАЛИ
       </Put>,
     );
     x += 7;
@@ -555,7 +575,7 @@ function Home(props: { ctx: YardCtx }) {
       const rx = lw + 1;
       const rw = cols - lw - 1;
       out.push(
-        <Frame key="rq" x={rx} y={TOP} w={rw} h={th} title="REQUISITION" />,
+        <Frame key="rq" x={rx} y={TOP} w={rw} h={th} title="РЕКВИЗИЦИЯ" />,
         <Put key="rl" x={rx + 3} y={y} cls="amb">
           {reqLine.slice(0, Math.max(0, rw - 23))}
         </Put>,
@@ -564,7 +584,7 @@ function Home(props: { ctx: YardCtx }) {
           x={rx + rw - 3}
           y={y}
           right
-          label={confirmReq ? 'CONFIRM' : 'REQUISITION'}
+          label={confirmReq ? 'ПОДТВЕРДИТЬ' : 'РЕКВИЗИЦИЯ'}
           cls="inva"
           disabled={!ctx.open}
           onClick={requisition}
@@ -594,9 +614,9 @@ function Home(props: { ctx: YardCtx }) {
 function Waiting() {
   const { cols, rows } = useGrid();
   return (
-    <Frame x={0} y={TOP} w={cols} h={rows - 1 - TOP} title="HULLS">
+    <Frame x={0} y={TOP} w={cols} h={rows - 1 - TOP} title="КОРПУСА">
       <Put x={3} y={TOP + 2} cls="dim">
-        CONTACTING THE YARD...
+        СВЯЗЬ С ВЕРФЬЮ...
       </Put>
     </Frame>
   );

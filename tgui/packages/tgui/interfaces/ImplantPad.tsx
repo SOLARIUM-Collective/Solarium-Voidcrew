@@ -45,6 +45,7 @@ export const ImplantPad = (props) => {
             {!!has_case && !!has_implant && (
               <Box
                 style={{ whiteSpace: 'pre-line' }}
+                // biome-ignore lint/security/noDangerouslySetInnerHtml: case information is sanitized with sanitizeText
                 dangerouslySetInnerHTML={textHtml}
               />
             )}

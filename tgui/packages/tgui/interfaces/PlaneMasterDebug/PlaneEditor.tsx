@@ -39,6 +39,7 @@ export function PlaneEditor() {
       }
     >
       <Section title="Information">
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: plane documentation is trusted static text */}
         <Box dangerouslySetInnerHTML={doc_html} />
         <br />
         <LabeledList>

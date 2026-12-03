@@ -18,13 +18,13 @@ function openSlots(c: Crew): number {
 /** Status word and its colour, as in the mockup. Open crews show nothing. */
 function status(c: Crew): [string, string] | null {
   if (!c.jobs.length) {
-    return ['FULL', 'red'];
+    return ['ПОЛОН', 'red'];
   }
   if (c.applied) {
-    return ['APPLIED', 'amb'];
+    return ['ЗАЯВКА', 'amb'];
   }
   if (isLocked(c)) {
-    return ['LOCKED', 'amb'];
+    return ['ЗАКРЫТ', 'amb'];
   }
   return null;
 }
@@ -78,22 +78,22 @@ export function CrewsTab() {
   const out: ReactNode[] = [];
   out.push(
     <Put key="hn" x={name} y={hy} cls="dim">
-      SHIP
+      КОРАБЛЬ
     </Put>,
     <Put key="hc" x={cls} y={hy} cls="dim">
-      CLASS
+      КЛАСС
     </Put>,
     <Put key="hr" x={crewCol} y={hy} cls="dim">
-      CREW
+      ЭКИПАЖ
     </Put>,
     <Put key="ho" x={open} y={hy} cls="dim">
-      OPEN
+      СВОБОДНО
     </Put>,
   );
   if (showMemo) {
     out.push(
       <Put key="hm" x={memo} y={hy} cls="dim">
-        MEMO
+        ЗАМЕТКА
       </Put>,
     );
   }
@@ -102,8 +102,8 @@ export function CrewsTab() {
     out.push(
       <Put key="none" x={3} y={hy + 2} cls="dim">
         {data.phase === 'playing'
-          ? 'NO CREWS ARE SIGNING ON.'
-          : 'CREWS SIGN ON ONCE THE PORT OPENS.'}
+          ? 'НИКТО НЕ НАБИРАЕТ ЭКИПАЖ.'
+          : 'ЭКИПАЖИ НАЧНУТ НАБОР ПОСЛЕ ОТКРЫТИЯ ПОРТА.'}
       </Put>,
     );
   }

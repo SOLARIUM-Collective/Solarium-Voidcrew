@@ -216,6 +216,8 @@ GLOBAL_LIST_EMPTY(trader_outposts)
 	// Outside the try: a runtime there unwinds the whole load (outpost_network.dm)
 	if(loaded)
 		spawn_network_pad()
+		// Ghost orbit anchor, once there is a floor to drop it on (outpost_orbit.dm)
+		setup_orbit_token()
 	loading = FALSE
 	SEND_SIGNAL(src, COMSIG_VOIDCREW_SITE_LOAD_FINISHED, loaded)
 	return loaded

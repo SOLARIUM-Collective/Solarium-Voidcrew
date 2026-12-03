@@ -18,19 +18,19 @@ export function Confirmed() {
   const lines = wrapMax(notice.text.toUpperCase(), w - 6, 3);
   const h = 7 + lines.length;
   return (
-    <Frame x={x} y={TOP + 3} w={w} h={h} title="CONFIRMED">
+    <Frame x={x} y={TOP + 3} w={w} h={h} title="ПОДТВЕРЖДЕНО">
       {lines.map((line, i) => (
         <Put key={i} x={x + 3} y={TOP + 5 + i} cls="amb">
           {line}
         </Put>
       ))}
       <Put x={x + 3} y={TOP + 6 + lines.length} cls="dim">
-        STAND BY.
+        ОЖИДАЙТЕ.
       </Put>
       <Btn
         x={x + 3}
         y={TOP + 8 + lines.length}
-        label="BACK"
+        label="НАЗАД"
         lit
         auto={1}
         onClick={() => act('dismiss')}

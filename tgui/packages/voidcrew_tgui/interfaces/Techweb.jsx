@@ -33,7 +33,7 @@ const selectRemappedStaticData = (data) => {
   // Handle reshaping of node cache to fill in unsent fields, and
   // decompress the node IDs
   const node_cache = {};
-  for (let id of Object.keys(data.static_data.node_cache)) {
+  for (const id of Object.keys(data.static_data.node_cache)) {
     const node = data.static_data.node_cache[id];
     const costs = Object.keys(node.costs || {}).map((x) => ({
       type: remapId(x),
@@ -54,7 +54,7 @@ const selectRemappedStaticData = (data) => {
 
   // Do the same as the above for the design cache
   const design_cache = {};
-  for (let id of Object.keys(data.static_data.design_cache)) {
+  for (const id of Object.keys(data.static_data.design_cache)) {
     const [name, classes] = data.static_data.design_cache[id];
     design_cache[remapId(id)] = {
       name: name,

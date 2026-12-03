@@ -73,6 +73,7 @@ export function PageMessages(props) {
           </Button.Confirm>
         }
       >
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: content is sanitized with sanitizeText */}
         <Box dangerouslySetInnerHTML={textHtml} />
 
         {answers}

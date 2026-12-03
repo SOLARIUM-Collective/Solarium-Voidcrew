@@ -3,7 +3,8 @@
 //
 // Hooks, all chained onto the upstream procs (this file loads after code/, so these run first and call ..()):
 // - shoot_live_shot(): kick the shooter's camera and show the muzzle flash, once per shot.
-// The upstream random camera shake in shoot_live_shot() is removed (marked VOIDCREW EDIT in gun.dm).
+// The classic random camera shake in shoot_live_shot() was restored for the gun's base
+// recoil (recoil_shake); gun_feel adds a directional kick on top of it.
 
 /obj/item/gun
 	/// Camera kick in tiles. Null picks a default from gun_feel_class.
@@ -120,7 +121,10 @@
 /obj/item/gun/proc/gun_feel_kick(mob/living/user, angle)
 	if(!user.client)
 		return
+	// Uses the current recoil: the wield system applies the one-handed bonus and
+	// two-handed multiplier here. Classic shake_camera() uses recoil_shake instead.
 	var/strength = min(recoil_kick + max(recoil, 0) * GUN_FEEL_LEGACY_RECOIL_KICK, GUN_FEEL_MAX_KICK)
+	strength *= GUN_FEEL_RECOIL_SCALE
 	// SOLARIUM EDIT START: apply shooting proficiency to the current directional recoil system.
 #ifdef ASTRAMILITARUM
 	if(user?.mind)

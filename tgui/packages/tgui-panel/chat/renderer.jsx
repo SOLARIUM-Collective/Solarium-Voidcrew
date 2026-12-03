@@ -442,9 +442,9 @@ class ChatRenderer {
 
           const reactRoot = createRoot(childNode);
 
-          /* eslint-disable react/no-danger */
           reactRoot.render(
             <Element {...outputProps}>
+              {/* biome-ignore lint/security/noDangerouslySetInnerHtml: chat HTML is already sanitized by the renderer */}
               <span dangerouslySetInnerHTML={oldHtml} />
             </Element>,
             childNode,

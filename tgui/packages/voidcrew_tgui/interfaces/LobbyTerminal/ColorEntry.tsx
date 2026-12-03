@@ -339,7 +339,7 @@ export function ColorEntry(props: ColorEntryProps) {
           <Btn
             x={px + 3}
             y={py + 9}
-            label="PICKER"
+            label="ВЫБОР"
             onClick={() => {
               setOpen(false);
               onPicker();
@@ -349,14 +349,14 @@ export function ColorEntry(props: ColorEntryProps) {
         <Btn
           x={px + PANEL_W - 10}
           y={py + 9}
-          label="CANCEL"
+          label="ОТМЕНА"
           right
           onClick={() => setOpen(false)}
         />
         <Btn
           x={px + PANEL_W - 2}
           y={py + 9}
-          label="SET"
+          label="ОК"
           right
           lit
           disabled={!typed}
