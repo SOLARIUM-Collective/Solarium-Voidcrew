@@ -25,6 +25,41 @@ path = "sound/machines/clockcult/integration_cog_install.ogg"
 min_speed = 4
 volume = 0.1
 
+[misc.bark]
+name = "Dog Bark"
+path = "voidcrew/sound/voice/barks/misc/bark1.ogg"
+volume = 0.2
+
+[misc.bloop]
+name = "Bloop"
+path = "voidcrew/sound/voice/barks/misc/bloop.ogg"
+volume = 0.2
+
+[misc.merp]
+name = "Merp"
+path = "voidcrew/sound/voice/barks/misc/merp.ogg"
+volume = 0.2
+
+[misc.mrowss]
+name = "Mrowss"
+path = "voidcrew/sound/voice/barks/misc/mrowss.ogg"
+volume = 0.2
+
+[misc.nomi]
+name = "Nomi"
+path = "voidcrew/sound/voice/barks/misc/nomi.ogg"
+volume = 0.2
+
+[misc.nya]
+name = "Nya"
+path = "voidcrew/sound/voice/barks/misc/nya.ogg"
+volume = 0.2
+
+[misc.weh]
+name = "Weh"
+path = "voidcrew/sound/voice/barks/misc/weh.ogg"
+volume = 0.2
+
 # --------- Animal Sounds ---------
 
 [animal]
@@ -51,6 +86,21 @@ min_pitch = 1
 max_pitch = 1.3
 volume = 0.3
 
+[animal.chitter]
+name = "Chitter"
+path = "chitter.ogg"
+volume = 0.25
+
+[animal.meow]
+name = "Meow"
+path = "meow1.ogg"
+volume = 0.2
+
+[animal.moth_squeak]
+name = "Moth Squeak"
+path = "mothsqueak.ogg"
+volume = 0.2
+
 # --------- Don't Starve Sounds ---------
 
 [dont_starve]
@@ -60,6 +110,11 @@ path = "voidcrew/sound/voice/barks/dont_starve"
 [dont_starve.wilson]
 name = "Wilson"
 path = "wilson.ogg"
+volume = 0.2
+
+[dont_starve.wolfgang]
+name = "Wolfgang"
+path = "wolfgang.ogg"
 volume = 0.2
 
 [dont_starve.woodie]
@@ -107,6 +162,11 @@ min_pitch = 0.9
 name = "Bottalk 3"
 path = "bottalk_3.ogg"
 min_pitch = 0.6
+
+[goon.bottalk_4]
+name = "Bottalk 4"
+path = "bottalk_4.ogg"
+volume = 0.3
 
 [goon.buwoo]
 name = "Buwoo"
@@ -211,3 +271,198 @@ ask = "speak_4_ask.ogg"
 exclaim = "speak_4_exclaim.ogg"
 allow_random = true
 min_pitch = 0.6
+
+[goon.riol_squeak]
+name = "Riol Squeak"
+path = "riol_squeak.ogg"
+volume = 0.2
+
+# --------- Ace Attorney Sounds ---------
+
+[ace_attorney]
+name = "Ace Attorney"
+path = "voidcrew/sound/voice/barks/ace_attorney"
+
+[ace_attorney.classic]
+name = "Classic Blip"
+path = "aa_blip.ogg"
+volume = 0.2
+
+[ace_attorney.typewriter]
+name = "Typewriter Blip"
+path = "aa_blip_typewriter.ogg"
+volume = 0.2
+
+[ace_attorney.dual_destinies]
+name = "Dual Destinies Blip"
+path = "aa_dd_blip.ogg"
+volume = 0.2
+
+[ace_attorney.great_ace_attorney]
+name = "The Great Ace Attorney Blip"
+path = "aa_tgaa_blip.ogg"
+volume = 0.2
+
+# --------- Banjo Sounds ---------
+
+[banjo]
+name = "Banjo"
+path = "voidcrew/sound/voice/barks/banjo"
+
+[banjo.c3]
+name = "Banjo C3"
+path = "Cn3.ogg"
+volume = 0.12
+
+[banjo.c4]
+name = "Banjo C4"
+path = "Cn4.ogg"
+volume = 0.12
+
+# --------- Bikeborn Sounds ---------
+
+[bikeborn]
+name = "Bikeborn"
+path = "voidcrew/sound/voice/barks/bikeborn"
+
+[bikeborn.c4]
+name = "Bikeborn C4"
+path = "Cn4.ogg"
+volume = 0.2
+
+# --------- Guitar Sounds ---------
+
+[guitar]
+name = "Guitar"
+path = "voidcrew/sound/voice/barks/guitar/crisis_muted"
+
+[guitar.muted_c2]
+name = "Muted Guitar C2"
+path = "C2.ogg"
+volume = 0.2
+
+[guitar.muted_c3]
+name = "Muted Guitar C3"
+path = "C3.ogg"
+volume = 0.2
+
+[guitar.muted_c4]
+name = "Muted Guitar C4"
+path = "C4.ogg"
+volume = 0.2
+
+[guitar.muted_c5]
+name = "Muted Guitar C5"
+path = "C5.ogg"
+volume = 0.2
+
+# --------- Undertale Sounds ---------
+
+[undertale]
+name = "Undertale"
+path = "voidcrew/sound/voice/barks/undertale"
+
+[undertale.alphys]
+name = "Alphys"
+path = "voice_alphys.ogg"
+volume = 0.2
+
+[undertale.asgore]
+name = "Asgore"
+path = "voice_asgore.ogg"
+volume = 0.2
+
+[undertale.flowey_1]
+name = "Flowey 1"
+path = "voice_flowey_1.ogg"
+volume = 0.2
+
+[undertale.flowey_2]
+name = "Flowey 2"
+path = "voice_flowey_2.ogg"
+volume = 0.2
+
+[undertale.gaster_1]
+name = "Gaster 1"
+path = "voice_gaster_1.ogg"
+volume = 0.2
+
+[undertale.gaster_2]
+name = "Gaster 2"
+path = "voice_gaster_2.ogg"
+volume = 0.2
+
+[undertale.gaster_3]
+name = "Gaster 3"
+path = "voice_gaster_3.ogg"
+volume = 0.2
+
+[undertale.gaster_4]
+name = "Gaster 4"
+path = "voice_gaster_4.ogg"
+volume = 0.2
+
+[undertale.gaster_5]
+name = "Gaster 5"
+path = "voice_gaster_5.ogg"
+volume = 0.2
+
+[undertale.gaster_6]
+name = "Gaster 6"
+path = "voice_gaster_6.ogg"
+volume = 0.2
+
+[undertale.gaster_7]
+name = "Gaster 7"
+path = "voice_gaster_7.ogg"
+volume = 0.2
+
+[undertale.mettaton]
+name = "Mettaton"
+path = "voice_metta_1.ogg"
+volume = 0.2
+
+[undertale.monster_1]
+name = "Monster 1"
+path = "voice_monster1.ogg"
+volume = 0.2
+
+[undertale.monster_2]
+name = "Monster 2"
+path = "voice_monster2.ogg"
+volume = 0.2
+
+[undertale.papyrus]
+name = "Papyrus"
+path = "voice_papyrus.ogg"
+volume = 0.2
+
+[undertale.ralsei]
+name = "Ralsei"
+path = "voice_ralsei.ogg"
+volume = 0.2
+
+[undertale.sans]
+name = "Sans"
+path = "voice_sans.ogg"
+volume = 0.2
+
+[undertale.susie]
+name = "Susie"
+path = "voice_susie.ogg"
+volume = 0.2
+
+[undertale.temmie]
+name = "Temmie"
+path = "voice_temmie.ogg"
+volume = 0.2
+
+[undertale.toriel]
+name = "Toriel"
+path = "voice_toriel.ogg"
+volume = 0.2
+
+[undertale.undyne]
+name = "Undyne"
+path = "voice_undyne.ogg"
+volume = 0.2
