@@ -174,8 +174,21 @@
 /// Finds a spent (unloaded) casing anywhere in the workspace.
 /obj/item/handloaders_vise/proc/find_spent_casing(list/workspace)
 	for(var/obj/item/ammo_casing/casing in workspace)
-		if(!casing.loaded_projectile && casing.projectile_type)
-			return casing
+		if(casing.loaded_projectile || !casing.projectile_type)
+			continue
+		// SOLARIUM EDIT START: recondition one casing at a time.
+#ifdef ASTRAMILITARUM
+		if(casing.amount > 1)
+			var/obj/item/ammo_casing/single_round = casing.split_off(1)
+			if(isnull(single_round))
+				continue
+			var/turf/drop_turf = get_turf(src) || get_turf(casing)
+			if(drop_turf)
+				single_round.forceMove(drop_turf)
+			return single_round
+#endif
+		// SOLARIUM EDIT END
+		return casing
 	return null
 
 /// Finds an iron stack anywhere in the workspace with at least one sheet left.

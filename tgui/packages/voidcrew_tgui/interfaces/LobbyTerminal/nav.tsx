@@ -399,6 +399,8 @@ export function NavProvider(props: ProviderProps) {
         return;
       }
       const target = e.target as HTMLElement | null;
+      if (target?.tagName === 'SELECT') return;
+      if (target?.closest('[data-appearance-controls]') && e.key !== 'Escape') return;
       const typing =
         !!target &&
         (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');

@@ -851,14 +851,22 @@
 // SOLARIUM EDIT END
 
 /obj/item/gun/ballistic/proc/unload_ammo(mob/living/user, forced = FALSE)
-	var/num_unloaded = 0
 	var/turf/drop_turf = get_turf(drop_location())
+	// SOLARIUM EDIT START: return unloaded rounds as stacks.
+#ifdef ASTRAMILITARUM
+	var/num_unloaded = ammo_stacks_to_hand(get_ammo_list(FALSE), user, src)
+	if(num_unloaded && drop_turf && is_station_level(drop_turf.z))
+		SSblackbox.record_feedback("tally", "station_mess_created", num_unloaded, cartridge_wording)
+#else
+	var/num_unloaded = 0
 	for(var/obj/item/ammo_casing/casing as anything in get_ammo_list(FALSE))
 		casing.forceMove(drop_location())
 		casing.bounce_away(FALSE, NONE)
 		num_unloaded++
 		if(drop_turf && is_station_level(drop_turf.z))
 			SSblackbox.record_feedback("tally", "station_mess_created", 1, casing.name)
+#endif
+	// SOLARIUM EDIT END
 
 	if (!num_unloaded)
 		if (!forced)

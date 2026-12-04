@@ -342,6 +342,7 @@ export function BodyEditor(props: CellBox) {
     .filter(
       (k) =>
         k.startsWith('feature_') &&
+        !data.char_static?.categories &&
         !(BODY_KEYS as readonly string[]).includes(k),
     )
     .sort((a, b) => {
@@ -514,7 +515,7 @@ export function BodyEditor(props: CellBox) {
         y: yy,
         end: end2,
       });
-      yy += rh;
+      yy += rh + 0.5;
     }
     return pages;
   };

@@ -364,6 +364,14 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 	SET_PLANE_IMPLICIT(thing, initial(thing.plane))
 	thing.mouse_opacity = initial(thing.mouse_opacity)
 	thing.screen_loc = null
+	// SOLARIUM EDIT START: restore the loose stack's count after removing it from storage.
+#ifdef ASTRAMILITARUM
+	if(isammocasing(thing))
+		var/obj/item/ammo_casing/casing = thing
+		thing.maptext = casing.get_stack_count_maptext() || ""
+		return
+#endif
+	// SOLARIUM EDIT END
 	if(thing.maptext)
 		thing.maptext = ""
 
@@ -392,6 +400,13 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 		if(messages && user)
 			user.balloon_alert(user, "closed!")
 		return FALSE
+
+	// SOLARIUM EDIT START: whole ammunition stacks require compatible storage.
+#ifdef ASTRAMILITARUM
+	if(isammocasing(to_insert) && !ammo_stack_can_be_stored(to_insert, src, user, messages))
+		return FALSE
+#endif
+	// SOLARIUM EDIT END
 
 	if((to_insert == parent) || (to_insert == real_location))
 		return FALSE
@@ -898,6 +913,13 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 		if(isstack(thing))
 			var/obj/item/stack/things = thing
 			total_amnt = things.amount
+		// SOLARIUM EDIT START: count all rounds in a stored stack.
+#ifdef ASTRAMILITARUM
+		else if(isammocasing(thing))
+			var/obj/item/ammo_casing/casing = thing
+			total_amnt = casing.amount
+#endif
+		// SOLARIUM EDIT END
 
 		if(!toreturn["[thing.type]-[thing.name]"])
 			toreturn["[thing.type]-[thing.name]"] = new /datum/numbered_display(thing, total_amnt)

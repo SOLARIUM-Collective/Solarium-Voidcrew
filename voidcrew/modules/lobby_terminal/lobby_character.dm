@@ -29,6 +29,8 @@ GLOBAL_LIST_EMPTY(lobby_char_job_pool)
 GLOBAL_LIST_EMPTY(lobby_char_static)
 
 /datum/lobby_terminal
+	/// Show the character's anatomy without covering it with the preview job's outfit.
+	var/char_preview_parts = FALSE
 	/// Edits not yet written to disk.
 	var/char_dirty = FALSE
 	/// char_static goes out with the next push (once per page, on char_open).
@@ -74,6 +76,13 @@ GLOBAL_LIST_EMPTY(lobby_char_static)
 		if(count)
 			kit_colors["[item.item_path]"] = count
 	GLOB.lobby_char_static = list("roles" = roles, "kit_colors" = kit_colors)
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	var/list/categories = list()
+	for(var/datum/preference/pref as anything in get_preferences_in_priority_order())
+		if(pref.savefile_identifier == PREFERENCE_CHARACTER)
+			categories[pref.savefile_key] = pref.category
+	GLOB.lobby_char_static["categories"] = categories
+#endif
 	return GLOB.lobby_char_static
 
 /// Number of GAGS colour slots a recolourable loadout item has, or 0.
@@ -130,9 +139,27 @@ GLOBAL_LIST_EMPTY(lobby_char_static)
 	switch(action)
 		if("char_open")
 			return char_open_tab(user, prefs)
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+		if("char_preview_parts")
+			char_preview_parts = !!params["enabled"]
+			char_preview_request(char_facing)
+			return TRUE
+		if("char_account_set")
+			var/datum/preference/pref = GLOB.preference_entries_by_key[params["key"]]
+			if(!char_open || !lobby_account_pref(pref))
+				return FALSE
+			prefs.lobby_account_pref = pref
+			var/updated = prefs.update_preference(pref, params["value"])
+			prefs.lobby_account_pref = null
+			if(updated)
+				char_edited(user, prefs)
+			return updated
+#endif
 		if("char_slot")
 			return char_switch_slot(user, prefs, lobby_char_int(params["slot"]))
 		if("char_set")
+			if(!isnull(params["slot"]) && lobby_char_int(params["slot"]) != prefs.default_slot)
+				return FALSE
 			// params["confirm"] is ignored: only char_confirm can apply a species change that drops quirks.
 			return char_set_pref(user, prefs, params["key"], params["value"])
 		if("char_random_name")
@@ -209,6 +236,7 @@ GLOBAL_LIST_EMPTY(lobby_char_static)
 	return TRUE
 
 /datum/lobby_terminal/proc/char_open_tab(mob/user, datum/preferences/prefs)
+	char_preview_parts = FALSE
 	if(ui && !QDELETED(ui) && ui.window)
 		if(ui.send_asset(get_asset_datum(/datum/asset/json/preferences)))
 			owner?.browse_queue_flush()
@@ -488,7 +516,7 @@ GLOBAL_LIST_EMPTY(lobby_char_static)
 /datum/lobby_terminal/proc/char_set_dress(mob/user, datum/preferences/prefs, category)
 	if(!category)
 		category = null
-	else if(!istext(category) || !(category in GLOB.job_categories) || category == JOB_CAT_SILICON)
+	else if(category != "undressed" && (!istext(category) || !(category in GLOB.job_categories) || category == JOB_CAT_SILICON))
 		return FALSE
 	if(char_dress == category)
 		return FALSE
@@ -546,8 +574,21 @@ GLOBAL_LIST_EMPTY(lobby_char_static)
 	var/list/confirm
 	if(char_confirm_state)
 		confirm = list("kind" = "species", "value" = char_confirm_state["value"], "quirks" = char_confirm_state["quirks"])
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	var/list/account = list()
+	for(var/datum/preference/pref as anything in get_preferences_in_priority_order())
+		if(!lobby_account_pref(pref))
+			continue
+		prefs.lobby_account_pref = pref
+		if(pref.is_accessible(prefs))
+			account[pref.savefile_key] = pref.compile_ui_data(user, prefs.read_preference(pref.type))
+		prefs.lobby_account_pref = null
+#endif
 	return list(
 		"rev" = char_rev,
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+		"account" = account,
+#endif
 		"slot" = prefs.default_slot,
 		"slots" = prefs.create_character_profiles(),
 		"prefs" = prefs.lobby_compile_char(user),
@@ -556,6 +597,7 @@ GLOBAL_LIST_EMPTY(lobby_char_static)
 		"roles" = prefs.ship_category_preferences.Copy(),
 		"kit" = kit,
 		"dress" = char_resolved_dress(prefs),
+		"dress_override" = char_dress,
 		"confirm" = confirm,
 	)
 

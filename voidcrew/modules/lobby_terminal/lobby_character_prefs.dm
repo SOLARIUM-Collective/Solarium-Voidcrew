@@ -13,6 +13,7 @@
 	/// player whose tg window was last on game settings can still edit their character from the
 	/// terminal. Cleared after every use and at the top of every char_act().
 	var/lobby_char_writes = 0
+	var/datum/preference/lobby_account_pref
 
 /**
  * The current_window trap. tg hides every character preference while its window is on the game
@@ -21,6 +22,12 @@
  * between setting and restoring current_window. Without the flag this is tg's proc unchanged.
  */
 /datum/preference/is_accessible(datum/preferences/preferences)
+	if(preferences?.lobby_account_pref == src)
+		var/real_window = preferences.current_window
+		preferences.current_window = PREFERENCE_TAB_GAME_PREFERENCES
+		. = ..()
+		preferences.current_window = real_window
+		return .
 	if(preferences?.lobby_char_writes && savefile_identifier == PREFERENCE_CHARACTER && preferences.current_window != PREFERENCE_TAB_CHARACTER_PREFERENCES)
 		var/real_window = preferences.current_window
 		preferences.current_window = PREFERENCE_TAB_CHARACTER_PREFERENCES
@@ -98,3 +105,57 @@
 		preference_middleware.on_new_character(user)
 	character_preview_view?.update_body()
 	return TRUE
+
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+/// Account fields provided by the ERP preference registry. Character writes retain their own allowlist.
+/proc/lobby_account_pref(datum/preference/pref)
+	var/static/list/keys = list(
+		"aphro_pref",
+		"autocum_pref",
+		"autoemote_pref",
+		"autopunctuation",
+		"be_intern",
+		"belly_enlargement_pref",
+		"belly_shrinkage_pref",
+		"bimbofication_pref",
+		"blooper_hear",
+		"blooper_send",
+		"breast_enlargement_pref",
+		"breast_removal_pref",
+		"breast_shrinkage_pref",
+		"butt_enlargement_pref",
+		"butt_shrinkage_pref",
+		"chat_examine_headshot",
+		"cumflation_pref",
+		"custom_genital_fluids_pref",
+		"erp_pref",
+		"erp_sexuality_pref",
+		"erp_sounds_pref",
+		"erp_status_pref_hypnosis",
+		"forced_neverboner_pref",
+		"gender_change_pref",
+		"genitalia_removal_pref",
+		"hypnosis_pref",
+		"knotting_pref",
+		"master_erp_pref",
+		"new_genitalia_growth_pref",
+		"obscurity_examine_pref",
+		"penis_enlargement_pref",
+		"penis_shrinkage_pref",
+		"ready_job",
+		"see_credits",
+		"sextoy_pref",
+		"sextoy_sounds_pref",
+		"show_flavor_text_nsfw",
+		"show_in_directory",
+		"smothering_pref",
+		"sound_emote",
+		"stomp_on_pref",
+		"subtler_sound",
+		"viewport_size",
+		"vore_enable_pref",
+		"vore_overlay_options",
+		"vore_overlays",
+	)
+	return pref?.savefile_identifier == PREFERENCE_PLAYER && (pref.savefile_key in keys)
+#endif

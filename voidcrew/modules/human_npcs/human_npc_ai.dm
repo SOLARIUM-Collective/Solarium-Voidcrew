@@ -447,7 +447,13 @@
 /proc/human_npc_live_rounds(obj/item/ammo)
 	if(isammocasing(ammo))
 		var/obj/item/ammo_casing/casing = ammo
+		// SOLARIUM EDIT START: a loose stack carries multiple rounds.
+#ifdef ASTRAMILITARUM
+		return casing.loaded_projectile ? casing.amount : 0
+#else
 		return casing.loaded_projectile ? 1 : 0
+#endif
+		// SOLARIUM EDIT END
 	if(istype(ammo, /obj/item/ammo_box/magazine))
 		var/obj/item/ammo_box/magazine/magazine = ammo
 		return magazine.ammo_count(FALSE)

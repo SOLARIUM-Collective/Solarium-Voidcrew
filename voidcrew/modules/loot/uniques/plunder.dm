@@ -833,6 +833,12 @@
 
 /// The hand cannon also retains its ordinary shotgun loads.
 /obj/item/ammo_box/magazine/internal/shot/single/no_quarter/give_round(obj/item/ammo_casing/new_round)
+	// SOLARIUM EDIT START: ordinary shells can also be loaded from a stack.
+#ifdef ASTRAMILITARUM
+	if(new_round?.caliber == CALIBER_SHOTGUN && !QDELETED(new_round) && new_round.amount > 1)
+		return give_round_from_stack(new_round)
+#endif
+	// SOLARIUM EDIT END
 	if(new_round?.caliber != CALIBER_SHOTGUN)
 		return ..()
 	var/obj/item/ammo_casing/current_round = get_round()

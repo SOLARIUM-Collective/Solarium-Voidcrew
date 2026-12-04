@@ -241,7 +241,21 @@ const LEGEND_CSS = `
   background: #36373a; color: #7effbf; font-family: 'VCR', monospace; font-size: calc(var(--s) * 9px);
   line-height: calc(var(--s) * 13px); text-align: center; letter-spacing: calc(var(--s) * 1px); }
 .lt-key--start.is-focus .lt-key-legend { color: #ffc41f; }
-.lt-key-legend { pointer-events: none; }
+.lt-key-legend { pointer-events: none; white-space: nowrap; overflow: hidden; box-sizing: border-box; }
+/* Inner faces of the 1x sprites. Pressing a key moves its face down two pixels. */
+.lt-key--join { --legend-left: 16px; --legend-right: 18px; }
+.lt-key--ready, .lt-key--notready, .lt-key--observe, .lt-key--character {
+  --legend-left: 12px; --legend-right: 14px;
+}
+.lt-bezel:not(.lt-ph) .lt-key:not(.lt-key--start) .lt-key-legend {
+  left: calc(var(--s) * var(--legend-left)); right: calc(var(--s) * var(--legend-right));
+  top: calc(var(--s) * 8px); height: calc(var(--s) * 12px);
+  line-height: calc(var(--s) * 12px); font-size: calc(var(--s) * 8px); letter-spacing: 0;
+}
+.lt-bezel:not(.lt-ph) .lt-key:not(.lt-key--start):active .lt-key-legend,
+.lt-bezel:not(.lt-ph) .lt-key:not(.lt-key--start).is-pressed .lt-key-legend {
+  top: calc(var(--s) * 10px);
+}
 .lt-key.is-lit { position: relative; }
 .lt-key.is-lit::after { content: ''; position: absolute; pointer-events: none;
   left: calc(var(--s) * 9px); top: calc(var(--s) * 5px); width: calc(var(--s) * 77px); height: calc(var(--s) * 15px);

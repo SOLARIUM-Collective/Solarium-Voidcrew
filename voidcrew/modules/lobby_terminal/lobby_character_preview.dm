@@ -130,6 +130,8 @@ GLOBAL_VAR_INIT(lobby_char_forge_serial, 0)
 
 /// The job category the mannequin wears (C1's resolver); Silicon wears Assistant.
 /datum/lobby_terminal/proc/char_preview_category()
+	if(char_dress == "undressed" || (char_preview_parts && !char_dress))
+		return null
 	var/category = char_resolved_dress(owner?.prefs)
 	if(!(category in GLOB.job_categories) || category == JOB_CAT_SILICON)
 		category = JOB_CAT_ASSISTANT
@@ -343,7 +345,7 @@ GLOBAL_VAR_INIT(lobby_char_forge_serial, 0)
 /proc/lobby_char_dress(datum/preferences/prefs, category, client/player)
 	if(GLOB.lobby_char_rendering) // the last render runtimed while holding the dummy
 		unset_busy_human_dummy(LOBBY_CHAR_DUMMY)
-	var/datum/job/job = lobby_char_dress_job(category)
+	var/datum/job/job = category ? lobby_char_dress_job(category) : null
 	var/mob/living/carbon/human/dummy/mannequin = generate_or_wait_for_human_dummy(LOBBY_CHAR_DUMMY)
 	GLOB.lobby_char_rendering = TRUE
 	prefs.apply_prefs_to(mannequin, TRUE)

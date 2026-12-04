@@ -143,6 +143,13 @@
 			if(isstack(item))
 				var/obj/item/stack/stack = item
 				.[CONTENTS_REAGENTS][item.type] += stack.amount
+			// SOLARIUM EDIT START: count individual rounds in ammunition stacks.
+#ifdef ASTRAMILITARUM
+			else if(isammocasing(item))
+				var/obj/item/ammo_casing/casing = item
+				.[CONTENTS_REAGENTS][item.type] += casing.amount
+#endif
+			// SOLARIUM EDIT END
 			else
 				.[CONTENTS_REAGENTS][item.type] += 1
 				if(is_reagent_container(item) && item.is_drainable() && length(item.reagents.reagent_list)) //some container that has some reagents inside it that can be drained
@@ -403,10 +410,23 @@
 				var/atom/movable/item = locate(path_key) in surroundings
 				if(isnull(item)) //This would only happen if the previous checks for contents and tools were flawed.
 					stack_trace("couldn't fulfill the required amount for [path_key]. Dangit")
+					break
 				if(QDELING(item))
+					surroundings -= item
 					continue
-				return_list += item
+				// SOLARIUM EDIT START: consume one round and keep the rest available for crafting.
+#ifdef ASTRAMILITARUM
+				if(isammocasing(item))
+					var/obj/item/ammo_casing/casing = item
+					if(casing.amount > 1)
+						item = casing.split_off(1)
+						if(isnull(item))
+							surroundings -= casing
+							continue
+#endif
+				// SOLARIUM EDIT END
 				surroundings -= item
+				return_list += item
 				amount--
 				if(!(path_key in recipe.requirements_mats_blacklist))
 					for(var/material in item.custom_materials)

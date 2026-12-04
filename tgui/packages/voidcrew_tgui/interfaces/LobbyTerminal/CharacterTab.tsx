@@ -10,6 +10,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { useBackend } from 'tgui/backend';
 
+import { AppearanceEditor, type AppearanceGroup } from './AppearanceEditor';
 import { BodyEditor } from './BodyEditor';
 import { CharPreview } from './CharPreview';
 import { parseHex } from './ColorEntry';
@@ -90,9 +91,14 @@ function topRole(char: CharData, stat?: CharStatic) {
 export function CharacterTab(props: { home: number }) {
   const { home } = props;
   const { act, data } = useBackend<LobbyData>();
-  const { cols, rows, narrow } = useGrid();
+  const { cols, rows, narrow, cw, ch } = useGrid();
   const cat = usePrefsCatalog();
   const [section, setSection] = useState<CharSection | null>(null);
+  const [group, setGroup] = useState<AppearanceGroup>('Основное');
+  const openAppearance = (next: AppearanceGroup) => {
+    setGroup(next);
+    setSection('body');
+  };
   useBack(section ? () => setSection(null) : null);
   const [dir, setDir] = useState<CharDir>(2);
 
@@ -105,6 +111,13 @@ export function CharacterTab(props: { home: number }) {
 
   const char = data.char;
   const stat = data.char_static;
+  const showParts = section === 'body' && !!stat?.categories &&
+    (group === 'Голова' || group === 'Тело' || group === 'Анатомия');
+  useEffect(() => {
+    if (!showParts) return;
+    act('char_preview_parts', { enabled: true });
+    return () => { act('char_preview_parts', { enabled: false }); };
+  }, [showParts]);
   const h = rows - 1 - TOP;
   const name = String(char?.prefs.real_name ?? '');
   const NAME = name.toUpperCase();
@@ -127,35 +140,28 @@ export function CharacterTab(props: { home: number }) {
         onClick={() => turn(1)}
       />,
     ];
-    if (char?.dress) {
-      const dress = char.dress.toUpperCase();
-      const off = char.dress !== (topRole(char, stat) ?? char.dress);
-      const cats = (stat?.roles.map((r) => r[0]) || []).filter(
-        (c) => c !== 'Silicon',
-      );
-      // Past the last category the preview goes back to automatic (the top role).
-      const at = cats.indexOf(char.dress);
-      const next = !cats.length
-        ? null
-        : at === cats.length - 1
-          ? ''
-          : cats[at + 1];
-      const lab = pad(dress, Math.max(1, w - 12)).trimEnd();
+    if (stat?.categories && w >= 13) {
+      const head = w >= 19 ? '[ Голова ]' : 'Голова';
+      const body = w >= 19 ? '[ Тело ]' : 'Тело';
       out.push(
-        <Put
-          key="dress"
-          x={x + Math.floor((w - lab.length) / 2)}
-          y={ky}
-          cls={off ? 'amb' : ''}
-          hoverCls={next !== null ? 'inv' : undefined}
-          onClick={
-            next !== null
-              ? () => act('char_dress', { category: next })
-              : undefined
-          }
-        >
-          {lab}
-        </Put>,
+        <Key key="head" x={x} y={y} label={head} bg onClick={() => openAppearance('Голова')} />,
+        <Key key="body" x={x + head.length + 1} y={y} label={body} bg onClick={() => openAppearance('Тело')} />,
+      );
+    }
+    if (char?.dress && w > 10) {
+      const role = topRole(char, stat);
+      const automatic = showParts ? 'Обнажённое тело' : role && role !== 'Silicon' ? role : 'Assistant';
+      out.push(
+        <select key="dress" aria-label="Одежда куклы" data-appearance-controls=""
+          className="lt-dress-select"
+          style={{ left: (x + 5) * cw, top: ky * ch, width: (w - 10) * cw, height: ch }}
+          value={char.dress_override || ''}
+          onChange={e => act('char_dress', { category: e.target.value })}>
+          <option value="">Авто · {automatic}</option>
+          <option value="undressed">Обнажённое тело</option>
+          {stat?.roles.filter(([role]) => role !== 'Silicon').map(([role]) =>
+            <option key={role} value={role}>{role}</option>)}
+        </select>,
       );
     }
     return out;
@@ -223,7 +229,11 @@ export function CharacterTab(props: { home: number }) {
     const box: CellBox = { x: ex, y: TOP + 1, w: ew, h: h - 1 };
     let editor: ReactNode = null;
     if (section === 'body') {
-      editor = <BodyEditor {...box} />;
+      editor = stat?.categories ? (
+        <AppearanceEditor key={char.slot} box={box} group={group} setGroup={setGroup}>
+          <BodyEditor {...box} y={box.y + 2} h={box.h - 2} />
+        </AppearanceEditor>
+      ) : <BodyEditor {...box} />;
     } else if (section === 'roles') {
       editor = <RolesEditor {...box} />;
     } else if (section === 'traits') {
@@ -544,6 +554,10 @@ export function CharacterTab(props: { home: number }) {
       <Rule x={1} y={py - 1} w={pw - 2} />
       {ph >= 3 && preview(2, py, pw - 4, ph)}
       <Frame x={x} y={TOP} w={w} h={h} title="ЛИЧНОЕ ДЕЛО" />
+      {!!stat?.categories && w >= 35 && <>
+        <Key x={x + w - 19} y={TOP} label="[ ДОСЬЕ ]" bg onClick={() => openAppearance('Досье')} />
+        <Key x={x + w - 9} y={TOP} label="[ OOC ]" bg onClick={() => openAppearance('OOC')} />
+      </>}
       {!!char && (
         <>
           <Put x={x + 3} y={TOP + (compact ? 1 : 2)}>

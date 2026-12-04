@@ -292,6 +292,7 @@ export type CharData = {
    * A key that is absent is not shown (the server's accessibility rules pick the rows).
    */
   prefs: Record<string, any>;
+  account?: Record<string, unknown>;
   /** Taken quirks, sanitize_css_class_name keys as tg sends. */
   quirks: string[];
   /** Quirks the current species can't take. */
@@ -305,6 +306,7 @@ export type CharData = {
   kit: Record<string, CharKitItem>;
   /** Job category the preview wears. */
   dress: string;
+  dress_override?: string;
   confirm: CharConfirm | null;
 };
 
@@ -313,6 +315,8 @@ export type CharStatic = {
   roles: [category: string, examples: string][];
   /** Recolourable loadout item path -> number of GAGS colour slots. */
   kit_colors: Record<string, number>;
+  /** Character preference categories for the terminal's grouped fields. */
+  categories?: Record<string, string>;
 };
 
 /** One rendered facing of the preview. png is base64 PNG data, no data: prefix. */
@@ -435,10 +439,12 @@ export type LobbyActions = {
   home_request: { outpost: string };
   /** Sends char, char_static and preferences.json; queues the preview. */
   char_open: Record<string, never>;
+  char_preview_parts: { enabled: boolean };
   /** Saves, then switches to that slot (1-based). There is no delete (Q5). */
   char_slot: { slot: number };
   /** One PREFERENCE_CHARACTER preference. confirm is only set by the server's own re-run. */
-  char_set: { key: string; value: unknown; confirm?: 0 | 1 };
+  char_account_set: { key: string; value: unknown };
+  char_set: { key: string; value: unknown; slot?: number; confirm?: 0 | 1 };
   char_random_name: Record<string, never>;
   /** BYOND's native colour dialog for a BODY colour key (NATIVE_COLOR_KEYS). */
   char_color_pick: { key: string };

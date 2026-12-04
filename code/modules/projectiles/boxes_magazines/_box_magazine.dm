@@ -133,6 +133,12 @@
 
 ///puts a round into the magazine
 /obj/item/ammo_box/proc/give_round(obj/item/ammo_casing/new_round, replace_spent = 0)
+	// SOLARIUM EDIT START: insert one round from a loose stack.
+#ifdef ASTRAMILITARUM
+	if(!ispath(new_round) && !QDELETED(new_round) && new_round.amount > 1)
+		return give_round_from_stack(new_round, replace_spent)
+#endif
+	// SOLARIUM EDIT END
 	// Boxes don't have a caliber type, magazines do. Not sure if it's intended or not, but if we fail to find a caliber, then we fall back to ammo_type.
 	if(!new_round || !(caliber ? (caliber == new_round.caliber) : (ammo_type == new_round.type)))
 		return FALSE
