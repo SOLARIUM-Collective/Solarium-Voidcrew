@@ -1,4 +1,6 @@
 # You can use the "$include" directive to split your configs however you want
+# Put passwords, tokens, and webhook URLs in the ignored config/secrets.txt.
+# The server loads it last when present. Restrict its file permissions.
 
 $include game_options.txt
 $include dbconfig.txt
@@ -30,6 +32,7 @@ STATIONNAME Space Station 13
 
 ## Put on byond hub: Uncomment this to put your server on the byond hub.
 HUB
+# Set HUB_PASSWORD in secrets.txt to enable listing on the BYOND Hub.
 
 ## Lobby time: This is the amount of time between rounds that players have to setup their characters and be ready.
 LOBBY_COUNTDOWN 300
@@ -614,8 +617,8 @@ PR_ANNOUNCEMENTS_PER_ROUND 5
 # VOIDCREW EDIT: SOLARIUM - TTS disabled for this server.
 #TTS_HTTP_URL http://localhost:5002
 
-## Token that can be used to prevent misuse of your TTS server that you've set up.
-TTS_HTTP_TOKEN coolio
+## Set TTS_HTTP_TOKEN in secrets.txt to the same value as AUTHORIZATION_TOKEN on the TTS server.
+#TTS_HTTP_TOKEN
 
 ## The maximum number of concurrent tts http requests that can be made by the server at once.
 #TTS_MAX_CONCURRENT_REQUESTS 4

@@ -14,15 +14,12 @@ SUBSYSTEM_DEF(server_maint)
 	var/delay = 5
 	var/cleanup_ticker = 0
 
-/datum/controller/subsystem/server_maint/PreInit()
-	world.hub_password = "" //quickly! before the hubbies see us.
-
 /datum/controller/subsystem/server_maint/Initialize()
 	if (fexists("tmp/"))
 		fdel("tmp/")
 
-	if (CONFIG_GET(flag/hub))
-		world.update_hub_visibility(TRUE)
+	if (CONFIG_GET(flag/hub) && !world.update_hub_visibility(TRUE))
+		log_config("BYOND Hub listing is disabled because HUB_PASSWORD is missing.")
 	//Keep in mind, because of how delay works adding a list here makes each list take wait * delay more time to clear
 	//Do it for stuff that's properly important, and shouldn't have null checks inside its other uses
 	lists_to_clear = list(
@@ -96,6 +93,11 @@ SUBSYSTEM_DEF(server_maint)
 		if(server) //if you set a server location in config.txt, it sends you there instead of trying to reconnect to the same world address. -- NeoFite
 			C << link("byond://[server]")
 
+
+/datum/controller/subsystem/server_maint/OnConfigLoad()
+	. = ..()
+	if (GLOB.hub_visibility && !world.update_hub_visibility(CONFIG_GET(flag/hub)))
+		log_config("BYOND Hub listing is disabled because HUB_PASSWORD is missing.")
 
 /datum/controller/subsystem/server_maint/proc/UpdateHubStatus()
 	if(!CONFIG_GET(flag/hub) || !CONFIG_GET(number/max_hub_pop))

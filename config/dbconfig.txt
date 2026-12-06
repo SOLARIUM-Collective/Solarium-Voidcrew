@@ -25,8 +25,8 @@ FEEDBACK_TABLEPREFIX
 
 ## Username/Login used to access the database.
 FEEDBACK_LOGIN vc
-## Password used to access the database.
-FEEDBACK_PASSWORD test
+## Set FEEDBACK_PASSWORD in secrets.txt when enabling SQL.
+#FEEDBACK_PASSWORD
 
 ## Time in seconds for asynchronous queries to timeout
 ## Set to 0 for infinite

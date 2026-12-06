@@ -15,7 +15,7 @@
 /datum/config_entry/string/translate_http_url
 
 /datum/config_entry/string/translate_http_token
-	protection = CONFIG_ENTRY_HIDDEN
+	protection = CONFIG_ENTRY_LOCKED | CONFIG_ENTRY_HIDDEN
 
 /datum/config_entry/number/translate_http_timeout_seconds
 	default = 5

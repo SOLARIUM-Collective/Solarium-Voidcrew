@@ -54,10 +54,16 @@ SUBSYSTEM_DEF(tts)
 /// Establishes (or re-establishes) a connection to the TTS server and updates the list of available speakers.
 /// This is blocking, so be careful when calling.
 /datum/controller/subsystem/tts/proc/establish_connection_to_tts()
+	var/tts_url = CONFIG_GET(string/tts_http_url)
+	var/tts_token = CONFIG_GET(string/tts_http_token)
+	if(!length(tts_url) || !length(tts_token))
+		tts_enabled = FALSE
+		log_config("TTS requires both TTS_HTTP_URL and TTS_HTTP_TOKEN.")
+		return FALSE
+
 	var/datum/http_request/request = new()
-	var/list/headers = list()
-	headers["Authorization"] = CONFIG_GET(string/tts_http_token)
-	request.prepare(RUSTG_HTTP_METHOD_GET, "[CONFIG_GET(string/tts_http_url)]/tts-voices", "", headers, timeout_seconds = CONFIG_GET(number/tts_http_timeout_seconds))
+	var/list/headers = list("Authorization" = tts_token)
+	request.prepare(RUSTG_HTTP_METHOD_GET, "[tts_url]/tts-voices", "", headers, timeout_seconds = CONFIG_GET(number/tts_http_timeout_seconds))
 	request.begin_async()
 	UNTIL(request.is_complete())
 	var/datum/http_response/response = request.into_response()
@@ -74,9 +80,7 @@ SUBSYSTEM_DEF(tts)
 				log_config("Removed speaker [voice] from the TTS voice pool per config.")
 				available_speakers.Remove(voice)
 	var/datum/http_request/request_pitch = new()
-	var/list/headers_pitch = list()
-	headers_pitch["Authorization"] = CONFIG_GET(string/tts_http_token)
-	request_pitch.prepare(RUSTG_HTTP_METHOD_GET, "[CONFIG_GET(string/tts_http_url)]/pitch-available", "", headers_pitch, timeout_seconds = CONFIG_GET(number/tts_http_timeout_seconds))
+	request_pitch.prepare(RUSTG_HTTP_METHOD_GET, "[tts_url]/pitch-available", "", headers, timeout_seconds = CONFIG_GET(number/tts_http_timeout_seconds))
 	request_pitch.begin_async()
 	UNTIL(request_pitch.is_complete())
 	pitch_enabled = TRUE
@@ -271,6 +275,10 @@ SUBSYSTEM_DEF(tts)
 /datum/controller/subsystem/tts/proc/queue_tts_message(datum/target, message, datum/language/language, speaker, filter, list/listeners, local = FALSE, message_range = 7, volume_offset = 0, pitch = 0, special_filters = "")
 	if(!tts_enabled)
 		return
+	var/tts_url = CONFIG_GET(string/tts_http_url)
+	var/tts_token = CONFIG_GET(string/tts_http_token)
+	if(!length(tts_url) || !length(tts_token))
+		return
 
 	// TGS updates can clear out the tmp folder, so we need to create the folder again if it no longer exists.
 	if(!fexists("tmp/tts/init.txt"))
@@ -290,13 +298,13 @@ SUBSYSTEM_DEF(tts)
 
 	var/list/headers = list()
 	headers["Content-Type"] = "application/json"
-	headers["Authorization"] = CONFIG_GET(string/tts_http_token)
+	headers["Authorization"] = tts_token
 	var/datum/http_request/request = new()
 	var/datum/http_request/request_blips = new()
 	var/file_name = "tmp/tts/[identifier].ogg"
 	var/file_name_blips = "tmp/tts/[identifier]_blips.ogg"
-	request.prepare(RUSTG_HTTP_METHOD_GET, "[CONFIG_GET(string/tts_http_url)]/tts?voice=[speaker]&identifier=[identifier]&filter=[url_encode(filter)]&pitch=[pitch]&special_filters=[url_encode(special_filters)]", json_encode(list("text" = shell_scrubbed_input)), headers, file_name, timeout_seconds = CONFIG_GET(number/tts_http_timeout_seconds))
-	request_blips.prepare(RUSTG_HTTP_METHOD_GET, "[CONFIG_GET(string/tts_http_url)]/tts-blips?voice=[speaker]&identifier=[identifier]&filter=[url_encode(filter)]&pitch=[pitch]&special_filters=[url_encode(special_filters)]", json_encode(list("text" = shell_scrubbed_input)), headers, file_name_blips, timeout_seconds = CONFIG_GET(number/tts_http_timeout_seconds))
+	request.prepare(RUSTG_HTTP_METHOD_GET, "[tts_url]/tts?voice=[speaker]&identifier=[identifier]&filter=[url_encode(filter)]&pitch=[pitch]&special_filters=[url_encode(special_filters)]", json_encode(list("text" = shell_scrubbed_input)), headers, file_name, timeout_seconds = CONFIG_GET(number/tts_http_timeout_seconds))
+	request_blips.prepare(RUSTG_HTTP_METHOD_GET, "[tts_url]/tts-blips?voice=[speaker]&identifier=[identifier]&filter=[url_encode(filter)]&pitch=[pitch]&special_filters=[url_encode(special_filters)]", json_encode(list("text" = shell_scrubbed_input)), headers, file_name_blips, timeout_seconds = CONFIG_GET(number/tts_http_timeout_seconds))
 	var/datum/tts_request/current_request = new /datum/tts_request(identifier, request, request_blips, shell_scrubbed_input, target, local, language, message_range, volume_offset, listeners, pitch)
 	var/list/player_queued_tts_messages = queued_tts_messages[target]
 	if(!player_queued_tts_messages)

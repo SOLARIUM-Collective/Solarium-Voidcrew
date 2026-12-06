@@ -1,6 +1,7 @@
 import os
 import io
 import gc
+import hmac
 import subprocess
 import requests
 import re
@@ -25,7 +26,17 @@ ffmpeg_env = get_clean_env()
 segmenter = pysbd.Segmenter(language="en", clean=True)
 radio_starts = ["./on1.wav", "./on2.wav"]
 radio_ends = ["./off1.wav", "./off2.wav", "./off3.wav", "./off4.wav"]
-authorization_token = os.getenv("TTS_AUTHORIZATION_TOKEN", "coolio")
+authorization_token = os.getenv("AUTHORIZATION_TOKEN", "").encode("utf-8")
+if not authorization_token.strip():
+	raise RuntimeError("AUTHORIZATION_TOKEN must be set")
+
+
+def require_authorization():
+	supplied_token = request.headers.get("Authorization", "").encode("utf-8")
+	if not hmac.compare_digest(authorization_token, supplied_token):
+		abort(401)
+
+
 def hhmmss_to_seconds(string):
 	new_time = 0
 	separated_times = string.split(":")
@@ -83,8 +94,7 @@ def text_to_speech_handler(endpoint, voice, text, filter_complex, pitch, special
 
 @app.route("/tts")
 def text_to_speech_normal():
-	if authorization_token != request.headers.get("Authorization", ""):
-		abort(401)
+	require_authorization()
 
 	voice = request.args.get("voice", '')
 	text = request.json.get("text", '')
@@ -101,8 +111,7 @@ def text_to_speech_normal():
 
 @app.route("/tts-blips")
 def text_to_speech_blips():
-	if authorization_token != request.headers.get("Authorization", ""):
-		abort(401)
+	require_authorization()
 
 	voice = request.args.get("voice", '')
 	text = request.json.get("text", '')
@@ -119,8 +128,7 @@ def text_to_speech_blips():
 
 @app.route("/tts-voices")
 def voices_list():
-	if authorization_token != request.headers.get("Authorization", ""):
-		abort(401)
+	require_authorization()
 
 	response = requests.get(f"{tts_backend_url}/tts-voices")
 	return response.content
@@ -132,8 +140,7 @@ def tts_health_check():
 
 @app.route("/pitch-available")
 def pitch_available():
-	if authorization_token != request.headers.get("Authorization", ""):
-		abort(401)
+	require_authorization()
 
 	response = requests.get(f"{tts_backend_url}/pitch-available")
 	if response.status_code != 200:

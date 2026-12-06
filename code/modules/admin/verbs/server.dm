@@ -7,7 +7,9 @@ ADMIN_VERB(toggle_random_events, R_SERVER, "Toggle Random Events", "Toggles rand
 	SSblackbox.record_feedback("nested tally", "admin_toggle", 1, list("Toggle Random Events", "[new_are ? "Enabled" : "Disabled"]")) // If you are copy-pasting this, ensure the 4th parameter is unique to the new proc!
 
 ADMIN_VERB(toggle_hub, R_SERVER, "Toggle Hub", "Toggles the server's visilibility on the BYOND Hub.", ADMIN_CATEGORY_SERVER)
-	world.update_hub_visibility(!GLOB.hub_visibility)
+	if(!world.update_hub_visibility(!GLOB.hub_visibility))
+		to_chat(user, span_warning("Set HUB_PASSWORD in the server configuration before enabling BYOND Hub visibility."), confidential = TRUE)
+		return
 
 	log_admin("[key_name(user)] has toggled the server's hub status for the round, it is now [(GLOB.hub_visibility?"on":"off")] the hub.")
 	message_admins("[key_name_admin(user)] has toggled the server's hub status for the round, it is now [(GLOB.hub_visibility?"on":"off")] the hub.")

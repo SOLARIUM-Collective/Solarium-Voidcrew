@@ -74,7 +74,7 @@
 /datum/config_entry/proc/VASProcCallGuard(str_val)
 	. = !((protection & CONFIG_ENTRY_LOCKED) && IsAdminAdvancedProcCall())
 	if(!.)
-		log_admin_private("[key_name(usr)] attempted to set locked config entry [type] to '[str_val]'")
+		log_admin_private("[key_name(usr)] attempted to set locked config entry [type]")
 
 /datum/config_entry/proc/ValidateAndSet(str_val)
 	VASProcCallGuard(str_val)

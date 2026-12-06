@@ -2,6 +2,7 @@
 
 # Local overrides--you can use this to change the config for your dev environment (like setting up SQL) without worrying about committing it
 /config/dev_overrides.txt
+/config/secrets.txt
 
 #Ignore everything in datafolder and subdirectories
 /data/**/*
@@ -115,6 +116,8 @@ celerybeat-schedule
 
 # dotenv
 .env
+.env.*
+!.env.example
 
 # IntelliJ IDEA / PyCharm (with plugin)
 .idea
@@ -125,7 +128,6 @@ celerybeat-schedule
 # Rope project settings
 .ropeproject
 
-config\dbconfig.txt
 .vscode/
 
 ### https://raw.github.com/github/gitignore/cc542de017c606138a87ee4880e5f06b3a306def/Global/Windows.gitignore

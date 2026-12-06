@@ -106,6 +106,8 @@
 		LoadEntries("dev_overrides.txt")
 	if (fexists("[directory]/ezdb.txt"))
 		LoadEntries("ezdb.txt")
+	if (fexists("[directory]/secrets.txt"))
+		LoadEntries("secrets.txt")
 	loadmaplist(CONFIG_MAPS_FILE)
 	LoadMOTD()
 	LoadPolicy()
@@ -205,9 +207,10 @@
 	stack = stack + filename_to_test
 
 	log_config("Loading config file [filename]...")
-	var/list/lines = world.file2list("[directory]/[filename]")
+	var/list/lines = world.file2list("[directory]/[filename]", trim = FALSE)
 	var/list/_entries = entries
-	for(var/L in lines)
+	for(var/line_number in 1 to length(lines))
+		var/L = lines[line_number]
 		L = trim(L)
 		if(!L)
 			continue
@@ -245,7 +248,7 @@
 		if (entry == "$reset")
 			var/datum/config_entry/resetee = _entries[LOWER_TEXT(value)]
 			if (!value || !resetee)
-				log_config_error("Warning: invalid $reset directive: [value]")
+				log_config_error("Warning: invalid $reset directive at [filename]:[line_number]")
 				continue
 			resetee.set_default()
 			log_config("Reset configured value for [value] to original defaults")
@@ -263,7 +266,7 @@
 			var/datum/config_entry/new_ver = entries_by_type[E.deprecated_by]
 			var/new_value = E.DeprecationUpdate(value)
 			var/good_update = istext(new_value)
-			log_config("Entry [entry] is deprecated and will be removed soon. Migrate to [new_ver.name]![good_update ? " Suggested new value is: [new_value]" : ""]")
+			log_config("Entry [entry] at [filename]:[line_number] is deprecated. Migrate to [new_ver.name].")
 			if(!warned_deprecated_configs)
 				DelayedMessageAdmins("This server is using deprecated configuration settings. Please check the logs and update accordingly.")
 				warned_deprecated_configs = TRUE
@@ -275,12 +278,12 @@
 
 		var/validated = E.ValidateAndSet(value)
 		if(!validated)
-			var/log_message = "Failed to validate setting \"[value]\" for [entry]"
+			var/log_message = "Failed to validate [entry] at [filename]:[line_number]"
 			log_config(log_message)
 			stack_trace(log_message)
 		else
 			if(E.modified && !E.dupes_allowed && E.resident_file == filename)
-				log_config_error("Duplicate setting for [entry] ([value], [E.resident_file]) detected! Using latest.")
+				log_config_error("Duplicate setting for [entry] at [filename]:[line_number]. Using latest.")
 
 		E.resident_file = filename
 
@@ -322,7 +325,7 @@
 	if(!E)
 		CRASH("Missing config entry for [entry_type]!")
 	if((E.protection & CONFIG_ENTRY_LOCKED) && IsAdminAdvancedProcCall() && GLOB.LastAdminCalledProc == "Set" && GLOB.LastAdminCalledTargetRef == "[REF(src)]")
-		log_admin_private("Config rewrite of [entry_type] to [new_val] attempted by [key_name(usr)]")
+		log_admin_private("Config rewrite of [entry_type] attempted by [key_name(usr)]")
 		return
 	return E.ValidateAndSet("[new_val]")
 

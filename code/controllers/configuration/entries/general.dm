@@ -54,6 +54,10 @@
 /// if the game appears on the hub or not
 /datum/config_entry/flag/hub
 
+/// Password for publishing this server on the BYOND Hub.
+/datum/config_entry/string/hub_password
+	protection = CONFIG_ENTRY_LOCKED | CONFIG_ENTRY_HIDDEN
+
 /// Pop requirement for the server to be removed from the hub
 /datum/config_entry/number/max_hub_pop
 	default = 0 //0 means disabled
@@ -695,8 +699,10 @@
 	default = "There are no admins currently on. Do not press the button below if your ahelp is a joke, a request or a question. Use it only for cases of obvious grief."
 
 /datum/config_entry/string/urgent_adminhelp_webhook_url
+	protection = CONFIG_ENTRY_LOCKED | CONFIG_ENTRY_HIDDEN
 
 /datum/config_entry/string/regular_adminhelp_webhook_url
+	protection = CONFIG_ENTRY_LOCKED | CONFIG_ENTRY_HIDDEN
 
 /datum/config_entry/string/adminhelp_webhook_pfp
 

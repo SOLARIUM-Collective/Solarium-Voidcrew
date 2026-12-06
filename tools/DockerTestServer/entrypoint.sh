@@ -15,7 +15,12 @@ PURPLE='\033[00;35m'
 
 # Override game config files
 echo -e "${PURPLE}[${YELLOW}---${PURPLE}]${RS} Copying default configuration files..."
-cp -frv /gamecfg_ro/* /tgstation/config
+for config_file in /gamecfg_ro/*; do
+    if [ "$config_file" = /gamecfg_ro/secrets.txt ]; then
+        continue
+    fi
+    cp -frv "$config_file" /tgstation/config
+done
 echo -e "${PURPLE}[${GREEN}---${PURPLE}]${RS} ${GREEN}Copy complete!${RS}"
 
 # Override game config files
@@ -33,7 +38,7 @@ DB_PASS="${DB_PASS:-gamelord}"
 
 sed -i -r 's/(#|^)ADDRESS .*/ADDRESS '"$DB_HOST"'/' /tgstation/config/dbconfig.txt
 sed -i -r 's/(#|^)FEEDBACK_LOGIN .*/FEEDBACK_LOGIN '"$DB_USER"'/' /tgstation/config/dbconfig.txt
-sed -i -r 's/(#|^)FEEDBACK_PASSWORD .*/FEEDBACK_PASSWORD '"$DB_PASS"'/' /tgstation/config/dbconfig.txt
+sed -i -r 's/^#?FEEDBACK_PASSWORD([[:space:]].*)?$/FEEDBACK_PASSWORD '"$DB_PASS"'/' /tgstation/config/dbconfig.txt
 
 function envvar_override () {
   ### FUNCTION for overriding options in a file using the exported environment variables

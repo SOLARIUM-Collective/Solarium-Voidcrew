@@ -418,13 +418,13 @@ GLOBAL_VAR(restart_counter)
 	status = new_status
 
 /world/proc/update_hub_visibility(new_visibility)
-	if(new_visibility == GLOB.hub_visibility)
-		return
-	GLOB.hub_visibility = new_visibility
-	if(GLOB.hub_visibility)
-		hub_password = "kMZy3U5jJHSiBQjr"
-	else
-		hub_password = "SORRYNOPASSWORD"
+	if(IsAdminAdvancedProcCall())
+		return FALSE
+	var/configured_password = new_visibility ? CONFIG_GET(string/hub_password) : null
+	if(hub_password != configured_password)
+		hub_password = configured_password
+	GLOB.hub_visibility = !!length(configured_password)
+	return GLOB.hub_visibility == !!new_visibility
 
 /**
  * Handles increasing the world's maxx var and initializing the new turfs and assigning them to the global area.
