@@ -6,7 +6,7 @@
 	TGS_DEBUG_LOG("byond_world_export: Export complete")
 
 	if(!export_response)
-		TGS_ERROR_LOG("byond_world_export: Failed request: [url]")
+		TGS_ERROR_LOG("byond_world_export: Failed request")
 		return new /datum/tgs_http_result(null, FALSE)
 
 	var/content = export_response["CONTENT"]

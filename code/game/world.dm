@@ -263,7 +263,8 @@ GLOBAL_VAR(restart_counter)
 			break
 
 	if((!handler || initial(handler.log)) && config && CONFIG_GET(flag/log_world_topic))
-		log_topic("\"[T]\", from:[addr], master:[master], key:[key]")
+		var/topic_name = handler ? initial(handler.keyword) : "unknown"
+		log_topic("World Topic request: [topic_name], from:[addr]")
 
 	if(!handler)
 		return

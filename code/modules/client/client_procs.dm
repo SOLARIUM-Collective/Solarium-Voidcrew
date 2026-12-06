@@ -85,8 +85,9 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 		nuke_chat()
 	if(href_list["reload_statbrowser"])
 		stat_panel.reinitialize()
-	// Log all hrefs
-	log_href("[src] (usr:[usr]\[[COORD(usr)]\]) : [hsrc ? "[hsrc] " : ""][href]")
+	// Href parameters can include admin authorization tokens.
+	var/datum/href_target = hsrc
+	log_href("Client Topic request from [key_name(src)][istype(href_target) ? " to [href_target.type]" : ""]")
 
 	//byond bug ID:2256651
 	if (asset_cache_job && (asset_cache_job in completed_asset_jobs))

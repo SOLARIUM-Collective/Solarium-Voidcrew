@@ -7,9 +7,9 @@
 	message_admins("[key_name_admin(usr)] clicked an href with [msg] authorization key!")
 	if(CONFIG_GET(flag/debug_admin_hrefs))
 		message_admins("Debug mode enabled, call not blocked. Please ask your coders to review this round's logs.")
-		log_world("UAH: [href]")
+		log_world("Admin href authorization bypassed in debug mode for [key_name(usr)] with [msg] authorization key.")
 		return TRUE
-	log_admin_private("[key_name(usr)] clicked an href with [msg] authorization key! [href]")
+	log_admin_private("[key_name(usr)] clicked an href with [msg] authorization key!")
 
 /datum/admins/Topic(href, href_list)
 	..()

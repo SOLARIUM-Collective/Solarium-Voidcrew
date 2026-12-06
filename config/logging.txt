@@ -99,7 +99,7 @@ LOG_VOTE
 ## log client Whisper
 LOG_WHISPER
 
-## log all world.Topic() calls
+## Log the handler name and source address for world.Topic() calls that opt into logging.
 LOG_WORLD_TOPIC
 
 ## log manual target zone switching
