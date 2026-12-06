@@ -461,12 +461,14 @@ GLOBAL_LIST_INIT(permission_action_types, list(
 		if("sync")
 			sync_lastadminrank(admin_ckey, admin_key, target_admin_datum)
 		if("verify")
+			var/client/target_client = GLOB.directory[admin_ckey]
+			if(!target_admin_datum?.blocked_by_2fa || !target_client || target_client == usr.client)
+				return
 			var/msg = "has authenticated [admin_ckey]"
 			message_admins("[key_name_admin(usr)] [msg]")
 			log_admin("[key_name(usr)] [msg]")
 
-			target_admin_datum.bypass_2fa = TRUE
-			target_admin_datum.associate(GLOB.directory[admin_ckey])
+			target_admin_datum.associate(target_client, already_verified = TRUE)
 	edit_admin_permissions(PERMISSIONS_PAGE_PERMISSIONS)
 
 /datum/admins/proc/add_admin(admin_ckey, admin_key, use_db)
@@ -741,14 +743,13 @@ GLOBAL_LIST_INIT(permission_action_types, list(
 		message_admins(m1)
 		log_admin(m2)
 	if(target_holder) //they were previously an admin
+		var/client/target_client = GLOB.directory[admin_ckey]
+		var/already_verified = target_client && target_holder.owner == target_client
 		target_holder.disassociate() //existing admin needs to be disassociated
 		target_holder.ranks = new_ranks //set the admin_rank as our rank
-		target_holder.bypass_2fa = TRUE // Another admin has cleared us
-		var/client/target_client = GLOB.directory[admin_ckey]
-		target_holder.associate(target_client)
+		target_holder.associate(target_client, already_verified)
 	else
 		target_holder = new(new_ranks, admin_ckey) //new admin
-		target_holder.bypass_2fa = TRUE // Another admin has cleared us
 		target_holder.activate()
 
 #undef RANK_DONE

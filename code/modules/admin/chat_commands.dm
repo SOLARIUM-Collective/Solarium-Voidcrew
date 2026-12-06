@@ -19,11 +19,18 @@
 	ignore_type = /datum/tgs_chat_command/validated
 	admin_only = TRUE
 	var/required_rights = 0 //! validate discord userid is linked to a game admin with these flags.
+	/// Refuse the command if the sender's Discord link and admin rights cannot be verified.
+	var/require_verified_sender = FALSE
 
 
 /// called by tgs
 /datum/tgs_chat_command/validated/Run(datum/tgs_chat_user/sender, params)
-	if (!CONFIG_GET(flag/secure_chat_commands) || CONFIG_GET(flag/admin_legacy_system) || !SSdbcore.Connect())
+	if(!require_verified_sender && !CONFIG_GET(flag/secure_chat_commands))
+		return Validated_Run(sender, params)
+
+	if(CONFIG_GET(flag/admin_legacy_system) || !SSdbcore.Connect())
+		if(require_verified_sender)
+			return new /datum/tgs_message_content("Error: Cannot verify your administrator permissions.")
 		return Validated_Run(sender, params)
 
 	var/discord_id = SSdiscord.get_discord_id_from_mention(sender.mention) || sender.id
@@ -101,6 +108,12 @@
 	help_text = "Runs an SDQL query"
 	admin_only = TRUE
 	required_rights = R_DEBUG
+	require_verified_sender = TRUE
+
+/datum/tgs_chat_command/validated/sdql/Run(datum/tgs_chat_user/sender, params)
+	if(!CONFIG_GET(flag/allow_sdql2))
+		return new /datum/tgs_message_content("SDQL2 is disabled on this server.")
+	return ..()
 
 /datum/tgs_chat_command/validated/sdql/Validated_Run(datum/tgs_chat_user/sender, params)
 	var/list/results = HandleUserlessSDQL(sender.friendly_name, params)

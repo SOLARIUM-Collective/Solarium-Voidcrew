@@ -599,6 +599,9 @@
 /datum/config_entry/flag/secure_chat_commands
 	default = FALSE
 
+/datum/config_entry/flag/allow_sdql2
+	protection = CONFIG_ENTRY_LOCKED
+
 /datum/config_entry/flag/debug_admin_hrefs
 
 /datum/config_entry/number/mc_tick_rate/base_mc_tick_rate

@@ -42,9 +42,6 @@ GLOBAL_PROTECT(href_token)
 	/// Whether or not the user tried to connect, but was blocked by 2FA
 	var/blocked_by_2fa = FALSE
 
-	/// Whether or not this user can bypass 2FA
-	var/bypass_2fa = FALSE
-
 	/// A lazylist of tagged datums, for quick reference with the View Tags verb
 	var/list/tagged_datums
 
@@ -88,7 +85,7 @@ GLOBAL_PROTECT(href_token)
 		return FALSE
 	return ..()
 
-/datum/admins/proc/activate()
+/datum/admins/proc/activate(associate_client = TRUE)
 	if(IsAdminAdvancedProcCall())
 		alert_to_permissions_elevation_attempt(usr)
 		return
@@ -96,7 +93,7 @@ GLOBAL_PROTECT(href_token)
 	GLOB.admin_datums[target] = src
 	deadmined = FALSE
 	plane_debug = new(src)
-	if (GLOB.directory[target])
+	if (associate_client && GLOB.directory[target])
 		associate(GLOB.directory[target]) //find the client for a ckey if they are connected and associate them with us
 
 
@@ -118,7 +115,8 @@ GLOBAL_PROTECT(href_token)
 		client.disable_combo_hud()
 		client.update_special_keybinds()
 
-/datum/admins/proc/associate(client/client)
+/// already_verified applies only to this call for an approved live connection.
+/datum/admins/proc/associate(client/client, already_verified = FALSE)
 	if(IsAdminAdvancedProcCall())
 		alert_to_permissions_elevation_attempt(usr)
 		return
@@ -132,21 +130,22 @@ GLOBAL_PROTECT(href_token)
 		log_admin("[key_name(client)][msg]")
 		return
 
-	var/result_2fa = check_2fa(client)
-	if (!result_2fa[RESULT_2FA_VALID])
-		blocked_by_2fa = TRUE
-		alert_2fa_necessary(client)
-		start_2fa_process(client, result_2fa[RESULT_2FA_ID])
+	if (!already_verified)
+		var/result_2fa = check_2fa(client)
+		if (!result_2fa[RESULT_2FA_VALID])
+			blocked_by_2fa = TRUE
+			alert_2fa_necessary(client)
+			start_2fa_process(client, result_2fa[RESULT_2FA_ID])
+			return
 
-		return
-	else if (blocked_by_2fa)
+	if (blocked_by_2fa)
 		//previously blocked by 2fa but has now verified, sync the lastadminrank column on the player table.
 		sync_lastadminrank(client.ckey, client.key, src)
 
 	blocked_by_2fa = FALSE
 
 	if (deadmined)
-		activate()
+		activate(associate_client = FALSE)
 
 	remove_verb(client, /client/proc/admin_2fa_verify)
 
@@ -227,24 +226,17 @@ GLOBAL_PROTECT(href_token)
 /// check was successful, the 2nd is the ID of the associated database entry
 /// if its a false result and if one can be found.
 /datum/admins/proc/check_2fa(client/client)
-	if (bypass_2fa)
-		return VALID_2FA_CONNECTION
-
 	var/admin_2fa_url = CONFIG_GET(string/admin_2fa_url)
 
 	// 2FA not being enabled == everyone passes
 	if (isnull(admin_2fa_url) || admin_2fa_url == "")
 		return VALID_2FA_CONNECTION
 
-	// I believe this is only in the case of Dream Seeker.
-	if (isnull(client?.address))
-		return VALID_2FA_CONNECTION
+	if (!client.address || !client.computer_id)
+		return list(FALSE, null)
 
 	if (!SSdbcore.Connect())
-		if (verify_admin_from_local_cache(client) || (client.ckey in GLOB.protected_admins))
-			return VALID_2FA_CONNECTION
-		else
-			return list(FALSE, null)
+		return list(verify_admin_from_local_cache(client), null)
 
 	var/datum/db_query/query = SSdbcore.NewQuery({"
 		SELECT id, verification_time FROM [format_table_name("admin_connections")]
@@ -257,10 +249,9 @@ GLOBAL_PROTECT(href_token)
 		"cid" = client.computer_id,
 	))
 
-	if (!query.Execute())
-		if (verify_admin_from_local_cache(client) || (client.ckey in GLOB.protected_admins))
-			return VALID_2FA_CONNECTION
-		return list(FALSE, null)
+	if (!query?.Execute())
+		qdel(query)
+		return list(verify_admin_from_local_cache(client), null)
 
 	var/is_valid = FALSE
 	var/id = null
@@ -281,6 +272,10 @@ GLOBAL_PROTECT(href_token)
 	client?.init_verbs()
 
 	var/admin_2fa_url = CONFIG_GET(string/admin_2fa_url)
+
+	if (!client.address || !client.computer_id)
+		to_chat(client, span_warning("This connection has no IP address or computer ID for verification. Ask an active admin with +PERMISSIONS to verify this connection."), confidential = TRUE)
+		return
 
 	if (!SSdbcore.Connect())
 		to_chat(
@@ -314,6 +309,7 @@ GLOBAL_PROTECT(href_token)
 			return
 
 		id = insert_query.last_insert_id
+		qdel(insert_query)
 
 	var/url_for_2fa = replacetextEx(admin_2fa_url, "%ID%", id)
 	to_chat(
@@ -339,9 +335,10 @@ GLOBAL_PROTECT(href_token)
 		log_world("Unable to load admin connection's last_connections.json backup file.")
 		return FALSE
 
+	if (!rustg_json_is_valid(backup_file))
+		return FALSE
 	var/list/connections = json_decode(backup_file)
-
-	if (isnull(connections))
+	if (!islist(connections))
 		return FALSE
 
 	for (var/list/connection as anything in connections)
@@ -404,11 +401,12 @@ GLOBAL_PROTECT(href_token)
 
 	qdel(query)
 
-	if (length(admin_connections) < 1)
+	var/backup_file = "data/admin_connections/[ckey].json"
+	if (!length(admin_connections))
+		if (fexists(backup_file))
+			fdel(backup_file)
 		return
 
-
-	var/backup_file = "data/admin_connections/[ckey].json"
 	if (fexists(backup_file))
 		fdel(backup_file)
 	WRITE_FILE(file(backup_file), json_encode(admin_connections, JSON_PRETTY_PRINT))
