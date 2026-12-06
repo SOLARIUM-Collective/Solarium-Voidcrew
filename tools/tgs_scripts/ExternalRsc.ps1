@@ -28,9 +28,9 @@ function Open-RscRead([string]$Path) {
         ([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
 }
 
-function Get-RscMd5([string]$Path) {
+function Get-RscHash([string]$Path, [ValidateSet('MD5', 'SHA256')][string]$Algorithm) {
     $stream = Open-RscRead $Path
-    $hash = [Security.Cryptography.MD5]::Create()
+    $hash = [Security.Cryptography.HashAlgorithm]::Create($Algorithm)
     try { Get-Hex ($hash.ComputeHash($stream)) }
     finally { $stream.Dispose(); $hash.Dispose() }
 }
@@ -165,20 +165,20 @@ function Set-ResourceUrl([string]$ResourcesFile, [string]$Url) {
     if ($updated -cne $original) { Write-AtomicText $ResourcesFile $updated $encoding }
 }
 
-function Get-ZipRscHash([string]$ZipFile) {
+function Get-ZipRscHash([string]$ZipFile, [ValidateSet('MD5', 'SHA256')][string]$Algorithm) {
     $zip = [IO.Compression.ZipFile]::OpenRead($ZipFile)
     try {
         if ($zip.Entries.Count -ne 1 -or $zip.Entries[0].FullName -cne 'tgstation.rsc') {
             throw 'Resource ZIP must contain only tgstation.rsc at its root.'
         }
         $stream = $zip.Entries[0].Open()
-        $hash = [Security.Cryptography.MD5]::Create()
+        $hash = [Security.Cryptography.HashAlgorithm]::Create($Algorithm)
         try { Get-Hex ($hash.ComputeHash($stream)) }
         finally { $stream.Dispose(); $hash.Dispose() }
     } finally { $zip.Dispose() }
 }
 
-function Test-PublicResource([string]$Url, [string]$RscHash, [long]$ZipBytes, [string]$DownloadFile) {
+function Test-PublicResource([string]$Url, [string]$RscMd5, [long]$ZipBytes, [string]$DownloadFile, [string]$RscSha256) {
     if ($Url -notmatch '^http://[^\s]+$') { throw 'Expected a plain HTTP resource URL.' }
     # Redirects (especially to TLS), 403s, and 404s must fail verification.
     $request = [Net.HttpWebRequest]::Create($Url)
@@ -188,16 +188,22 @@ function Test-PublicResource([string]$Url, [string]$RscHash, [long]$ZipBytes, [s
     $response = $request.GetResponse()
     try {
         if ([int]$response.StatusCode -ne 200 -or $response.ContentLength -ne $ZipBytes -or
-            $response.Headers['x-amz-meta-rsc-md5'] -cne $RscHash) {
-            throw 'HTTP HEAD failed status, ZIP size, or rsc-md5 metadata validation.'
+            $response.Headers['x-amz-meta-rsc-md5'] -cne $RscMd5 -or
+            ($RscSha256 -and $response.Headers['x-amz-meta-rsc-sha256'] -cne $RscSha256)) {
+            throw 'HTTP HEAD failed status, ZIP size, or RSC hash metadata validation.'
         }
     } finally { $response.Close() }
     if ($DownloadFile) {
-        & curl.exe --fail --silent --show-error --proto '=http' --max-redirs 0 --connect-timeout 15 --max-time 600 --output $DownloadFile $Url
+        & curl.exe -q --fail --silent --show-error --proto '=http' --max-redirs 0 --connect-timeout 15 --max-time 600 --output $DownloadFile $Url
         if ($LASTEXITCODE -ne 0) { throw "HTTP download failed: curl exit $LASTEXITCODE." }
-        if ((Get-ZipRscHash $DownloadFile) -cne $RscHash) { throw 'Downloaded tgstation.rsc MD5 does not match this deployment.' }
+        if ((Get-Item -LiteralPath $DownloadFile).Length -ne $ZipBytes) { throw 'Downloaded ZIP size does not match this deployment.' }
+        $algorithm = if ($RscSha256) { 'SHA256' } else { 'MD5' }
+        $expectedHash = if ($RscSha256) { $RscSha256 } else { $RscMd5 }
+        if ((Get-ZipRscHash $DownloadFile $algorithm) -cne $expectedHash) {
+            throw "Downloaded tgstation.rsc $algorithm does not match this deployment."
+        }
     }
-    Write-Host "[external-rsc] Verified HTTP 200, rsc-md5=$RscHash, zip-bytes=$ZipBytes$(if ($DownloadFile) { ', downloaded ZIP contents match' })."
+    Write-Host "[external-rsc] Verified HTTP 200, rsc-md5=$RscMd5, zip-bytes=$ZipBytes$(if ($DownloadFile) { ', downloaded ZIP contents match' })."
 }
 
 function Remove-OldResources($Settings, $Credentials, [string[]]$ProtectedKeys) {
@@ -269,10 +275,11 @@ function Invoke-ExternalRsc {
             throw 'Invalid bucket, region, or per-instance prefix (must end in /).'
         }
         $rsc = Join-Path $Deploy 'tgstation.rsc'
-        $rscHash = Get-RscMd5 $rsc
+        $rscHash = Get-RscHash $rsc MD5
         $key = $settings.Prefix + "tgstation-$rscHash.zip"
         $url = "http://$($settings.Bucket).s3.$($settings.Region).amazonaws.com/$key"
         if ($Operation -eq 'Publish') {
+            $rscSha256 = Get-RscHash $rsc SHA256
             try {
                 $credentials = Get-Content -LiteralPath (Join-Path $configuration 'Secrets/external-rsc-aws.json') -Raw | ConvertFrom-Json
                 if ($credentials.AccessKeyId -isnot [string] -or !$credentials.AccessKeyId -or
@@ -285,7 +292,9 @@ function Invoke-ExternalRsc {
             $workFiles = @($download)
             $workFiles += $zipPath
             New-RscZip $rsc $zipPath
-            if ((Get-ZipRscHash $zipPath) -cne $rscHash) { throw 'RSC changed during packaging.' }
+            if ((Get-ZipRscHash $zipPath MD5) -cne $rscHash -or (Get-ZipRscHash $zipPath SHA256) -cne $rscSha256) {
+                throw 'RSC changed during packaging.'
+            }
             $zipBytes = (Get-Item -LiteralPath $zipPath).Length
             Write-Host "[external-rsc] Uploading $key ($zipBytes bytes)."
             $null = Invoke-S3 $settings $credentials PUT -Key $key -File $zipPath -Headers @{
@@ -293,9 +302,10 @@ function Invoke-ExternalRsc {
                 'content-type' = 'application/zip'
                 'cache-control' = 'public,max-age=31536000,immutable'
                 'x-amz-meta-rsc-md5' = $rscHash
+                'x-amz-meta-rsc-sha256' = $rscSha256
             }
-            Test-PublicResource $url $rscHash $zipBytes $download
-            $manifest = [ordered]@{ rsc_md5 = $rscHash; zip_bytes = $zipBytes; url = $url; key = $key; verified_utc = [datetime]::UtcNow.ToString('o') }
+            Test-PublicResource $url $rscHash $zipBytes $download $rscSha256
+            $manifest = [ordered]@{ rsc_md5 = $rscHash; rsc_sha256 = $rscSha256; zip_bytes = $zipBytes; url = $url; key = $key; verified_utc = [datetime]::UtcNow.ToString('o') }
             Write-AtomicText $manifestPath ($manifest | ConvertTo-Json)
             # Publish only after both S3 upload and a full anonymous HTTP download verify.
             Set-ResourceUrl $resources $url
@@ -304,7 +314,7 @@ function Invoke-ExternalRsc {
                 $protected = @($key)
                 $liveRsc = Join-Path $Root 'Game/Live/tgstation.rsc'
                 if (Test-Path -LiteralPath $liveRsc) {
-                    $liveHash = Get-RscMd5 $liveRsc
+                    $liveHash = Get-RscHash $liveRsc MD5
                     $protected += $settings.Prefix + "tgstation-$liveHash.zip"
                 }
                 Remove-OldResources $settings $credentials $protected
@@ -314,17 +324,22 @@ function Invoke-ExternalRsc {
             if ($manifest.rsc_md5 -cne $rscHash -or $manifest.url -cne $url -or $manifest.key -cne $key) {
                 throw 'Stale resource manifest: does not match the selected deployment or bucket configuration.'
             }
+            $rscSha256 = '' # Older builds have only the MD5 field.
+            if ($manifest.PSObject.Properties['rsc_sha256']) {
+                $rscSha256 = Get-RscHash $rsc SHA256
+                if ($manifest.rsc_sha256 -cne $rscSha256) { throw 'Resource manifest SHA-256 does not match this deployment.' }
+            }
             $download = ''
             if ($Operation -eq 'Verify') {
                 $download = Join-Path $Deploy "external-rsc-$([guid]::NewGuid().ToString('N')).zip"
                 $workFiles += $download
-                & curl.exe --fail --silent --show-error --proto '=http' --max-redirs 0 --connect-timeout 15 --max-time 30 -I $url | ForEach-Object { Write-Host $_ }
+                & curl.exe -q --fail --silent --show-error --proto '=http' --max-redirs 0 --connect-timeout 15 --max-time 30 -I $url | ForEach-Object { Write-Host $_ }
                 if ($LASTEXITCODE -ne 0) { throw "curl -I failed: exit $LASTEXITCODE." }
                 $configured = [IO.File]::ReadAllText($resources)
                 $urls = [regex]::Matches($configured, '(?im)^[\t ]*EXTERNAL_RSC_URLS[\t ]+([^\r\n]+)')
                 if ($urls.Count -ne 1 -or $urls[0].Groups[1].Value.Trim() -cne $url) { throw 'resources.txt does not select this deployment URL.' }
             }
-            Test-PublicResource $url $rscHash $manifest.zip_bytes $download
+            Test-PublicResource $url $rscHash $manifest.zip_bytes $download $rscSha256
             if ($Operation -eq 'Activate') { Set-ResourceUrl $resources $url }
         }
         return 0

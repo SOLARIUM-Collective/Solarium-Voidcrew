@@ -1,16 +1,17 @@
-# This action attempts to restore BYOND from a cache, or to install it otherwise.
+# Restore the download archive and verify it before installing BYOND.
 name: Restore or Install BYOND
-description: Attempts to restore a specified BYOND version from cache; if it can't, it installs it.
+description: Installs BYOND from a SHA-256 verified archive, reusing cached downloads.
 
 inputs:
   major:
     description: "The major BYOND version to install. Defaults to the BYOND_MAJOR specified in `dependencies.sh`."
     required: false
-    type: string
   minor:
     description: "The minor BYOND version to install. Defaults to the BYOND_MINOR specified in `dependencies.sh`."
     required: false
-    type: string
+  sha256:
+    description: 'Trusted SHA-256 for the Linux ZIP when overriding the version from dependencies.sh.'
+    required: false
 
 runs:
   using: composite
@@ -18,9 +19,12 @@ runs:
     - name: Configure BYOND version from inputs
       if: ${{ inputs.major }}
       shell: bash
+      env:
+        INPUT_MAJOR: ${{ inputs.major }}
+        INPUT_MINOR: ${{ inputs.minor }}
       run: |
-        echo "BYOND_MAJOR=${{ inputs.major }}" >> $GITHUB_ENV
-        echo "BYOND_MINOR=${{ inputs.minor }}" >> $GITHUB_ENV
+        [[ "$INPUT_MAJOR" =~ ^[0-9]+$ && "$INPUT_MINOR" =~ ^[0-9]+$ ]]
+        printf 'BYOND_MAJOR=%s\nBYOND_MINOR=%s\n' "$INPUT_MAJOR" "$INPUT_MINOR" >> "$GITHUB_ENV"
     - name: Configure BYOND version from dependencies.sh
       if: ${{ !inputs.major }}
       shell: bash
@@ -30,17 +34,18 @@ runs:
         echo "BYOND_MINOR=$BYOND_MINOR" >> $GITHUB_ENV
     - name: Restore BYOND cache
       id: restore_byond_cache
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
-        path: ~/BYOND
-        key: ${{ runner.os }}-byond-${{ env.BYOND_MAJOR }}-${{ env.BYOND_MINOR }}
+        path: ~/BYOND/byond.zip
+        key: ${{ runner.os }}-byond-verified-zip-${{ env.BYOND_MAJOR }}-${{ env.BYOND_MINOR }}-${{ hashFiles('dependencies.sh') }}-${{ inputs.sha256 }}
     - name: Install BYOND
-      if: ${{ !steps.restore_byond_cache.outputs.cache-hit }}
       shell: bash
+      env:
+        BYOND_ARCHIVE_SHA256: ${{ inputs.sha256 }}
       run: bash tools/ci/install_byond.sh
     - name: Save BYOND cache
       if: ${{ !steps.restore_byond_cache.outputs.cache-hit }}
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
-        path: ~/BYOND
+        path: ~/BYOND/byond.zip
         key: ${{ steps.restore_byond_cache.outputs.cache-primary-key }}

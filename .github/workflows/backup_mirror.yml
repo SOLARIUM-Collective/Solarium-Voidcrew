@@ -10,7 +10,8 @@ permissions:
 
 env:
   BACKUP_REPO: "SOLARIUM-Collective/solarexterminatorius"
-  BACKUP_SSH_KEY: ${{ secrets.BACKUP_SSH_KEY }}
+  # https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
+  GITHUB_SSH_HOST_KEY: 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl'
 
 jobs:
   backup:
@@ -19,20 +20,24 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Получение всей истории
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          # Checkout fetches every branch and tag with unlimited history.
           fetch-depth: 0
-      - name: Загрузка остальных веток и тегов
+          persist-credentials: false
+      - name: Отправка веток и тегов в резервную копию
         shell: bash
+        env:
+          BACKUP_SSH_KEY: ${{ secrets.BACKUP_SSH_KEY }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
           [ -n "$BACKUP_SSH_KEY" ] || exit 1
-          git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*' || exit 1
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          printf '%s\n' "$BACKUP_SSH_KEY" > ~/.ssh/backup_key
-          chmod 600 ~/.ssh/backup_key
-          export GIT_SSH_COMMAND="ssh -i ~/.ssh/backup_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -f -- "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir -- "$ssh_dir"' EXIT
+          printf '%s\n' "$BACKUP_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$GITHUB_SSH_HOST_KEY" > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i '$ssh_dir/key' -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=none -o UserKnownHostsFile='$ssh_dir/known_hosts'"
           URL="git@github.com:${BACKUP_REPO}.git"
           if ! git push --prune "$URL" '+refs/remotes/origin/*:refs/heads/*' >/tmp/push.log 2>&1; then
             cat /tmp/push.log
@@ -80,19 +85,21 @@ jobs:
           BACKUP_SSH_KEY: ${{ secrets[matrix.ssh_secret] }}
           READ_SSH_KEY: ${{ secrets[matrix.read_secret] }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
           [ -n "$BACKUP_SSH_KEY" ] || exit 1
           [ -n "$READ_SSH_KEY" ] || exit 1
           SRC_SSH="git@github.com:${SRC_REPO}.git"
           WRITE_URL="git@github.com:${SUB_BACKUP_REPO}.git"
-          mkdir -p ~/.ssh /tmp/subsrc
-          chmod 700 ~/.ssh
-          printf '%s\n' "$READ_SSH_KEY" > ~/.ssh/read_key
-          chmod 600 ~/.ssh/read_key
-          printf '%s\n' "$BACKUP_SSH_KEY" > ~/.ssh/write_key
-          chmod 600 ~/.ssh/write_key
-          READ_SSH_CMD="ssh -i ~/.ssh/read_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
-          WRITE_SSH_CMD="ssh -i ~/.ssh/write_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+          mkdir -p /tmp/subsrc
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -f -- "$ssh_dir/read_key" "$ssh_dir/write_key" "$ssh_dir/known_hosts"; rmdir -- "$ssh_dir"' EXIT
+          printf '%s\n' "$READ_SSH_KEY" > "$ssh_dir/read_key"
+          printf '%s\n' "$BACKUP_SSH_KEY" > "$ssh_dir/write_key"
+          printf '%s\n' "$GITHUB_SSH_HOST_KEY" > "$ssh_dir/known_hosts"
+          ssh_options="-F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=none -o UserKnownHostsFile='$ssh_dir/known_hosts'"
+          READ_SSH_CMD="ssh $ssh_options -i '$ssh_dir/read_key'"
+          WRITE_SSH_CMD="ssh $ssh_options -i '$ssh_dir/write_key'"
           cd /tmp/subsrc
           git init -q
           GIT_SSH_COMMAND="$READ_SSH_CMD" git fetch --prune "$SRC_SSH" '+refs/heads/*:refs/remotes/src/*' '+refs/tags/*:refs/tags/*' || exit 1

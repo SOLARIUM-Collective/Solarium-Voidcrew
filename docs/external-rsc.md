@@ -83,8 +83,9 @@ It runs before static files are linked, so the script edits the authoritative
 
 The hook clears external URLs, packages that deployment's `tgstation.rsc` at the
 ZIP root, and uploads `tgstation-<rsc-md5>.zip` with `public-read`, a one-year
-immutable cache policy, and `rsc-md5` object metadata. It verifies HTTP HEAD, then
-downloads and decompresses the ZIP to check the embedded RSC's MD5. Only then does
+immutable cache policy, and `rsc-md5` and `rsc-sha256` object metadata. It verifies
+HTTP HEAD, then downloads and decompresses the ZIP to check the embedded RSC's
+SHA-256 against the deployed file. Only then does
 it record `external-rsc-build.json` beside the DMB and atomically publish the URL.
 Temporary ZIPs are removed. Provision disk space for two ZIPs during verification;
 budget roughly 150+ MB per cold client and one verification download per upload.
@@ -95,7 +96,8 @@ TGS so the deployment continues. An inability to write fallback configuration
 is reported separately and needs operator attention.
 `DeploymentActivation.bat` receives the selected deployment directory as argument
 1, checks its RSC hash and HTTP object metadata, and reapplies its URL on launch
-or rollback. Missing/stale manifests or objects select on-demand delivery.
+or rollback. Existing manifests that only contain MD5 remain readable. Missing
+or stale manifests or objects select on-demand delivery.
 
 Pruning is restricted to exact hash-named ZIPs under that instance's prefix and
 retains three builds: the running and newly uploaded builds, plus the newest
@@ -132,7 +134,9 @@ $instance = 'C:\path\to\instance'
 ```
 
 This runs `curl -I` over HTTP, checks the configured URL and manifest against
-`Game/Live/tgstation.rsc`, downloads the ZIP, and checks the decompressed MD5.
+`Game/Live/tgstation.rsc`, downloads the ZIP, and checks the decompressed RSC's
+SHA-256 (MD5 for older manifests). This check runs on the TGS host. The game
+client still downloads resources over plain HTTP.
 The helper reads the RSC with file sharing compatible with a running DreamDaemon;
 ordinary `Get-FileHash` can fail because DreamDaemon holds a write-capable handle.
 Unlike event modes, verification exits nonzero on failure. Verify the compiled

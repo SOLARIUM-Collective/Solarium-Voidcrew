@@ -1,39 +1,22 @@
-import fs from "node:fs";
-import https from "node:https";
-import Juke from "../juke/index.js";
-
-export function downloadFile(url: string, file: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const file_stream = fs.createWriteStream(file);
-    https
-      .get(url, function (response) {
-        if (response.statusCode === 302 && response.headers.location) {
-          file_stream.close();
-          downloadFile(response.headers.location, file).then(() =>
-            resolve("ok"),
-          );
-          return;
-        }
-        if (response.statusCode !== 200) {
-          Juke.logger.error(
-            `Failed to download ${url}: Status ${response.statusCode}`,
-          );
-          file_stream.close();
-          reject();
-          return;
-        }
-        response.pipe(file_stream);
-
-        // after download completed close filestream
-        file_stream.on("finish", () => {
-          file_stream.close();
-          resolve("ok");
-        });
-      })
-      .on("error", (err) => {
-        file_stream.close();
-        Juke.logger.error(`Failed to download ${url}: ${err.message}`);
-        reject();
-      });
-  });
+export async function downloadFile(url: string, file: string): Promise<void> {
+  let destination = new URL(url);
+  for (let redirects = 0; redirects < 5; redirects++) {
+    if (destination.protocol !== 'https:') {
+      throw new Error('Artifact downloads require HTTPS.');
+    }
+    const response = await fetch(destination, { redirect: 'manual' });
+    const location = response.headers.get('location');
+    if (location && response.status >= 300 && response.status < 400) {
+      await response.body?.cancel();
+      destination = new URL(location, destination);
+      continue;
+    }
+    if (response.status !== 200 || !response.body) {
+      await response.body?.cancel();
+      throw new Error(`Artifact download failed with HTTP ${response.status}.`);
+    }
+    await Bun.write(file, await response.arrayBuffer());
+    return;
+  }
+  throw new Error('Artifact download exceeded the redirect limit.');
 }

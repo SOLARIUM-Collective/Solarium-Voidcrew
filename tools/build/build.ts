@@ -8,6 +8,7 @@
  */
 
 import fs from 'node:fs';
+import { dirname } from 'node:path';
 import Bun from 'bun';
 import Juke from './juke/index.js';
 import { bun, bunRoot } from './lib/bun';
@@ -81,18 +82,35 @@ export const NoWarningParameter = new Juke.Parameter({
 });
 
 export const CutterTarget = new Juke.Target({
-  onlyWhen: () => {
-    const files = Juke.glob(cutter_path);
-    return files.length === 0;
-  },
   executes: async () => {
-    const repo = dependencies.CUTTER_REPO;
-    const ver = dependencies.CUTTER_VERSION;
-    const suffix = process.platform === 'win32' ? '.exe' : '';
-    const download_from = `https://github.com/${repo}/releases/download/${ver}/hypnagogic${suffix}`;
-    await downloadFile(download_from, cutter_path);
-    if (process.platform !== 'win32') {
-      await Juke.exec('chmod', ['+x', cutter_path]);
+    const windows = process.platform === 'win32';
+    const expectedHash = windows
+      ? dependencies.CUTTER_WINDOWS_SHA256
+      : dependencies.CUTTER_LINUX_SHA256;
+    if (!/^[0-9a-f]{64}$/.test(expectedHash)) {
+      throw new Error('A trusted SHA-256 is required for Hypnagogic.');
+    }
+    const matchesHash = async (path: string) => {
+      const file = Bun.file(path);
+      if (!(await file.exists())) return false;
+      const hasher = new Bun.CryptoHasher('sha256');
+      return hasher.update(await file.arrayBuffer()).digest('hex') === expectedHash;
+    };
+    if (await matchesHash(cutter_path)) return;
+
+    const asset = windows ? 'hypnagogic.exe' : 'hypnagogic';
+    const url = `https://github.com/${dependencies.CUTTER_REPO}/releases/download/${dependencies.CUTTER_VERSION}/${asset}`;
+    const temporary = `${cutter_path}.${crypto.randomUUID()}.tmp`;
+    await fs.promises.mkdir(dirname(cutter_path), { recursive: true });
+    try {
+      await downloadFile(url, temporary);
+      if (!(await matchesHash(temporary))) {
+        throw new Error('Hypnagogic SHA-256 verification failed.');
+      }
+      if (!windows) await fs.promises.chmod(temporary, 0o755);
+      await fs.promises.rename(temporary, cutter_path);
+    } finally {
+      await fs.promises.rm(temporary, { force: true });
     }
   },
 });
@@ -292,10 +310,9 @@ export const AutowikiTarget = new Juke.Target({
 
 export const BunTarget = new Juke.Target({
   parameters: [CiParameter],
-  inputs: ['tgui/**/package.json'],
+  inputs: ['tgui/**/package.json', 'tgui/bun.lock'],
   executes: () => {
-    // return bun('install', '--frozen-lockfile', '--ignore-scripts');
-    return bun('install', '--ignore-scripts');
+    return bun('install', '--frozen-lockfile', '--ignore-scripts');
   },
 });
 
@@ -306,7 +323,7 @@ export const BiomeInstallTarget = new Juke.Target({
     return Juke.glob('node_modules/@biomejs/**').length === 0;
   },
   executes: () => {
-    return bunRoot('install');
+    return bunRoot('install', '--frozen-lockfile');
   },
 });
 

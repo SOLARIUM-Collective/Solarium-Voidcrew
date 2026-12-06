@@ -6,15 +6,21 @@
 # byond version. Also must be updated in .tgs.yml
 export BYOND_MAJOR=516
 export BYOND_MINOR=1659
+# SHA-256 of the HTTPS release archives from www.byond.com/download/build/516/.
+export BYOND_LINUX_SHA256=8e65eb7063a0fdf0091f60599d0020f0c3a936e93b17441869c897d85ec6a1cd
+export BYOND_WINDOWS_SHA256=9deb2704a818aa034d4b562b391a047fe0a5b3ff07e0dd85d4a6ec938cc0c5fe
 
 #rust_g git tag
 export RUST_G_VERSION=4.0.0
+export RUST_G_COMMIT=ca4586efd75b092d6df0fecc591135cb6e5a23b2
+export RUST_G_LINUX_SHA256=f30bad233ef9d2798aa8cc4154903376fb14414194d92a06603f57345e31f984
 
 # node version
 export NODE_VERSION_LTS=22.11.0
 
 # Bun version
 export BUN_VERSION=1.2.16
+export BUN_LINUX_X64_SHA256=f8311d8d7caa0d938c6c4cecf0a600e5e9ce4e275a411e38a2e9f8c77d0c1002
 
 # SpacemanDMM git tag
 export SPACEMAN_DMM_VERSION=suite-1.10
@@ -33,4 +39,6 @@ export CUTTER_REPO=spacestation13/hypnagogic
 
 #hypnagogic git tag
 export CUTTER_VERSION=v4.0.0
+export CUTTER_LINUX_SHA256=4085c341695ce4ecbfcfa90d06acae2eb61a39e21d6a5b6df0794ee40a6fc52b
+export CUTTER_WINDOWS_SHA256=4c56431d75c8b7e467fbb788f92e117746d146c492e75b04be10e147e288e119
 

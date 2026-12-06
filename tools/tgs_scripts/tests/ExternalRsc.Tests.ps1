@@ -30,9 +30,11 @@ $sharedZip = Join-Path $fixtureRoot 'shared.zip'
 [IO.File]::WriteAllText($sharedRsc, 'fixture-rsc-payload')
 $writer = [IO.File]::Open($sharedRsc, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::ReadWrite)
 try {
-    Assert ((Get-RscMd5 $sharedRsc) -ceq 'b3bccb5fc1654eabbc5033081c033ce4') 'hash RSC while DreamDaemon-style writer handle is open'
+    Assert ((Get-RscHash $sharedRsc MD5) -ceq 'b3bccb5fc1654eabbc5033081c033ce4') 'hash RSC while DreamDaemon-style writer handle is open'
     New-RscZip $sharedRsc $sharedZip
-    Assert ((Get-ZipRscHash $sharedZip) -ceq 'b3bccb5fc1654eabbc5033081c033ce4') 'package live RSC with shared read access'
+    $expectedSha256 = Get-Sha256 'fixture-rsc-payload'
+    Assert ((Get-RscHash $sharedRsc SHA256) -ceq $expectedSha256) 'SHA-256 reads a running deployment'
+    Assert ((Get-ZipRscHash $sharedZip SHA256) -ceq $expectedSha256) 'package live RSC with shared read access'
 } finally { $writer.Dispose() }
 
 # Preserve every other config byte, including BOMs and newline conventions.
@@ -78,26 +80,32 @@ function Invoke-S3($Settings, $Credentials, $Method, $Key, $Query, $File, $Heade
         Copy-Item -LiteralPath $File -Destination $script:publishedZip -Force
         Assert ($Headers['x-amz-acl'] -eq 'public-read') 'public-read upload'
         Assert ($Headers['cache-control'] -eq 'public,max-age=31536000,immutable') 'immutable hash URL cache policy'
+        Assert ($Headers['x-amz-meta-rsc-sha256'] -ceq $expectedSha256) 'upload records the packaged RSC SHA-256'
         return ''
     }
     if ($script:pruneFails) { throw 'fixture pruning failure' }
     '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><IsTruncated>false</IsTruncated></ListBucketResult>'
 }
-function Test-PublicResource($Url, $RscHash, $ZipBytes, $DownloadFile) {
+function Test-PublicResource($Url, $RscHash, $ZipBytes, $DownloadFile, $RscSha256) {
     $script:events += 'verify'
     Assert ($Url.StartsWith('http://')) 'anonymous verification uses HTTP'
     if (!$script:readOnlyVerify) {
         Assert (!(Select-String -LiteralPath $script:fixture.Resources -Pattern '^EXTERNAL_RSC_URLS')) 'URL absent before verification completes'
     }
     if ($script:downloadFails) { throw 'fixture downloaded hash mismatch' }
-    Assert ((Get-ZipRscHash $script:publishedZip) -ceq $RscHash) 'ZIP contains exact rsc at root'
+    Assert ((Get-ZipRscHash $script:publishedZip MD5) -ceq $RscHash) 'ZIP contains exact rsc at root'
+    if ($RscSha256) {
+        Assert ((Get-ZipRscHash $script:publishedZip SHA256) -ceq $RscSha256) 'ZIP contents match the deployment SHA-256'
+    }
     Assert ((Get-Item $script:publishedZip).Length -eq $ZipBytes) 'published ZIP length matches'
 }
 
 $script:fixture = New-Fixture 'success'
 Assert ((Invoke-ExternalRsc Publish $fixture.Deploy $fixture.Root) -eq 0) 'successful publish exit'
 Assert (($script:events -join ',') -eq 'upload,verify') 'upload then verify'
-$manifest = Get-Content (Join-Path $fixture.Deploy 'external-rsc-build.json') -Raw | ConvertFrom-Json
+$manifestPath = Join-Path $fixture.Deploy 'external-rsc-build.json'
+$manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
+Assert ($manifest.rsc_sha256 -ceq $expectedSha256) 'manifest records the verified RSC SHA-256'
 Assert ([IO.File]::ReadAllText($fixture.Resources).Contains("EXTERNAL_RSC_URLS $($manifest.url)")) 'URL published after verification'
 Assert (@(Get-ChildItem $fixture.Deploy -Filter '*.zip').Count -eq 0) 'temporary ZIPs cleaned'
 Assert (@(Get-ChildItem $fixture.Deploy -Directory -Filter 'external-rsc-*').Count -eq 0) 'staging directory cleaned'
@@ -110,6 +118,14 @@ $script:readOnlyVerify = $false
 Set-ResourceUrl $fixture.Resources 'http://other-build.invalid/'
 Assert ((Invoke-ExternalRsc Activate $fixture.Deploy $fixture.Root) -eq 0) 'activation exit'
 Assert ([IO.File]::ReadAllText($fixture.Resources).Contains($manifest.url)) 'activation restores selected build URL'
+$manifest.rsc_sha256 = '0' * 64
+$manifest | ConvertTo-Json | Set-Content $manifestPath
+Assert ((Invoke-ExternalRsc Activate $fixture.Deploy $fixture.Root) -eq 0) 'manifest SHA-256 mismatch does not fail activation'
+Assert (!(Select-String $fixture.Resources -Pattern '^EXTERNAL_RSC_URLS')) 'manifest SHA-256 mismatch selects on-demand'
+$manifest.PSObject.Properties.Remove('rsc_sha256')
+$manifest | ConvertTo-Json | Set-Content $manifestPath
+Assert ((Invoke-ExternalRsc Activate $fixture.Deploy $fixture.Root) -eq 0) 'legacy manifest activates'
+Assert ([IO.File]::ReadAllText($fixture.Resources).Contains($manifest.url)) 'legacy build retains its URL'
 [IO.File]::AppendAllText((Join-Path $fixture.Deploy 'tgstation.rsc'), 'changed')
 Assert ((Invoke-ExternalRsc Activate $fixture.Deploy $fixture.Root) -eq 0) 'stale manifest does not fail activation'
 Assert (!(Select-String $fixture.Resources -Pattern '^EXTERNAL_RSC_URLS')) 'stale manifest selects on-demand'
