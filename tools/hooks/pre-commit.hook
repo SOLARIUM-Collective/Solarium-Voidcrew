@@ -1,2 +1,4 @@
 #!/bin/sh
-exec tools/bootstrap/python -m mapmerge2.precommit
+set -e
+tools/bootstrap/python -m mapmerge2.precommit
+exec tools/bootstrap/python -m tools.ci.check_secrets --staged

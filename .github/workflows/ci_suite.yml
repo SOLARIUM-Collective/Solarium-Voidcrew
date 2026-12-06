@@ -32,6 +32,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Проверка изменений на секреты и локальные файлы
+        run: |
+          python -m unittest tools.ci.test_secrets
+          python -m tools.ci.check_secrets --base HEAD^1
+
       - name: Установка зависимости парсера карт
         run: python -m pip install bidict==0.22.0
 

@@ -12,9 +12,11 @@ or other script you can run instead - see the links below for details.
 
 ## Hooks
 
-- **Pre-commit**: Runs [mapmerge2] to reduce the diff on any changed maps.
+- **Pre-commit**: Runs [mapmerge2] to reduce the diff on changed maps, then checks the final staged changes for credentials and local files. It reports locations and finding types.
 - **DMI merger**: Attempts to [fix icon conflicts] when performing a Git merge.
 - **DMM merger**: Attempts to [fix map conflicts] when performing a Git merge.
+
+Run `python -m tools.ci.check_secrets --staged` from the repository root to check the index manually. Before publishing existing commits, run `python -m tools.ci.check_secrets --base origin/master --history` with the appropriate base branch. The history mode also checks additions removed by a later commit.
 
 ## Adding New Hooks
 

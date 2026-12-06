@@ -4,6 +4,15 @@
 /config/dev_overrides.txt
 /config/secrets.txt
 
+# Local credentials and databases
+/Configuration/Secrets/
+/.aws/
+/.ssh/
+*.pfx
+*.p12
+*.sqlite
+*.sqlite3
+
 #Ignore everything in datafolder and subdirectories
 /data/**/*
 /tmp/**/*
