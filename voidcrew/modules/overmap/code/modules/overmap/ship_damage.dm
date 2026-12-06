@@ -524,24 +524,29 @@ GLOBAL_VAR_INIT(ion_storm_pulse_active, FALSE)
  * EMPs random areas of the ship - no direct hull damage, but EMP can destroy electronics
  * If turfs are destroyed, delta tracking will automatically update mass
  *
- * The front also takes the ship's velocity. Braking is a helm command, the helm is
- * a computer, and the burst below is about to take every computer in its radius
- * offline for a minute (see /obj/machinery/power/apc/emp_act) - so a ship that kept
- * its velocity here would coast on with no way to stop, taking a fresh burst on
- * every storm tile it crossed and ending up somewhere else entirely. Killing the
- * velocity is what makes a storm a place the crew can be rather than something that
- * happens to them on the way past; surveying one needs 60 uninterrupted seconds
- * parked on the tile (survey_computer.dm), which was otherwise unreachable.
+ * SOLARIUM EDIT: vector ships slow inside the front even when it takes the helm offline.
  */
 /obj/structure/overmap/ship/proc/apply_ion_storm_damage(obj/structure/overmap/event/emp/storm)
 	var/intensity = storm.intensity
 	var/emp_count = 2 + (intensity * 2)
 
 	var/was_moving = !is_still()
+	// SOLARIUM EDIT: ion storms brake vector ships through movement.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(!vector_flight)
+		full_stop()
+#else
 	full_stop()
+#endif
 
 	if(was_moving)
+		// SOLARIUM EDIT: report the ion front effect for this flight mode.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+		var/velocity_warning = vector_flight ? "Ship may slow inside the storm." : "Ship velocity lost."
+		ship_notify("Ion front impact! [velocity_warning] Electronic systems may be affected.", "HAZARD", SHIP_NOTIFY_WARNING, 'sound/effects/empulse.ogg', 50)
+#else
 		ship_notify("Ion front impact! Ship velocity lost. Electronic systems may be affected.", "HAZARD", SHIP_NOTIFY_WARNING, 'sound/effects/empulse.ogg', 50)
+#endif
 	else
 		ship_notify("Ion storm interference detected! Electronic systems may be affected.", "HAZARD", SHIP_NOTIFY_WARNING, 'sound/effects/empulse.ogg', 50)
 

@@ -121,15 +121,17 @@
 
 /// Tiles between two overmap positions when diagonal steps are free, which they
 /// are: a diagonal burn crosses one tile on each axis per tick.
-/proc/overmap_course_heuristic(from_x, from_y, to_x, to_y)
+// SOLARIUM EDIT: allow vector routing alongside tile-based courses.
+/proc/overmap_course_heuristic(from_x, from_y, to_x, to_y, cardinal_only = FALSE)
 	var/step_x = abs(overmap_wrapped_delta(to_x - from_x, OVERMAP_PATH_SPAN_X))
 	var/step_y = abs(overmap_wrapped_delta(to_y - from_y, OVERMAP_PATH_SPAN_Y))
-	return max(step_x, step_y)
+	return cardinal_only ? step_x + step_y : max(step_x, step_y)
 
 /// A* with eight-way steps. Charge zone crossings their real waiting time, so
 /// clipping a boundary cannot save one tile at the cost of two ten-second waits.
 /// Bearing breaks ties into straight legs; there are no terrain surcharges.
-/proc/plan_overmap_course(start_x, start_y, dest_x, dest_y, list/danger, obj/structure/overmap/ship/pilot, list/zones)
+// SOLARIUM EDIT: allow vector routing alongside tile-based courses.
+/proc/plan_overmap_course(start_x, start_y, dest_x, dest_y, list/danger, obj/structure/overmap/ship/pilot, list/zones, cardinal_only = FALSE)
 	start_x = overmap_wrap_x(start_x)
 	start_y = overmap_wrap_y(start_y)
 	dest_x = overmap_wrap_x(dest_x)
@@ -152,7 +154,7 @@
 		return null
 
 	cost_so_far[start_key] = 0
-	var/frontier = overmap_course_heuristic(start_x, start_y, dest_x, dest_y)
+	var/frontier = overmap_course_heuristic(start_x, start_y, dest_x, dest_y, cardinal_only)
 	buckets["[frontier]"] = list(start_key)
 	var/queued = 1
 	var/expansions = 0
@@ -184,7 +186,7 @@
 
 		// A cheaper route to this tile was found after this entry was queued, so
 		// this copy sits in a bucket above its real f and has already been beaten.
-		if(current_cost + overmap_course_heuristic(current_x, current_y, dest_x, dest_y) < frontier)
+		if(current_cost + overmap_course_heuristic(current_x, current_y, dest_x, dest_y, cardinal_only) < frontier)
 			continue
 
 		expansions++
@@ -201,7 +203,7 @@
 		var/list/steps_y = bearing_y ? list(-bearing_y, 0, bearing_y) : list(-1, 1, 0)
 		for(var/step_x in steps_x)
 			for(var/step_y in steps_y)
-				if(!step_x && !step_y)
+				if((!step_x && !step_y) || (cardinal_only && step_x && step_y))
 					continue
 				var/next_x = overmap_wrap_x(current_x + step_x)
 				var/next_y = overmap_wrap_y(current_y + step_y)
@@ -219,7 +221,7 @@
 					continue
 				cost_so_far[next_key] = new_cost
 				came_from[next_key] = current
-				var/priority = new_cost + overmap_course_heuristic(next_x, next_y, dest_x, dest_y)
+				var/priority = new_cost + overmap_course_heuristic(next_x, next_y, dest_x, dest_y, cardinal_only)
 				var/list/target_bucket = buckets["[priority]"]
 				if(!target_bucket)
 					target_bucket = list()
@@ -269,7 +271,12 @@
 		return "Autopilot: already at those coordinates."
 
 	var/list/danger = build_autopilot_danger_map()
+	// SOLARIUM EDIT: request cardinal legs for vector ships.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	var/list/course = plan_overmap_course(x, y, dest_x, dest_y, danger, src, build_autopilot_zone_map(), cardinal_only = vector_flight)
+#else
 	var/list/course = plan_overmap_course(x, y, dest_x, dest_y, danger, src, build_autopilot_zone_map())
+#endif
 	if(isnull(course))
 		return "ERROR: No safe route with the selected zones."
 
@@ -288,6 +295,11 @@
 	// The autopilot owns the ship now; the commanded course (and the rose it
 	// lights on the helm) stands down with the rest of manual control.
 	commanded_course = BURN_NONE
+	// SOLARIUM EDIT: hand vector controls over to autopilot.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	burn_along_bow = FALSE
+	stop_bow_turn()
+#endif
 
 	if(user)
 		log_shuttle("[key_name(user)] engaged autopilot on [name] to ([dest_x], [dest_y])")
@@ -324,6 +336,11 @@
 		autopilot_poll_timer = null
 	if(burn_direction != BURN_NONE)
 		change_heading(BURN_NONE)
+	// SOLARIUM EDIT: release the vector turn on disengagement.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(vector_flight)
+		stop_bow_turn()
+#endif
 	if(notify && reason && ship_team)
 		ship_notify("Autopilot disengaged: [reason]. Manual control restored.", "AUTOPILOT", SHIP_NOTIFY_WARNING, 'voidcrew/sound/warn.ogg', 25)
 	push_helm_frame()
@@ -335,9 +352,7 @@
 		return
 	disengage_autopilot(reason)
 
-/// Course flown. Unlike an interrupt this does bring the ship to rest, arriving
-/// is the one case where stopping is the whole point. A course carrying a dock
-/// target then hands it straight to the ship_act() docking path (see the header).
+/// Complete the course and hand a dock target to the ship_act() docking path.
 /obj/structure/overmap/ship/proc/complete_autopilot()
 	autopilot_engaged = FALSE
 	autopilot_path = null
@@ -347,7 +362,15 @@
 	if(autopilot_poll_timer)
 		deltimer(autopilot_poll_timer)
 		autopilot_poll_timer = null
+	// SOLARIUM EDIT: the vector ship brakes before completing its course.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(!vector_flight)
+		full_stop()
+	else
+		stop_bow_turn()
+#else
 	full_stop()
+#endif
 
 	// Compared against the target's LIVE position rather than close_overmap_objects,
 	// which is maintained by enter/exit signals and need not have caught up with the
@@ -432,9 +455,15 @@
 		disengage_autopilot("no engine power")
 		return
 
-	// On the destination tile. Nothing to wind down, complete_autopilot() stops the
-	// ship where it stands, which is why there is no braking approach further down.
 	if(x == autopilot_dest_x && y == autopilot_dest_y)
+		// SOLARIUM EDIT: wait for vector braking before declaring arrival.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+		if(vector_flight && !is_still())
+			if(burn_direction != BURN_STOP)
+				change_heading(BURN_STOP)
+			schedule_autopilot_poll(AUTOPILOT_BURN_POLL)
+			return
+#endif
 		complete_autopilot()
 		return
 
@@ -449,8 +478,21 @@
 	var/list/danger = build_autopilot_danger_map()
 	var/list/zones = build_autopilot_zone_map()
 	if(autopilot_course_needs_replan(danger, zones))
+		// SOLARIUM EDIT: replan vector routes using cardinal legs.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+		var/list/course = plan_overmap_course(x, y, autopilot_dest_x, autopilot_dest_y, danger, src, zones, cardinal_only = vector_flight)
+#else
 		var/list/course = plan_overmap_course(x, y, autopilot_dest_x, autopilot_dest_y, danger, src, zones)
+#endif
 		if(isnull(course))
+			// SOLARIUM EDIT: brake a vector hull under power after a failed replan.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+			if(vector_flight)
+				disengage_autopilot("no safe route with the selected zones")
+				if(!is_still())
+					change_heading(BURN_STOP)
+				return
+#endif
 			full_stop()
 			disengage_autopilot("no safe route with the selected zones")
 			return
@@ -459,20 +501,39 @@
 		autopilot_checked_zones = null
 		push_helm_frame()
 	if(!length(autopilot_path))
+		// SOLARIUM EDIT: keep vector drift on an empty route.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+		if(!vector_flight)
+			full_stop()
+#else
 		full_stop()
+#endif
 		return
 
 	var/list/next_node = autopilot_path[1]
 	var/step_dir = autopilot_step_dir(next_node[1], next_node[2])
 	if(!step_dir)
 		return
-
-	var/cruise = max_speed
-	clamp_speed(cruise)
-
 	// Where the velocity has to point for the next tick to land us on the next node.
 	var/want_x = ((step_dir & EAST) ? 1 : 0) - ((step_dir & WEST) ? 1 : 0)
 	var/want_y = ((step_dir & NORTH) ? 1 : 0) - ((step_dir & SOUTH) ? 1 : 0)
+	// SOLARIUM EDIT: dispatch vector steering or apply the private cap to captured ships.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(vector_flight)
+		autopilot_steer_vector(step_dir, want_x, want_y, AUTOPILOT_BURN_POLL)
+		return
+
+	var/cruise = autopilot_cruise_speed()
+	var/magnitude = MAGNITUDE(speed[1], speed[2])
+	if(magnitude > cruise * 1.001)
+		if(burn_direction != BURN_STOP)
+			change_heading(BURN_STOP)
+		schedule_autopilot_poll(AUTOPILOT_BURN_POLL)
+		return
+#else
+	var/cruise = max_speed
+	clamp_speed(cruise)
+#endif
 	var/burn = autopilot_aim_drift(want_x, want_y)
 	if(burn)
 		if(burn_direction != burn)
@@ -517,14 +578,15 @@
 	autopilot_checked_zones = zones
 	return FALSE
 
-/// Last check immediately before an actual move, including a delayed zone crossing.
-/// Never enter a hazard because it appeared between a steering poll and a move.
-/obj/structure/overmap/ship/proc/autopilot_can_enter(turf/target)
+/// Check the destination against current hazards and zone preferences at entry.
+/// A vector hull may drift off the planned route before it can brake.
+// SOLARIUM EDIT: allow vector routing alongside tile-based courses.
+/obj/structure/overmap/ship/proc/autopilot_can_enter(turf/target, require_path = TRUE)
 	if(!target)
 		return FALSE
 	// An axis may still be accelerating into a turn. Hold until the actual
 	// velocity reaches the planned heading instead of drifting off the route.
-	if(length(autopilot_path))
+	if(require_path && length(autopilot_path))
 		var/list/next_node = autopilot_path[1]
 		if(target.x != next_node[1] || target.y != next_node[2])
 			return FALSE

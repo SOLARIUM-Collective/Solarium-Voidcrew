@@ -398,6 +398,11 @@
 	// Convert absolute turf coordinates to relative overmap coordinates (1-based)
 	data["x"] = T.x - OVERMAP_LEFT_SIDE_COORD + 1
 	data["y"] = T.y - OVERMAP_SOUTH_SIDE_COORD + 1
+	// SOLARIUM EDIT: provide the vector flight frame to the SVG helm.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	var/list/flight = current_ship.get_flight_frame()
+	data["flight"] = flight
+#endif
 	data["state"] = current_ship.state
 	data["docked"] = isturf(current_ship.loc) ? FALSE : TRUE
 
@@ -406,13 +411,22 @@
 	data["sensorRange"] = current_ship.get_sensor_range()
 	data["scanCooldown"] = !COOLDOWN_FINISHED(current_ship, sensor_scan_cooldown)
 	data["scanCooldownRemaining"] = COOLDOWN_TIMELEFT(current_ship, sensor_scan_cooldown)
-	// The contact set itself is cached on the ship and shared by every console on
-	// it; distance and bearing are derived here so they stay live between rebuilds
-	// even while the ship is moving a tile at a time.
+	// The contact set is shared across consoles; derive distances from the latest own position.
 	data["waypoints"] = list()
+	// SOLARIUM EDIT: measure contact distances from the actual vector position.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	var/own_x = flight ? flight["x"] : data["x"]
+	var/own_y = flight ? flight["y"] : data["y"]
+#else
+	var/own_x = data["x"]
+	var/own_y = data["y"]
+#endif
 	for(var/list/contact as anything in current_ship.get_contact_snapshot())
-		var/dx = overmap_wrapped_delta(contact["x"] - data["x"], OVERMAP_SIZE - 2)
-		var/dy = overmap_wrapped_delta(contact["y"] - data["y"], OVERMAP_SIZE - 2)
+		// SOLARIUM EDIT: use fractional contact positions when the server supplies them.
+		var/contact_x = isnull(contact["posX"]) ? contact["x"] : contact["posX"]
+		var/contact_y = isnull(contact["posY"]) ? contact["y"] : contact["posY"]
+		var/dx = overmap_wrapped_delta(contact_x - own_x, OVERMAP_SIZE - 2)
+		var/dy = overmap_wrapped_delta(contact_y - own_y, OVERMAP_SIZE - 2)
 		// Copy so the per-read distance never writes back into the shared cache.
 		var/list/entry = contact.Copy()
 		entry["dist"] = round(sqrt(dx * dx + dy * dy))
@@ -466,6 +480,10 @@
 	data["moveIntervalMs"] = round(current_ship.get_move_interval() * 100)
 	data["est_thrust"] = current_ship.est_thrust
 	data["burnDirection"] = current_ship.burn_direction
+	// SOLARIUM EDIT: publish bow-relative throttle state.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	data["burnAlongBow"] = current_ship.burn_along_bow
+#endif
 	data["burnPercentage"] = current_ship.burn_percentage
 	// The course being held, as distinct from the burn: the compass rose lights
 	// from this, and it stays lit while the ship cruises with the engines cold.
@@ -1193,6 +1211,14 @@
 					return
 				if("change_heading")
 					var/new_direction = text2num(params["dir"])
+					// SOLARIUM EDIT: vector hulls steer through their own actions.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+					if(current_ship.vector_flight)
+						return
+#endif
+					// SOLARIUM EDIT: reject invalid headings before changing course.
+					if(isnull(dir2angle(new_direction)))
+						return
 					// Touching the helm takes the ship off autopilot. Quietly, the
 					// crew just did it on purpose and doesn't need to be told.
 					current_ship.disengage_autopilot("manual heading", notify = FALSE)
@@ -1211,12 +1237,22 @@
 					var/new_direction = text2num(params["dir"])
 					if(isnull(new_direction) || !(new_direction in list(0, NORTH, SOUTH, EAST, WEST, NORTH|EAST, NORTH|WEST, SOUTH|EAST, SOUTH|WEST)))
 						return
+					// SOLARIUM EDIT: allow tile course commands on a vector hull only when coasting.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+					if(current_ship.vector_flight && new_direction)
+						return
+#endif
 					current_ship.disengage_autopilot("manual heading", notify = FALSE)
 					// Same fumble roll the buttons get. A press to coast (0) is left
 					// alone; taking the engines off is not a course to get wrong.
 					new_direction = drunken_heading(usr, new_direction)
 					current_ship.command_course(new_direction)
 					return
+				// SOLARIUM EDIT: route private vector commands through the shared helm access checks.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+				if("vector_turn", "vector_thrust", "vector_strafe")
+					return vector_helm_act(action, params, usr)
+#endif
 				if("autopilot")
 					// Travel & dock: a contact row can ask for the course to end in a
 					// docking approach. The ref comes off the wire, so it only counts

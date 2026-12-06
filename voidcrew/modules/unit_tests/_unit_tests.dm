@@ -36,6 +36,11 @@
 #include "voidcrew_anomaly_trade.dm"
 #include "voidcrew_assault_pod.dm"
 #include "voidcrew_autopilot_course.dm"
+// SOLARIUM EDIT: register private vector flight and autopilot test cases.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+#include "..\..\..\Astramilitarum\code\unit_tests\vector_flight.dm"
+#include "..\..\..\Astramilitarum\code\unit_tests\vector_autopilot.dm"
+#endif
 #include "voidcrew_autotranslate_morph.dm"
 #include "voidcrew_autotranslate_output.dm"
 #include "voidcrew_bank_deposits.dm"

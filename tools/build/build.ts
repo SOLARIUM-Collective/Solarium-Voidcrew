@@ -340,6 +340,8 @@ export const TguiTarget = new Juke.Target({
     'tgui/rspack.config.ts',
     'tgui/**/package.json',
     'tgui/packages/**/*.+(js|cjs|ts|tsx|jsx|scss)',
+    // SOLARIUM EDIT: rebuild the helm bundle when Astramilitarum's vector code changes.
+    'Astramilitarum/tgui/vector_helm/**',
     'Horusheresy/tgui/**',
   ],
   outputs: [

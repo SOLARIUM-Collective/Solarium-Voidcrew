@@ -5,6 +5,8 @@
 /obj/machinery/power/shuttle_engine/ship/liquid
 	name = "liquid thruster"
 	desc = "A thruster that burns reagents stored in the engine for fuel."
+	// SOLARIUM EDIT: reuse a valid design preview for liquid engines, including engine_oil.
+	icon_state = "burst_plasma"
 
 	///How much fuel can be loaded into the engine.
 	var/max_reagents = 0

@@ -181,6 +181,8 @@
 	SSovermap.autopilot_zone_tiles = saved_zones
 	return ..()
 
+// SOLARIUM EDIT: vector builds run the corresponding navigation check in Astramilitarum.
+#ifndef SOLARIUM_VECTOR_FLIGHT
 /datum/unit_test/autopilot_movement_guard/Run()
 	saved_blocked = SSovermap.autopilot_blocked_tiles
 	saved_zones = SSovermap.autopilot_zone_tiles
@@ -223,3 +225,4 @@
 	TEST_ASSERT(!ship.zone_transitioning, "Zone toggle did not cancel pending crossing")
 	TEST_ASSERT(!ship.autopilot_engaged, "Disabled destination should end the course")
 	TEST_ASSERT(ship.is_still(), "Failed replan must leave ship stopped")
+#endif

@@ -649,6 +649,12 @@ GLOBAL_LIST_INIT(overmap_scan_categories, list("Planets", "Ruins", "Ships"))
 				"target" = ship_ref,
 				"contactRef" = ship_ref,
 			)
+			// SOLARIUM EDIT: include sub-tile coordinates in vector ship contacts.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+			if(other.vector_flight && isturf(other.loc))
+				entry["posX"] = other_coords[1] + other.flight_offset_x
+				entry["posY"] = other_coords[2] + other.flight_offset_y
+#endif
 			if(scanned || tracking)
 				// hostile only exists on NPC vessels; player ships read as neutral.
 				var/is_hostile = FALSE

@@ -35,6 +35,12 @@ const solariumTguiFallbackPath = path.resolve(
   './packages/solarium_tgui_fallback',
 );
 
+// SOLARIUM EDIT: use the Astramilitarum helm code when the module is present.
+const vectorHelmPath = path.resolve(
+  dirname,
+  '../Astramilitarum/tgui/vector_helm/vectorHelm.tsx',
+);
+
 export default defineConfig({
   context: dirname,
   devtool: false,
@@ -139,6 +145,9 @@ export default defineConfig({
       )
         ? path.resolve(dirname, '../Horusheresy/ERP/tgui')
         : path.resolve(dirname, './packages/solarium_erp_fallback'),
+      solarium_helm: fs.existsSync(vectorHelmPath)
+        ? vectorHelmPath
+        : path.join(solariumTguiFallbackPath, 'vectorHelm.tsx'),
       solarium_tgui: fs.existsSync(solariumTguiPath)
         ? solariumTguiPath
         : solariumTguiFallbackPath,

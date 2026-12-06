@@ -17,6 +17,11 @@
 #define DEBUG
 // END_PREFERENCES
 
+// SOLARIUM EDIT: vector flight and its helm logic belong to Astramilitarum.
+#ifdef ASTRAMILITARUM
+#define SOLARIUM_VECTOR_FLIGHT
+#endif
+
 // BEGIN_INCLUDE
 #include "__byond_var_id_padding.dm"
 #include "__odlint.dm"

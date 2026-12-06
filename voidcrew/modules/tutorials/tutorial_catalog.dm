@@ -200,7 +200,12 @@ GLOBAL_LIST_INIT(tutorial_categories, list(
 /datum/vc_tutorial_step/ship_course
 	key = TUTORIAL_STEP_SHIP_COURSE
 	name = "Set a course"
+	// SOLARIUM EDIT: teach the Astramilitarum vector controls.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	text = "At the helm, use the curved arrows to turn the bow and the up arrow to thrust forward. You can also right-click the chart to fly there on autopilot."
+#else
 	text = "At the helm, pick a heading, or right-click the chart to fly there on autopilot."
+#endif
 	highlight_types = list(/obj/machinery/computer/helm)
 	ui_focus = list("helm" = "helm_course")
 

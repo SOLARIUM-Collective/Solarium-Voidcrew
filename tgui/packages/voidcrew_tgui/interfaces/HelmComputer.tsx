@@ -7,17 +7,20 @@
  * with the window. GEOMETRY is also the source geometry for the background
  * plate art; keep the two in step.
  *
- * The chart is drawn here rather than piped through a BYOND camera map, which is
- * what lets it zoom, label contacts, take clicks, and interpolate movement. The
- * ship moves one whole overmap tile per `tick_move()` with no sub-tile position
- * in DM at all; we glide the camera and the token over exactly `moveIntervalMs`.
- * The same interval the move timer is scheduled on, so each authoritative
- * jump reads as continuous flight.
- *
- * Flight is fly-by-wire: the rose (or W/A/S/D at the keyboard) commands a
- * course, and the ship sheds contrary drift, burns up to its cruise speed and
- * coasts holding it. See the key handler in Faceplate.
+ * The SVG chart interpolates the ship's server position and heading. Tile
+ * coordinates remain the input to interaction, docking and route plotting.
  */
+// SOLARIUM EDIT: private vector controls and projection, with a public tile-only fallback.
+import {
+  type FlightFrame,
+  BOW_TURN_KEYS,
+  VECTOR_HELM_CONTROLS,
+  TurnArrow,
+  traceFlightTiles,
+  vectorHelmControl,
+  vectorFlightEndpoint,
+  vectorTravelTimeMs,
+} from 'solarium_helm';
 import {
   createContext,
   useContext,
@@ -107,6 +110,9 @@ type Contact = {
   name: string;
   x: number;
   y: number;
+  // SOLARIUM EDIT: vector contacts can include a fractional position.
+  posX?: number;
+  posY?: number;
   dist: number;
   bearing: string;
   category: string;
@@ -270,6 +276,8 @@ type Data = {
 
   x: number;
   y: number;
+  // SOLARIUM EDIT: optional vector motion data from the private server module.
+  flight?: FlightFrame | null;
   state: string;
   docked: BooleanLike;
   speed: number;
@@ -283,6 +291,7 @@ type Data = {
   eta: number;
   moveIntervalMs: number;
   burnDirection: number;
+  burnAlongBow?: BooleanLike; // SOLARIUM EDIT: bow-relative thrust state.
   burnPercentage: number;
   /**
    * The course the pilot has commanded, as BYOND dir bits, or 0 for none.
@@ -402,11 +411,13 @@ const KEY_AXIS: Record<string, number> = {
  * tgui forwards letter keys to the BYOND client as movement/hotkey macros,
  * that is how you walk around with a UI focused, so steering on W/A/S/D
  * without acquiring them flies the ship AND marches the pilot into a wall.
- * X (swap hands in game) rides along for the coast key. Arrows and Space are
+ * X rides along for coast, and Q/E turn the bow on vector hulls. Arrows and Space are
  * in tgui's default acquired set and never reach the game from a focused
  * window, which is why they are absent here.
  */
 const STEER_KEYCODES = [87, 65, 83, 68, 88]; // W A S D X
+// SOLARIUM EDIT: acquire Q/E only for the vector helm.
+const VECTOR_STEER_KEYCODES = [...STEER_KEYCODES, 81, 69]; // Q E
 
 /**
  * The chart's contact taxonomy.
@@ -589,32 +600,11 @@ const useContacts = (): Contact[] => {
   return [...waypoints, ...remembered];
 };
 
-/**
- * How long the ship needs to reach a tile at the speed it is already carrying.
- *
- * Nothing on the helm used to answer this. `eta` from the server is the clock on
- * the movement timer (the next TILE, not the destination) and the drift track's
- * own clocks run to a rolling horizon that slides along with the ship, so its
- * label reads the same number forever. Under thrust the speed changes every
- * fifth of a second and all of it moves, which is why this only ever looked
- * broken with the engines cold: coast, and every duration on the console holds
- * still while the ship keeps crossing tiles.
- *
- * tick_move() steps each axis by the SIGN of its velocity, so one interval buys a
- * tile on BOTH axes at once: the hop count to a tile is its Chebyshev distance,
- * not the straight-line one the rows report alongside it. Wraparound counts:
- * the map's edges are joined, and the short way to a contact near the far edge
- * is off the near one.
- *
- * It is the honest "at this speed" figure rather than a promise: it assumes the
- * crew steers the short way and holds the magnitude they have. Deliberately NOT
- * gated on the current heading. A ship coasting the wrong way still wants to
- * know what the trip costs before it commits to turning, and absent entirely
- * with the ship stopped, where there is no answer to give.
- */
+/** Estimated time to a tile at the current speed, assuming a direct course. */
+// SOLARIUM EDIT: vector ETA uses the private position and velocity.
 const useTravelClock = () => {
   const { data } = useBackend<Data>();
-  const { x, y, chart, moveIntervalMs, state } = data;
+  const { x, y, flight, chart, moveIntervalMs, state } = data;
 
   const size = chart?.size ?? 51;
   // tick_move() flies the band 2..size-1 joined end to end, so the long way
@@ -628,7 +618,12 @@ const useTravelClock = () => {
 
   /** m:ss to reach the tile, or null where the console can't say. */
   return (tileX: number, tileY: number): string | null => {
-    if (!moveIntervalMs || state !== 'flying') return null;
+    if (state !== 'flying' || (tileX === x && tileY === y)) return null;
+    if (flight) {
+      const travelMs = vectorTravelTimeMs(flight, tileX, tileY, span);
+      return travelMs === null ? null : clockOf(travelMs);
+    }
+    if (!moveIntervalMs) return null;
     const steps = Math.max(axisSteps(tileX - x), axisSteps(tileY - y));
     if (!steps) return null;
     return clockOf(steps * moveIntervalMs);
@@ -737,6 +732,7 @@ export const HelmComputer = () => {
   );
 };
 
+// SOLARIUM EDIT: select vector keyboard actions when the server sends flight frames.
 const Faceplate = () => {
   const { act, data } = useBackend<Data>();
   const { shipCrashed, repairCurrent, repairTotal } = data;
@@ -810,6 +806,7 @@ const Faceplate = () => {
    * flight state disarms it.
    */
   const [manualControl, setManualControl] = useState(false);
+  const vectorFlight = !!data.flight;
 
   // The key handler below registers once, so it reads the live gate state
   // through this ref rather than closing over one render's worth of it.
@@ -822,6 +819,7 @@ const Faceplate = () => {
     flying: false,
     crashed: false,
     abandoned: false,
+    vectorFlight: false,
   });
   keyGuards.current = {
     manual: manualControl,
@@ -829,6 +827,7 @@ const Faceplate = () => {
     flying: data.state === 'flying',
     crashed: !!shipCrashed,
     abandoned: !!data.isAbandoned,
+    vectorFlight,
   };
 
   // Manual control is an in-flight mode: a docked, crashed or spectating
@@ -864,22 +863,18 @@ const Faceplate = () => {
    */
   useEffect(() => {
     if (!manualControl) return;
-    for (const code of STEER_KEYCODES) acquireHotKey(code);
+    const keycodes = vectorFlight ? VECTOR_STEER_KEYCODES : STEER_KEYCODES;
+    for (const code of keycodes) acquireHotKey(code);
     return () => {
-      for (const code of STEER_KEYCODES) releaseHotKey(code);
+      for (const code of keycodes) releaseHotKey(code);
     };
-  }, [manualControl]);
+  }, [manualControl, vectorFlight]);
 
   /**
    * Keyboard steering, live only while manual control is armed (the switch in
-   * the Helm panel's caption (see the acquisition effect above for why it)
-   * can't be always-on). W/A/S/D and the arrow keys command a course from the
-   * union of the held movement keys (opposite keys cancel on their axis);
-   * Space brakes, and pressing it again while braking coasts, the server owns
-   * that toggle; X cuts straight to coast. Tap-to-command rather than
-   * hold-to-thrust: velocity persists in space, so a held key would add
-   * nothing over a press, and the commanded course lives server-side until it
-   * is replaced, which is why releasing a key sends nothing.
+   * the Helm panel's caption). On vector hulls, WASD and the arrows control
+   * thrust and strafe, and Q/E toggle bow rotation. Otherwise the held keys
+   * choose a bearing. Space brakes and X coasts.
    *
    * Stands down over any typing surface (the rename field must never steer
    * the ship), over modifier chords, and behind anything that consumed the
@@ -923,6 +918,16 @@ const Faceplate = () => {
       if (event.code === 'KeyX') {
         event.preventDefault();
         if (!event.repeat) act('set_course', { dir: 0 });
+        return;
+      }
+      if (guards.vectorFlight) {
+        const control = vectorHelmControl(
+          BOW_TURN_KEYS[event.code] ?? KEY_AXIS[event.code],
+          event.shiftKey,
+        );
+        if (!control) return;
+        event.preventDefault();
+        if (!event.repeat) act(control.action, { direction: control.direction });
         return;
       }
       if (!(event.code in KEY_AXIS)) return;
@@ -1019,7 +1024,9 @@ const Faceplate = () => {
                 disabled={!canManualControl}
                 title={
                   !manualControl
-                    ? 'Steer from the keyboard: WASD and arrows fly, Space brakes, X coasts. Your character stands fast while it is on.'
+                    ? data.flight
+                      ? 'Up/down toggle forward/reverse thrust, left/right strafe at docking speed, Shift+left/right toggle lateral thrust, Q/E turn, Space brakes, X coasts. WASD also works.'
+                      : 'WASD and arrows fly, Space brakes, X coasts.'
                     : windowFocused
                       ? 'Keyboard is steering the ship, click to hand W/A/S/D back to your character'
                       : 'Armed, steering resumes when this console window is focused. Right now your keys move your character as normal.'
@@ -1739,7 +1746,8 @@ const bandOf = (
   return 2;
 };
 
-type DriftTile = { x: number; y: number; step: number };
+// SOLARIUM EDIT: vector crossings supply their own time for each tile.
+type DriftTile = { x: number; y: number; step: number; ms: number };
 
 type Drift = {
   vector: [number, number];
@@ -1747,9 +1755,9 @@ type Drift = {
   tiles: DriftTile[];
   /** Where it ends up if nobody touches the controls, and how long that takes. */
   end: DriftTile;
+  /** Precise endpoint along the current velocity, when the hull uses vector flight. */
+  endPoint?: [number, number];
   endMs: number;
-  /** One tile crossing, so a cell can label the clock it is reached at. */
-  stepMs: number;
   /** The first thing the ship already knows about that the track runs over. */
   intercept: { contact: Contact; step: number; ms: number } | null;
   /**
@@ -1758,7 +1766,7 @@ type Drift = {
    * carrying on, so `tiles` ends at the hold, and this is the tile beyond it.
    * When it is reached is `endMs`, the same as any other end of the projection.
    */
-  hold: { x: number; y: number } | null;
+  hold: { x: number; y: number; ms: number } | null;
 };
 
 /** Which contact a tile holding several is named by. Danger outranks scenery. */
@@ -1787,11 +1795,13 @@ const interceptRank = (contact: Contact) =>
  * the edge. It also means the radar tree buys reach on this too: base sensors
  * project the four tiles the crew can already see, tier 3 projects ten.
  */
+// SOLARIUM EDIT: use the private vector projection with the shared contact and zone layers.
 const useDrift = (contacts: Contact[]): Drift | null => {
   const { data } = useBackend<Data>();
   const {
     x,
     y,
+    flight,
     chart,
     driftDirection,
     moveIntervalMs,
@@ -1800,19 +1810,28 @@ const useDrift = (contacts: Contact[]): Drift | null => {
     sensorRange,
   } = data;
 
-  const vector = DIR_VECTOR[driftDirection];
-  if (!vector || !moveIntervalMs || state !== 'flying') return null;
-  // Nothing to project while the brake is on: decelerate() sheds the whole
-  // velocity in about a second, so a minute of coasting is a course the ship is
-  // in the middle of cancelling. The readouts say BRAKING there instead.
+  const vector: [number, number] | undefined = flight
+    ? [flight.vx, flight.vy]
+    : DIR_VECTOR[driftDirection];
+  if (!vector || (!vector[0] && !vector[1]) || state !== 'flying') return null;
+  if (!flight && !moveIntervalMs) return null;
+  // The coasting projection assumes constant velocity, so hide it while braking.
   if (burnDirection === BURN_STOP) return null;
 
   const size = chart?.size ?? 51;
-  const steps = clamp(
-    Math.round(DRIFT_HORIZON_MS / moveIntervalMs),
-    1,
-    Math.max(chart?.viewRange ?? 4, sensorRange ?? 4),
-  );
+  const reach = Math.max(chart?.viewRange ?? 4, sensorRange ?? 4);
+  const legacySteps = moveIntervalMs
+    ? clamp(Math.round(DRIFT_HORIZON_MS / moveIntervalMs), 1, reach)
+    : 0;
+  const path = flight
+    ? traceFlightTiles(
+        [flight.x, flight.y], [x, y], vector, size, reach, DRIFT_HORIZON_MS,
+      )
+    : Array.from({ length: legacySteps }, (_, index) => ({
+        x: x + vector[0] * (index + 1),
+        y: y + vector[1] * (index + 1),
+        ms: moveIntervalMs * (index + 1),
+      }));
 
   const onTile = new Map<string, Contact>();
   for (const contact of contacts) {
@@ -1835,9 +1854,7 @@ const useDrift = (contacts: Contact[]): Drift | null => {
   let hold: Drift['hold'] = null;
   let tileX = x;
   let tileY = y;
-  for (let step = 1; step <= steps; step++) {
-    const nextX = tileX + vector[0];
-    const nextY = tileY + vector[1];
+  for (const { x: nextX, y: nextY, ms } of path) {
     if (!isChartTile(nextX, nextY, size)) break;
 
     // A zone line is a full stop, not a tile the ship passes over: tick_move()
@@ -1846,29 +1863,31 @@ const useDrift = (contacts: Contact[]): Drift | null => {
     // through would promise a position the ship has no way of reaching on the
     // velocity it currently has.
     if (bandAt(nextX, nextY) !== bandAt(tileX, tileY)) {
-      hold = { x: nextX, y: nextY };
+      hold = { x: nextX, y: nextY, ms };
       break;
     }
 
     tileX = nextX;
     tileY = nextY;
-    tiles.push({ x: tileX, y: tileY, step });
+    const step = tiles.length + 1;
+    tiles.push({ x: tileX, y: tileY, step, ms });
     const contact = onTile.get(`${tileX},${tileY}`);
     if (contact && !intercept) {
-      intercept = { contact, step, ms: step * moveIntervalMs };
+      intercept = { contact, step, ms };
     }
   }
 
   // Falls back to the ship's own tile for a crossing that is one step away.
   // There the projection is "you stop where you are", which is the truth.
-  const end = tiles.length ? tiles[tiles.length - 1] : { x, y, step: 0 };
+  const end = tiles.length ? tiles[tiles.length - 1] : { x, y, step: 0, ms: 0 };
+  const endMs = hold?.ms ?? end.ms;
 
   return {
     vector,
     tiles,
     end,
-    endMs: end.step * moveIntervalMs,
-    stepMs: moveIntervalMs,
+    endPoint: flight ? vectorFlightEndpoint(flight, endMs) : undefined,
+    endMs,
     intercept,
     hold,
   };
@@ -1920,11 +1939,13 @@ const AutopilotZones = () => {
   );
 };
 
+// SOLARIUM EDIT: interpolate the private flight frame in the shared SVG renderer.
 const Chart = () => {
   const { act, data } = useBackend<Data>();
   const {
     x,
     y,
+    flight,
     chart,
     sensorRange,
     transmissions = [],
@@ -1962,15 +1983,18 @@ const Chart = () => {
   const toX = (tileX: number) => tileX * UNIT - UNIT / 2;
   const toY = (tileY: number) => (size + 1 - tileY) * UNIT - UNIT / 2;
 
-  // Barrier crossings and jumps cut to the new position on the single chart.
-  // Ordinary tile movement still glides between server updates.
-  const lastPos = useRef<{ x: number; y: number } | null>(null);
+  const posX = flight?.x ?? x;
+  const posY = flight?.y ?? y;
+  const revision = flight?.revision;
+  // The single chart cuts across the seam and re-anchors on external moves.
+  const lastPos = useRef<{ x: number; y: number; revision?: number } | null>(null);
   const previous = lastPos.current;
-  const dx = previous ? x - previous.x : 0;
-  const dy = previous ? y - previous.y : 0;
-  const teleported = !previous || Math.hypot(dx, dy) > 2.5;
+  const dx = previous ? posX - previous.x : 0;
+  const dy = previous ? posY - previous.y : 0;
+  const teleported =
+    !previous || previous.revision !== revision || Math.hypot(dx, dy) > 2.5;
   useEffect(() => {
-    lastPos.current = { x, y };
+    lastPos.current = { x: posX, y: posY, revision };
   });
 
   const [span, setSpan] = useState(13);
@@ -2043,8 +2067,8 @@ const Chart = () => {
   // which is the whole point of looking around: the sector holds still and the
   // ship flies across it. Recentre re-attaches.
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
-  const focusX = boundX(anchor ? anchor.x : toX(x));
-  const focusY = boundY(anchor ? anchor.y : toY(y));
+  const focusX = boundX(anchor ? anchor.x : toX(posX));
+  const focusY = boundY(anchor ? anchor.y : toY(posY));
 
   /**
    * Bring a contact picked in the register onto the chart.
@@ -2123,13 +2147,15 @@ const Chart = () => {
   // anchor itself moves and wants to be seen moving.
   // New zoom/size bounds apply immediately; gliding from the old bounds would
   // temporarily expose space outside the chart. Barrier crossings also snap.
+  const frameMs = flight?.frameMs ?? moveIntervalMs;
+  const flightGlide = flight && !teleported ? `transform ${frameMs}ms linear` : 'none';
   const glide = teleported || viewChanged
     ? 'none'
     : panEase
       ? `transform ${FOCUS_PAN_MS}ms ease-out`
-      : anchor || !moveIntervalMs || state !== 'flying'
+      : anchor || !frameMs || state !== 'flying'
         ? 'none'
-        : `transform ${moveIntervalMs}ms linear`;
+        : `transform ${frameMs}ms linear`;
 
   // Zoom and follow are split across two groups on purpose: the follow pan glides
   // over the move interval, but the zoom must land immediately. Sharing one
@@ -2285,14 +2311,18 @@ const Chart = () => {
     [(chart?.ringInner ?? 0.33) * maxRadius, '#59b871'],
   ];
 
-  const vector = DIR_VECTOR[burnDirection];
-  // The nose follows the burn while the engines are lit and the direction of
-  // travel once they are cold. Off `burnDirection` alone, a coasting or braking
-  // ship's token swung back to due north and sat there pointing the wrong way
-  // for the whole crossing. Read straight off the dir rather than off the drift
-  // projection, which is deliberately absent under braking.
-  const nose = vector ?? DIR_VECTOR[driftDirection];
-  const heeling = nose ? (Math.atan2(nose[0], nose[1]) * 180) / Math.PI : 0;
+  const vector: [number, number] | undefined = flight
+    ? [flight.vx, flight.vy]
+    : DIR_VECTOR[burnDirection];
+  const vectorSpeed = vector ? Math.hypot(...vector) : 0;
+  const nose = DIR_VECTOR[burnDirection] ?? DIR_VECTOR[driftDirection];
+  const bow =
+    flight?.bow ?? (nose ? (Math.atan2(nose[0], nose[1]) * 180) / Math.PI : 0);
+  const lastBow = useRef(bow);
+  const heeling = lastBow.current + wrappedDelta(bow - lastBow.current, 360);
+  useEffect(() => {
+    lastBow.current = heeling;
+  }, [heeling]);
 
   const cameraTileX = (focusX + UNIT / 2) / UNIT;
   const cameraTileY = size + 1 - (focusY + UNIT / 2) / UNIT;
@@ -2496,7 +2526,7 @@ const Chart = () => {
               {showDrift && !!drift && (
                 <DriftTrack
                   drift={drift}
-                  from={[x, y]}
+                  from={[posX, posY]}
                   toX={toX}
                   toY={toY}
                   scale={markScale}
@@ -2535,8 +2565,8 @@ const Chart = () => {
                     <ContactMark
                       key={key}
                       contact={contact}
-                      cx={toX(contact.x)}
-                      cy={toY(contact.y)}
+                      cx={toX(contact.posX ?? contact.x)}
+                      cy={toY(contact.posY ?? contact.y)}
                       scale={markScale}
                       labelRow={rows.get(key) ?? 0}
                       inRange={!!contact.live}
@@ -2562,8 +2592,8 @@ const Chart = () => {
                 pointerEvents="none"
                 style={{
                   ...SVG_ORIGIN,
-                  transform: `translate(${toX(x)}px, ${toY(y)}px)`,
-                  transition: glide,
+                  transform: `translate(${toX(posX)}px, ${toY(posY)}px)`,
+                  transition: flight ? flightGlide : glide,
                 }}
               >
                 {/*
@@ -2593,15 +2623,15 @@ const Chart = () => {
                 )}
                 <g style={{ ...SVG_ORIGIN, transform: `scale(${1 / scale})` }}>
                   <circle r={12} fill="#f2a341" fillOpacity={0.1} />
-                  {!!vector && !!speed && (
+                  {!!vector && vectorSpeed > 0 && !!speed && (
                     <line
                       x1={0}
                       y1={0}
                       x2={
-                        (vector[0] / Math.hypot(...vector)) * (14 + speed * 9)
+                        (vector[0] / vectorSpeed) * (14 + (flight ? Math.min(speed, 60) / 3 : speed * 9))
                       }
                       y2={
-                        (-vector[1] / Math.hypot(...vector)) * (14 + speed * 9)
+                        (-vector[1] / vectorSpeed) * (14 + (flight ? Math.min(speed, 60) / 3 : speed * 9))
                       }
                       stroke="#f2a341"
                       strokeWidth={1.6}
@@ -2612,7 +2642,11 @@ const Chart = () => {
                   <path
                     d="M0,-7 L5,6 L0,3 L-5,6 Z"
                     fill="#f2a341"
-                    transform={`rotate(${heeling})`}
+                    style={{
+                      ...SVG_ORIGIN,
+                      transform: `rotate(${heeling}deg)`,
+                      transition: flightGlide,
+                    }}
                   />
                 </g>
               </g>
@@ -2623,8 +2657,10 @@ const Chart = () => {
 
       <div className="Helm__hud Helm--tl">
         <div className="Helm__hudLine">
-          <span className="Helm__hudKey">HDG</span>{' '}
-          {burnDirection === BURN_STOP
+          <span className="Helm__hudKey">{flight ? 'BOW' : 'HDG'}</span>{' '}
+          {flight
+            ? `${String(Math.round(flight.bow) % 360).padStart(3, '0')}°`
+            : burnDirection === BURN_STOP
             ? 'BRAKING'
             : burnDirection !== BURN_NONE
               ? heading
@@ -2773,6 +2809,7 @@ const Chart = () => {
  *
  * The projection ends at the chart's looping barriers.
  */
+// SOLARIUM EDIT: display per-cell times and a fractional vector endpoint.
 const DriftTrack = (props: {
   drift: Drift;
   from: [number, number];
@@ -2782,15 +2819,17 @@ const DriftTrack = (props: {
   span: number;
 }) => {
   const { drift, from, toX, toY, scale, span } = props;
-  const { tiles, end, intercept, hold } = drift;
+  const { tiles, end, endPoint, intercept, hold } = drift;
   // A crossing one step away leaves no tiles to draw, but the hold still has to
   // be marked, that case is precisely the one the crew most needs to see.
   if (!tiles.length && !hold) return null;
 
-  const segments = [[
+  const points = [
     `${toX(from[0])},${toY(from[1])}`,
-    ...tiles.map((tile) => `${toX(tile.x)},${toY(tile.y)}`),
-  ]];
+    ...(endPoint
+      ? [`${toX(endPoint[0])},${toY(endPoint[1])}`]
+      : tiles.map((tile) => `${toX(tile.x)},${toY(tile.y)}`)),
+  ];
 
   const heeling =
     (Math.atan2(drift.vector[0], drift.vector[1]) * 180) / Math.PI;
@@ -2806,18 +2845,15 @@ const DriftTrack = (props: {
         aren't, at that zoom the cells say everything it does, and a dashed line
         run through the middle of each of them only fights their clocks.
       */}
-      {segments.map((segment) => (
-        <polyline
-          key={segment[0]}
-          points={segment.join(' ')}
-          fill="none"
-          stroke="#f2a341"
-          strokeWidth={1.2}
-          strokeOpacity={detailed ? 0.18 : 0.42}
-          strokeDasharray="3 6"
-          vectorEffect="non-scaling-stroke"
-        />
-      ))}
+      <polyline
+        points={points.join(' ')}
+        fill="none"
+        stroke="#f2a341"
+        strokeWidth={1.2}
+        strokeOpacity={detailed ? 0.18 : 0.42}
+        strokeDasharray="3 6"
+        vectorEffect="non-scaling-stroke"
+      />
 
       {/*
         One cell per tile the ship crosses.
@@ -2873,7 +2909,7 @@ const DriftTrack = (props: {
                 fontSize={UNIT * 0.28}
                 fontFamily="ui-monospace, monospace"
               >
-                {clockOf(tile.step * drift.stepMs)}
+                {clockOf(tile.ms)}
               </text>
             )}
           </g>
@@ -2941,7 +2977,7 @@ const DriftTrack = (props: {
         tile it is already on and the ghost would sit on top of the real token.
       */}
       {!!tiles.length && (
-      <g transform={`translate(${toX(end.x)},${toY(end.y)})`}>
+      <g transform={`translate(${toX(endPoint?.[0] ?? end.x)},${toY(endPoint?.[1] ?? end.y)})`}>
         <g style={{ ...SVG_ORIGIN, transform: `scale(${1 / scale})` }}>
           <path
             d="M0,-7 L5,6 L0,3 L-5,6 Z"
@@ -3069,6 +3105,7 @@ const labelRows = (contacts: Contact[], selectedKey: string | null) => {
 /** Screen units between two stacked names under one tile */
 const LABEL_LINE = 11;
 
+// SOLARIUM EDIT: interpolate fractional contact positions.
 const ContactMark = (props: {
   contact: Contact;
   cx: number;
@@ -3097,11 +3134,22 @@ const ContactMark = (props: {
   const unknown = contact.kind === 'ship' && !contact.identified;
   const colour = contactColour(contact);
   const labelled = contactLabelled(contact, selected);
+  const previousPosition = useRef({ cx, cy });
+  const glide =
+    contact.posX !== undefined &&
+    Math.hypot(cx - previousPosition.current.cx, cy - previousPosition.current.cy) <= 2.5 * UNIT;
+  useEffect(() => {
+    previousPosition.current = { cx, cy };
+  }, [cx, cy]);
 
   return (
     <g
       className={`Helm__contact ${selected ? 'Helm--selected' : ''}`}
-      transform={`translate(${cx},${cy})`}
+      style={{
+        ...SVG_ORIGIN,
+        transform: `translate(${cx}px, ${cy}px)`,
+        transition: glide ? 'transform 900ms linear' : 'none',
+      }}
       opacity={inRange ? 1 : 0.5}
       onClick={onSelect}
       onContextMenu={onMenu}
@@ -4480,26 +4528,29 @@ const ROSE_CELLS: [string, number, number][] = [
   ['Southeast', DIR.SE, 135],
 ];
 
-/**
- * The steering rose. Direction cells light from the COMMANDED course, not the
- * burn: fly-by-wire holds the course after the engines cut, so a lit cell over
- * a cold burn means the ship is cruising that way. Clicking the lit cell
- * coasts; the centre cell is always brake.
- */
+/** The steering rose controls manual flight. Its centre brakes. */
+// SOLARIUM EDIT: bind the shared controls to the optional vector actions.
 const HelmRose = () => {
   const { act, data } = useBackend<Data>();
   const {
     burnDirection,
+    burnAlongBow,
     commandedCourse,
     canThrust,
     shipDisabled,
     state,
     zone_transitioning,
+    flight,
+    speed,
+    dockAssistMaxSpeed,
+    isInterdicted,
   } = data;
   const locked = useLocked();
 
   const flyable = state === 'flying' && !shipDisabled && !locked;
   const canMove = flyable && !!canThrust && !zone_transitioning;
+  const canSteer = flyable && !zone_transitioning;
+  const precisionStrafeAvailable = !isInterdicted && speed <= dockAssistMaxSpeed;
 
   return (
     <div className="Helm__rose">
@@ -4507,15 +4558,31 @@ const HelmRose = () => {
         <div className="Helm__roseGrid">
           {ROSE_CELLS.map(([name, direction, rotation]) => {
             const isStop = direction === BURN_STOP;
+            const control = flight ? VECTOR_HELM_CONTROLS[direction] : undefined;
+            if (flight && !isStop && !control) return <span key={name} aria-hidden />;
+            const turns = control?.action === 'vector_turn';
+            const thrusts = control?.action === 'vector_thrust';
+            const strafes = control?.action === 'vector_strafe';
             const lit = isStop
               ? burnDirection === BURN_STOP
-              : commandedCourse === direction;
+              : control
+                ? turns
+                  ? flight?.turnDirection === control.direction
+                  : !!burnAlongBow && burnDirection === direction
+                : commandedCourse === direction;
+            const label = isStop ? 'Brake' : control?.label ?? `Fly ${name.toLowerCase()}`;
+            const canUse = isStop
+              ? flyable
+              : turns || ((thrusts || strafes) && lit)
+                ? canSteer
+                : canMove;
             return (
               <button
                 key={name}
                 type="button"
                 className={`Helm__dirBtn ${isStop ? 'Helm--stop' : ''} ${lit ? 'Helm--lit' : ''}`}
-                aria-label={isStop ? 'Brake' : `Fly ${name.toLowerCase()}`}
+                aria-label={label}
+                aria-pressed={isStop || turns || thrusts || strafes ? lit : undefined}
                 title={
                   isStop
                     ? zone_transitioning
@@ -4523,19 +4590,29 @@ const HelmRose = () => {
                       : burnDirection === BURN_STOP
                         ? 'Braking, click to coast'
                         : 'Brake'
-                    : lit
+                    : control?.action === 'vector_strafe'
+                      ? `${precisionStrafeAvailable ? `${control.label} using engine power.` : 'Precision strafe requires docking speed and no interdiction.'} Shift-click to toggle lateral thrust.`
+                    : control
+                      ? lit ? `${control.label}. Click again to stop.` : label
+                      : lit
                       ? `Flying ${name.toLowerCase()}, click to coast`
                       : `Fly ${name.toLowerCase()}, drift is shed automatically`
                 }
-                disabled={isStop ? !flyable && !zone_transitioning : !canMove}
-                onClick={() =>
-                  isStop ? act('stop') : act('change_heading', { dir: direction })
-                }
+                disabled={flight || !isStop ? !canUse : !flyable && !zone_transitioning}
+                onClick={(event) => {
+                  if (isStop) return act('stop');
+                  if (!control) return act('change_heading', { dir: direction });
+                  if (strafes && !event.shiftKey && !precisionStrafeAvailable) return;
+                  const command = vectorHelmControl(direction, event.shiftKey);
+                  if (command) act(command.action, { direction: command.direction });
+                }}
               >
                 {isStop ? (
                   <svg viewBox="0 0 24 24" fill="currentColor">
                     <rect x={6} y={6} width={12} height={12} rx={1} />
                   </svg>
+                ) : control?.action === 'vector_turn' ? (
+                  <TurnArrow direction={control.direction} />
                 ) : (
                   <Arrow rotation={rotation} />
                 )}
@@ -4548,6 +4625,7 @@ const HelmRose = () => {
   );
 };
 
+// SOLARIUM EDIT: display the vector course independently of the bow.
 const VelocityCluster = () => {
   const { data } = useBackend<Data>();
   const {
@@ -4558,6 +4636,7 @@ const VelocityCluster = () => {
     burnDirection,
     commandedCourse,
     cruiseTargetSpeed,
+    flight,
   } = data;
   const drift = useDrift(useContacts());
 
@@ -4578,11 +4657,15 @@ const VelocityCluster = () => {
       </div>
       <div className="Helm__velSide">
         <div className="Helm__metric">
-          <span className="Helm__k">Heading</span>
+          <span className="Helm__k">{flight ? 'Course' : 'Heading'}</span>
           <span className="Helm__v" style={{ fontSize: '1cqw' }}>
             {burnDirection === BURN_STOP
               ? 'Brake'
-              : burnDirection !== BURN_NONE
+              : flight
+                ? flight.vx || flight.vy
+                  ? bearingOf(flight.vx, flight.vy)
+                  : 'Hold'
+                : burnDirection !== BURN_NONE
                 ? heading
                 : courseVector
                   ? `Cruise ${bearingOf(courseVector[0], courseVector[1])}`

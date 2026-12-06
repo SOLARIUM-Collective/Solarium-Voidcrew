@@ -137,7 +137,7 @@
 	var/static/max_speed = 1/(1 SECONDS)
 	///Minimum speed. Any lower is rounded down. (0.5 tiles per minute)
 	var/static/min_speed = 1/(2 MINUTES)
-	///The current speed in x/y direction in grid squares per minute
+	/// The current x/y velocity in tiles per decisecond.
 	var/list/speed[2]
 	///Vessel estimated thrust
 	var/est_thrust
@@ -584,6 +584,10 @@
  */
 /obj/structure/overmap/ship/proc/update_ship_processing()
 	var/needs_fast = thrust_processing && burn_direction != BURN_NONE
+	// SOLARIUM EDIT: keep the fast subsystem running during vector drift and rotation.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	needs_fast = needs_fast || needs_fast_vector_flight()
+#endif
 	var/needs_slow = shields_active || shields_broken
 
 	if(needs_fast)
@@ -640,6 +644,17 @@
 /// Process tick for ship - handles shield regeneration and continuous thrust
 /// Uses SSfastprocess (0.2s) when thrusting, SSobj (2s) when only shields active
 /obj/structure/overmap/ship/process(seconds_per_tick)
+	// SOLARIUM EDIT: advance vector position and bow before processing engine burns.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	var/atom/previous_location = loc
+	var/was_transitioning = zone_transitioning
+	var/flight_moved = advance_vector_flight(seconds_per_tick * 10)
+	if(QDELETED(src))
+		return PROCESS_KILL
+	var/bow_turned = turn_bow(seconds_per_tick)
+	var/previous_burn = burn_direction
+#endif
+
 	// Handle continuous thrust (only when actively thrusting)
 	if(thrust_processing && burn_direction != BURN_NONE)
 		if(state != OVERMAP_SHIP_FLYING || zone_transitioning)
@@ -649,6 +664,10 @@
 			if(state != OVERMAP_SHIP_FLYING)
 				commanded_course = BURN_NONE
 			burn_direction = BURN_NONE
+			// SOLARIUM EDIT: release bow thrust while flight is unavailable.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+			burn_along_bow = FALSE
+#endif
 		else if(burn_direction == BURN_STOP)
 			// Active braking - decelerate toward zero
 			if(is_still())
@@ -657,7 +676,15 @@
 				burn_engines(null, burn_percentage, seconds_per_tick)
 		else if(can_thrust())
 			burn_engines(burn_direction, burn_percentage, seconds_per_tick)
+			// SOLARIUM EDIT: use the cruise check appropriate to the active burn.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+			if(burn_along_bow)
+				check_vector_cruise()
+			else
+				check_cruise()
+#else
 			check_cruise()
+#endif
 		else if(!hidden_in_nebula)
 			// The crew is holding a heading and getting nothing. can_thrust() failing
 			// is invisible from the helm (the gauges can look healthy), so say so.
@@ -673,6 +700,13 @@
 		reactivate_ship_shields()
 
 	// Update which subsystem we should be on based on current needs
+	// SOLARIUM EDIT: publish vector position and rotation to the helm.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(vector_flight && (previous_location != loc || was_transitioning != zone_transitioning))
+		push_helm_frame()
+	else if(vector_flight && (flight_moved || bow_turned || previous_burn != BURN_NONE))
+		push_flight_frame()
+#endif
 	update_ship_processing()
 
 /obj/structure/overmap/ship/Initialize(mapload, datum/map_template/shuttle/voidcrew/template)
@@ -2318,6 +2352,11 @@
 	// Clear thrust when docking, and the commanded course with it - a berth is
 	// where every course ends
 	burn_direction = BURN_NONE
+	// SOLARIUM EDIT: clear vector steering on disable.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	burn_along_bow = FALSE
+	stop_bow_turn()
+#endif
 	commanded_course = BURN_NONE
 	thrust_processing = FALSE
 	update_ship_processing()
@@ -2823,6 +2862,11 @@
 
 			// Always set state to FLYING when undocking completes
 			state = OVERMAP_SHIP_FLYING
+			// SOLARIUM EDIT: resume vector flight processing after undocking.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+			if(vector_flight)
+				update_ship_processing()
+#endif
 			undock_origin = null
 			SEND_SIGNAL(src, COMSIG_VOIDCREW_SHIP_UNDOCKED)
 			update_hover_view() // voidcrew/modules/landing_animation: the planet under a ship that undocked over one
@@ -3161,7 +3205,12 @@
 
 /obj/structure/overmap/ship/proc/adjust_speed(n_x, n_y)
 	var/offset = 1
+	// SOLARIUM EDIT: vector flight has no tile movement timer.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(!vector_flight && movement_callback_id)
+#else
 	if(movement_callback_id)
+#endif
 		var/magnitude = MAGNITUDE(speed[1], speed[2])
 		if(magnitude > 0)
 			var/previous_time = 1 / magnitude
@@ -3169,6 +3218,12 @@
 		deltimer(movement_callback_id)
 		movement_callback_id = null //just in case
 
+	var/speed_ceiling = max_speed
+	// SOLARIUM EDIT: apply the private speed cap to autopiloted tile ships.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(!vector_flight && autopilot_engaged)
+		speed_ceiling = get_tile_autopilot_speed_ceiling()
+#endif
 	speed[1] += n_x
 	speed[2] += n_y
 
@@ -3177,8 +3232,8 @@
 	// several times max_speed. Scaling both axes by the same positive factor keeps
 	// the heading, tick_move() only reads the SIGNs.
 	var/new_magnitude = MAGNITUDE(speed[1], speed[2])
-	if(new_magnitude > max_speed)
-		var/rescale = max_speed / new_magnitude
+	if(new_magnitude > speed_ceiling)
+		var/rescale = speed_ceiling / new_magnitude
 		speed[1] *= rescale
 		speed[2] *= rescale
 
@@ -3187,6 +3242,16 @@
 
 	if(QDELETED(src))
 		return
+
+	// SOLARIUM EDIT: vector updates are processed without scheduling a tile move.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(vector_flight)
+		update_ship_processing()
+		if(is_still())
+			flight_hazard_exposure = 0
+			push_helm_frame()
+		return
+#endif
 
 	if(is_still() || movement_callback_id)
 		// Coming to a stop is a change the chart has to hear about too, or it keeps
@@ -3363,6 +3428,13 @@
 
 /// Overmap token moved: record zone crossings and refresh the crew's parallax.
 /obj/structure/overmap/ship/Moved(atom/old_loc, movement_dir, forced, list/old_locs, momentum_change = TRUE)
+	// SOLARIUM EDIT: re-anchor vector coordinates after external moves.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(vector_flight && loc != flight_entering_turf)
+		reset_flight_position()
+		if(zone_transitioning)
+			cancel_zone_transition()
+#endif
 	var/old_zone_type = SSovermap_zones?.get_zone_type(get_turf(old_loc))
 	. = ..()
 	log_zone_crossing(old_zone_type, SSovermap_zones?.get_zone_type(get_turf(src)))
@@ -3425,7 +3497,12 @@
 	if(zone_transitioning)
 		return
 
+	// SOLARIUM EDIT: enforce the route differently for vector drift during zone entry.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(autopilot_engaged && !autopilot_can_enter(target, require_path = !vector_flight))
+#else
 	if(autopilot_engaged && !autopilot_can_enter(target))
+#endif
 		full_stop()
 		autopilot_path = null
 		schedule_autopilot_poll()
@@ -3434,6 +3511,10 @@
 	zone_transitioning = TRUE
 	zone_transition_target = target
 	zone_transition_start_time = world.time
+	// SOLARIUM EDIT: latch the vector course across a zone transition.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	save_vector_crossing()
+#endif
 
 	// Latch the course to re-command on the far side, while the velocity still
 	// exists to read. A braking ship asked to stop - honor it. A commanded ship
@@ -3448,6 +3529,10 @@
 
 	// Clear thrust when entering zone transition
 	burn_direction = BURN_NONE
+	// SOLARIUM EDIT: clear the active vector burn during a zone transition.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	burn_along_bow = FALSE
+#endif
 	thrust_processing = FALSE
 	update_ship_processing()
 
@@ -3495,8 +3580,17 @@
 	zone_transition_timer = null
 
 	// The weather or allowed zones may have changed during the crossing delay.
+	// SOLARIUM EDIT: enforce the route differently for vector drift during zone entry.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(autopilot_engaged && !autopilot_can_enter(target, require_path = !vector_flight))
+#else
 	if(autopilot_engaged && !autopilot_can_enter(target))
+#endif
 		zone_resume_burn = BURN_NONE
+		// SOLARIUM EDIT: clear the latched vector course if entry is blocked.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+		clear_vector_crossing()
+#endif
 		full_stop()
 		autopilot_path = null
 		autopilot_steer()
@@ -3504,19 +3598,43 @@
 
 	// Actually move to the target turf
 	if(target && !QDELETED(src))
+		// SOLARIUM EDIT: restore sub-tile position and drift on zone entry.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+		if(vector_flight)
+			if(!resume_vector_crossing(target))
+				return
+		else
+			forceMove(target)
+		clear_vector_crossing()
+#else
 		forceMove(target)
+#endif
 		check_hazards()
+		if(QDELETED(src))
+			return
 		// Re-command the course the crossing latched, so a hand-flown hull
 		// carries on across the boundary the way an autopilot one does.
 		// Autopilot ships skip this: autopilot_steer()'s poll picks the course
 		// back up itself.
+		// SOLARIUM EDIT: vector ships restore bow thrust in their own crossing path.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+		if(!vector_flight && zone_resume_burn != BURN_NONE && !autopilot_engaged && state == OVERMAP_SHIP_FLYING && can_thrust())
+#else
 		if(zone_resume_burn != BURN_NONE && !autopilot_engaged && state == OVERMAP_SHIP_FLYING && can_thrust())
+#endif
 			command_course(zone_resume_burn)
 			ship_notify("Zone transition complete. Resuming course.", "ZONE TRANSITION", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
 		else
 			ship_notify("Zone transition complete.", "ZONE TRANSITION", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
 		update_icon_state()
 		update_screen()
+		// SOLARIUM EDIT: refresh the vector helm on zone entry.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+		if(vector_flight)
+			if(autopilot_engaged)
+				autopilot_steer()
+			push_helm_frame()
+#endif
 	zone_resume_burn = BURN_NONE
 
 /**
@@ -3538,6 +3656,10 @@
 	// The crew pulled out of the crossing; nothing to resume on a far side we
 	// are no longer going to
 	zone_resume_burn = BURN_NONE
+	// SOLARIUM EDIT: discard the vector latch when crossing is cancelled.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	clear_vector_crossing()
+#endif
 
 	// Reset icon to stationary
 	update_icon_state()
@@ -4446,7 +4568,12 @@
 /obj/structure/overmap/ship/proc/get_speed()
 	if(is_still())
 		return 0
-	return 60 SECONDS / (1 / MAGNITUDE(speed[1], speed[2])) //It's per minute, which is 60 seconds
+	// SOLARIUM EDIT: report effective vector speed.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	return (60 SECONDS) * MAGNITUDE(speed[1], speed[2]) * (vector_flight ? speed_multiplier : 1)
+#else
+	return (60 SECONDS) * MAGNITUDE(speed[1], speed[2])
+#endif
 
 /**
   * Returns the direction the ship is moving in terms of dirs
@@ -4469,8 +4596,17 @@
   * Returns the estimated time in deciseconds to the next tile at current speed, or approx. time until reaching the destination when on autopilot
   */
 /obj/structure/overmap/ship/proc/get_eta()
-
-	. += timeleft(movement_callback_id)
+	// SOLARIUM EDIT: compute the tile clock from the vector boundary.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(vector_flight)
+		if(!has_vector_motion())
+			return "--:--"
+		. = vector_time_to_next_tile()
+	else
+		. = timeleft(movement_callback_id)
+#else
+	. = timeleft(movement_callback_id)
+#endif
 	if(!.)
 		return "--:--"
 	. /= 10 //they're in deciseconds
@@ -4504,6 +4640,12 @@
   * * acceleration - How much to decelerate by
   */
 /obj/structure/overmap/ship/proc/decelerate(acceleration)
+	// SOLARIUM EDIT: brake along the vector velocity.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(vector_flight)
+		decelerate_vector(acceleration)
+		return
+#endif
 	if(speed[1] && speed[2]) //another check to make sure that deceleration isn't 2x as fast when moving diagonally
 		adjust_speed(-SIGN(speed[1]) * min(acceleration * 0.5, abs(speed[1])), -SIGN(speed[2]) * min(acceleration * 0.5, abs(speed[2])))
 	else if(speed[1])
@@ -4598,29 +4740,34 @@
  * * burn_seconds - How many seconds of burn this call represents (fuel costs are per second of full burn)
  */
 /obj/structure/overmap/ship/proc/burn_engines(n_dir = null, percentage = 100, burn_seconds = 1)
-	if(state != OVERMAP_SHIP_FLYING)
+	if(state != OVERMAP_SHIP_FLYING || zone_transitioning)
 		return
 
-	// Can't thrust while transitioning zones
-	if(zone_transitioning)
-		return
+	notify_thruster_manoeuvre()
 
-	SEND_SIGNAL(src, COMSIG_VOIDCREW_SHIP_MOVED)
-
-	// Clear any pending dock requests when moving
-	if(pending_dock)
-		clear_pending_dock()
-		ship_notify("Docking request cancelled due to ship movement.", "DOCKING", SHIP_NOTIFY_WARNING, 'voidcrew/sound/warn.ogg', 25)
-
-	// Decelerate without using fuel
+	// SOLARIUM EDIT: vector braking draws engine thrust.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(!n_dir && !vector_flight)
+#else
 	if(!n_dir)
+#endif
 		decelerate(acceleration_speed * (percentage / 100))
 		return
+	// SOLARIUM EDIT: avoid a vector brake burn at rest or while concealed.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(!n_dir && (is_still() || hidden_in_nebula))
+		return
+#endif
 
 	// Manual burns retain the early crossing shortcut. Autopilot turns can burn
 	// just one missing axis: that is not its course, so only tick_move() may
 	// choose the crossing tile for an automated ship.
+	// SOLARIUM EDIT: vector movement owns boundary detection.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(!vector_flight && !autopilot_engaged)
+#else
 	if(!autopilot_engaged)
+#endif
 		var/target_x = overmap_wrap_x(x + ((n_dir & EAST) ? 1 : 0) - ((n_dir & WEST) ? 1 : 0))
 		var/target_y = overmap_wrap_y(y + ((n_dir & NORTH) ? 1 : 0) - ((n_dir & SOUTH) ? 1 : 0))
 		var/turf/target_turf = locate(target_x, target_y, z)
@@ -4629,25 +4776,10 @@
 			start_zone_transition(target_turf, crossing)
 			return
 
-	var/thrust_used = 0 //The amount of thrust that the engines will provide with one burn
-	refresh_engines()
-
-	if(!shuttle)
-		return
-
-	if(!mass)
-		calculate_mass()
-	calculate_avg_fuel()
-
-	for(var/obj/machinery/power/shuttle_engine/ship/E in shuttle.engine_list)
-		if(!E.enabled || E.thruster_active == 0)
-			continue
-		thrust_used += E.burn_engine(percentage, mass, burn_seconds)
-	est_thrust = thrust_used //cheeky way of rechecking the thrust, check it every time it's used
-
-	// No thrust means no movement - engines need fuel/power to work
+	var/thrust_used = draw_engine_thrust(percentage, burn_seconds)
 	if(thrust_used <= 0)
-		warn_no_thrust()
+		if(shuttle)
+			warn_no_thrust()
 		return
 
 	thrust_used = thrust_used / max(mass * 100, 1) //do not know why this minimum check is here, but I clearly ran into an issue here before
@@ -4655,8 +4787,37 @@
 	// Apply speed multiplier (for effects like interdiction)
 	thrust_used *= speed_multiplier
 
-	if(n_dir)
-		accelerate(n_dir, thrust_used)
+	// SOLARIUM EDIT: dispatch vector acceleration and braking to the flight module.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	if(vector_flight)
+		burn_vector_engines(n_dir, thrust_used, percentage, burn_seconds)
+		return
+#endif
+	accelerate(n_dir, thrust_used)
+
+/// SOLARIUM EDIT: share engine thrust sampling between flight modes.
+/// Draw a burn from the working engines and return the actual thrust produced.
+/obj/structure/overmap/ship/proc/draw_engine_thrust(percentage, burn_seconds)
+	refresh_engines()
+	if(!shuttle)
+		return 0
+	if(!mass)
+		calculate_mass()
+	calculate_avg_fuel()
+
+	var/thrust = 0
+	for(var/obj/machinery/power/shuttle_engine/ship/engine in shuttle.engine_list)
+		if(engine.enabled && engine.thruster_active)
+			thrust += engine.burn_engine(percentage, mass, burn_seconds)
+	est_thrust = thrust
+	return thrust
+
+// SOLARIUM EDIT: movement notifications are shared with precision strafe.
+/obj/structure/overmap/ship/proc/notify_thruster_manoeuvre()
+	SEND_SIGNAL(src, COMSIG_VOIDCREW_SHIP_MOVED)
+	if(pending_dock)
+		clear_pending_dock()
+		ship_notify("Docking request cancelled due to ship movement.", "DOCKING", SHIP_NOTIFY_WARNING, 'voidcrew/sound/warn.ogg', 25)
 
 /**
  * Rate-limited crew warning for burn attempts that produce nothing (dead power grid,
@@ -4677,6 +4838,10 @@
  * * direction - The direction to burn in, or BURN_STOP/BURN_NONE
  */
 /obj/structure/overmap/ship/proc/change_heading(direction)
+	// SOLARIUM EDIT: reset the bow-relative burn when changing engine commands.
+#ifdef SOLARIUM_VECTOR_FLIGHT
+	burn_along_bow = FALSE
+#endif
 	burn_direction = direction
 	if(burn_direction != BURN_NONE)
 		thrust_processing = TRUE
