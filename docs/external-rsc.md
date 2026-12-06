@@ -13,9 +13,11 @@ an old DMB.
 First install and deploy on `vctranslate`, verify a fresh-client join, then repeat
 on `vc`. Each instance has its own `Configuration` directory and S3 prefix.
 
-1. Copy `tools/tgs_scripts/PostCompile.bat`, `DeploymentActivation.bat`, and
-   `ExternalRsc.ps1` into `Configuration/EventScripts/`. Preserve/merge any existing
-   hooks. `.tgs.yml` includes these files for newly initialized instances.
+1. Copy `PostCompile.bat`, `DeploymentActivation.bat`, `PreDreamMaker.bat`,
+   `VerifyNativeLibraries.ps1`, and `ExternalRsc.ps1` from `tools/tgs_scripts/` into
+   `Configuration/EventScripts/`. Preserve or merge existing hooks. Install
+   `VerifyNativeLibraries.ps1` before updating the hooks that call it. `.tgs.yml` includes
+   these files for newly initialized instances.
 2. Copy `tools/tgs_scripts/external-rsc.example.json` to
    `Configuration/external-rsc.json`, set the bucket and region, and use distinct
    prefixes such as `external-rsc/vctranslate/` and `external-rsc/vc/`.
@@ -44,6 +46,33 @@ is required. Signed S3 requests use HTTPS. Client downloads use **plain HTTP**.
 Enable S3 server access logging to a separate logging destination if collecting
 join evidence. Access logs arrive asynchronously and are delivered best effort.
 
+## Windows native library integrity
+
+The Windows TGS hooks check the deployment's `rust_g.dll` and any included
+`dreamluau.dll` with SHA-256 before
+DreamMaker, before resource publication, and when TGS selects a deployment for
+activation, including a rollback to another build. Missing rust-g, a reparse
+point, or a hash mismatch makes the hook fail. Dreamluau can be omitted from
+deployments that do not use Lua. Windows BYOND uses the game directory for
+both default library paths.
+
+The approved hashes in `VerifyNativeLibraries.ps1` pin the Windows DLLs shipped in
+this repository. When updating a library, compare the new DLL with a verified
+release or trusted build, then review and update its pin alongside the binary.
+Plan rollback around the approved hashes because a build with a different DLL
+will fail verification. If an instance enables a separate profiler
+(`prof.dll`) or debugger (`AUXTOOLS_DEBUG_DLL`), verify that instance's exact
+binary and restrict write access to its directory before enabling it.
+
+Keep the deployment files and `Configuration/EventScripts/` writable only by
+administrators and the trusted deployment identity. Include the parent directory
+permissions in the review because directory access can permit file replacement.
+Where TGS and DreamDaemon use separate identities, give the DreamDaemon identity
+read and execute access to the DLLs and keep its writable state in the designated
+data directories. Recheck the live DLLs before a manual restart of the same
+deployment because TGS can skip the activation hook when the selected build
+stays the same.
+
 ## Deployment behavior
 
 In [TGS 6.19.2's event contract](https://github.com/tgstation/tgstation-server/blob/tgstation-server-v6.19.2/src/Tgstation.Server.Host/Components/Events/EventType.cs),
@@ -60,9 +89,10 @@ it record `external-rsc-build.json` beside the DMB and atomically publish the UR
 Temporary ZIPs are removed. Provision disk space for two ZIPs during verification;
 budget roughly 150+ MB per cold client and one verification download per upload.
 
-Upload/verification failures are logged, clear the URL for on-demand delivery,
-and return success to TGS so the deployment continues. An inability to write
-fallback configuration is reported separately and needs operator attention.
+After the DLL passes the integrity check, resource upload or verification
+failures are logged, clear the URL for on-demand delivery, and return success to
+TGS so the deployment continues. An inability to write fallback configuration
+is reported separately and needs operator attention.
 `DeploymentActivation.bat` receives the selected deployment directory as argument
 1, checks its RSC hash and HTTP object metadata, and reapplies its URL on launch
 or rollback. Missing/stale manifests or objects select on-demand delivery.

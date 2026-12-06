@@ -5,7 +5,7 @@
 
 #define DREAMLUAU_EXISTS (__dreamluau_exists ||= fexists(DREAMLUAU))
 
-#define DREAMLUAU (world.system_type == MS_WINDOWS ? "dreamluau.dll" : (__dreamluau ||= __detect_auxtools("dreamluau")))
+#define DREAMLUAU (world.system_type == MS_WINDOWS ? "./dreamluau.dll" : (__dreamluau ||= __detect_auxtools("dreamluau")))
 
 #define DREAMLUAU_CALL(func) (!DREAMLUAU_EXISTS) ? null : call_ext(DREAMLUAU, "byond:" + #func)
 

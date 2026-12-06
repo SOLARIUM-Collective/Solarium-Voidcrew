@@ -12,7 +12,7 @@
 
 #ifndef RUST_G
 // Default automatic RUST_G detection.
-// On Windows, looks in the standard places for `rust_g.dll`.
+// On Windows BYOND, loads the `rust_g.dll` in the deployment directory.
 // On Linux, looks in `.`, `$LD_LIBRARY_PATH`, and `~/.byond/bin` for either of
 // `librust_g.so` (preferred) or `rust_g` (old).
 
@@ -37,7 +37,13 @@
 			// It's not in the current directory, so try others
 			return __rust_g = "librust_g[arch_suffix].so"
 	else
+#ifdef OPENDREAM
 		return __rust_g = "rust_g[arch_suffix]"
+#else
+		if (!fexists("./rust_g.dll"))
+			CRASH("Missing rust_g.dll in the game directory")
+		return __rust_g = "./rust_g.dll"
+#endif
 
 #define RUST_G (__rust_g || __detect_rust_g())
 #endif
