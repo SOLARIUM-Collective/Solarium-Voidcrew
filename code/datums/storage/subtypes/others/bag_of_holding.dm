@@ -15,8 +15,12 @@
 
 	return ..()
 
+// VOIDCREW EDIT: PR #380: Protect trader outposts from singularities and destructive hazards.
 /datum/storage/bag_of_holding/proc/recursive_insertion(obj/item/to_insert, mob/living/user)
-	var/area/bag_area = get_area(user)
+	// VOIDCREW: Check the bag's current location, including after the dialog.
+	// VOIDCREW EDIT START: Check the receiving bag location before and after the nesting dialog (voidcrew/modules/trade/bag_rift_protection.dm).
+	if(!can_create_rift(user))
+		return
 	var/safety = tgui_alert(user, "Doing this will have extremely dire consequences for the station and its crew. Be sure you know what you're doing.", "Put in [to_insert.name]?", list("Proceed", "Abort"))
 	if(safety != "Proceed" \
 		|| QDELETED(to_insert) \
@@ -25,8 +29,9 @@
 		|| QDELETED(user) \
 		|| !user.can_perform_action(parent, NEED_DEXTERITY) \
 		|| !can_insert(to_insert, user) \
-		|| (bag_area.area_flags & NO_BOH) \
+		|| !can_create_rift(user) \
 	)
+	// VOIDCREW EDIT END
 		return
 
 	var/turf/rift_loc = get_turf(parent)

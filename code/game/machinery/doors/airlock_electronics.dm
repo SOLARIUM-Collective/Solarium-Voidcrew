@@ -61,6 +61,7 @@
 	data["regions"] = regions
 	return data
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /obj/item/electronics/airlock/ui_data()
 	var/list/data = list()
 	// Never hand tgui a null here. AccessConfig destructures `selectedList = []`, which
@@ -72,8 +73,10 @@
 	// this keeps any future one from costing a player their tgui window. Repairing the
 	// var rather than just the payload also keeps do_action()'s `accesses += access`
 	// from turning a null into a bare number.
+	// VOIDCREW EDIT START - ship access integration: preserve empty electronics access lists for AccessConfig (voidcrew/edits/ship_access.dm)
 	if(isnull(accesses))
 		accesses = list()
+	// VOIDCREW EDIT END
 	data["accesses"] = accesses
 	data["oneAccess"] = one_access
 	data["unres_direction"] = unres_sides
@@ -83,6 +86,7 @@
 	return data
 
 ///shared by rcd & airlock electronics
+// VOIDCREW EDIT END
 /obj/item/electronics/airlock/proc/do_action(action, params)
 	switch(action)
 		if("clear_all")

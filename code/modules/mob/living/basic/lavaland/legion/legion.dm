@@ -53,16 +53,19 @@
 	var/static/list/death_loot = list(/obj/item/organ/monster_core/regenerative_core/legion)
 	return death_loot
 
+// VOIDCREW EDIT START - PR #424: Avoid Legion cleanup runtime after controller destruction.
 /mob/living/basic/mining/legion/Exited(atom/movable/gone, direction)
 	. = ..()
 	if (gone != stored_mob)
 		return
 	UnregisterSignal(stored_mob, COMSIG_LIVING_REVIVE)
-	ai_controller.clear_blackboard_key(BB_LEGION_CORPSE)
+	// Direct deletion destroys our controller before deleting the contained corpse.
+	ai_controller?.clear_blackboard_key(BB_LEGION_CORPSE) // VOIDCREW EDIT: Voidcrew legion lifecycle integration: tolerate the controller being deleted before its stored corpse
 	stored_mob.remove_status_effect(/datum/status_effect/grouped/stasis, STASIS_LEGION_EATEN)
 	stored_mob.add_mood_event("legion_core", /datum/mood_event/healsbadman/long_term) // This will still probably mostly be gone before you are alive
 	stored_mob = null
 
+// VOIDCREW EDIT END
 /mob/living/basic/mining/legion/death(gibbed)
 	if (isnull(stored_mob))
 		new corpse_type(loc)

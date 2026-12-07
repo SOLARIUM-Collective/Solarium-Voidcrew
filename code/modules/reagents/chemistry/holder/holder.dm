@@ -204,7 +204,7 @@
 /datum/reagents/proc/add_reagent_list(list/list_reagents, list/data = null, added_purity = null, temperature = DEFAULT_REAGENT_TEMPERATURE)
 	for(var/r_id in list_reagents)
 		var/amt = list_reagents[r_id]
-		add_reagent(r_id, amt, data, reagtemp = temperature, added_purity = added_purity)
+		add_reagent(r_id, amt, data, reagtemp = temperature, added_purity = added_purity) // VOIDCREW EDIT: circuits chemistry integration: preserve supplied reagent temperature (voidcrew/modules/circuits)
 
 /**
  * Removes a specific reagent. can supress reactions if needed
@@ -580,13 +580,15 @@
 	handle_reactions()
 
 /// Updates [/datum/reagents/var/total_volume]
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/reagents/proc/update_total()
 	var/list/cached_reagents = reagent_list
 	var/list/deleted_reagents = list()
 	var/chem_index = 1
 	var/num_reagents = length(cached_reagents)
-	var/reagent_volume = 0
+	var/reagent_volume = 0 // VOIDCREW EDIT: circuits chemistry integration: preserve supplied reagent temperature (voidcrew/modules/circuits)
 	var/total_ph = 0
+	// VOIDCREW EDIT REMOVAL - circuits chemistry integration: preserve supplied reagent temperature (voidcrew/modules/circuits)
 	. = 0
 
 	//responsible for removing reagents and computing total ph & volume
@@ -640,6 +642,7 @@
  * Arguments
  * [current_reagent][datum/reagent] - the reagent(not typepath) to copy data from
  */
+// VOIDCREW EDIT END
 /datum/reagents/proc/copy_data(datum/reagent/current_reagent)
 	if(!current_reagent || !current_reagent.data)
 		return null

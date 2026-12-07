@@ -592,16 +592,6 @@
 
 // Explosive ammunition.
 
-/datum/design/vc_ammo/gyrojet
-	name = "Gyrojet Magazine (.75)"
-	id = "vc_ammo_gyrojet"
-	build_path = /obj/item/ammo_box/magazine/m75
-	materials = list(
-		/datum/material/iron = SHEET_MATERIAL_AMOUNT * 12,
-		/datum/material/plastic = SHEET_MATERIAL_AMOUNT * 2,
-		/datum/material/plasma = SHEET_MATERIAL_AMOUNT * 8,
-	)
-
 /datum/design/vc_ammo/grenade_he
 	name = "40mm HE Grenade"
 	id = "vc_ammo_grenade_he"

@@ -25,6 +25,7 @@ export const NtosPhysScanner = (props) => {
           </Box>
           <Box
             style={{ whiteSpace: 'pre-line' }}
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: scan result is sanitized with sanitizeText
             dangerouslySetInnerHTML={textHtml}
           />
         </Section>

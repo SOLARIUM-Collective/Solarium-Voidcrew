@@ -2,8 +2,8 @@
  * Computer
  */
 /obj/machinery/computer/voidcrew_cargo
-	name = "cargo console"
-	desc = "Used to call and send freight from a ship."
+	name = "грузовая консоль"
+	desc = "Используется для вызова и отправки грузов с корабля."
 	icon_screen = "supply"
 	circuit = /obj/item/circuitboard/computer/voidcrew_cargo
 	light_color = COLOR_BRIGHT_ORANGE
@@ -31,7 +31,7 @@
 	//Deferred because the bank machine may not have initialized when we do.
 	return INITIALIZE_HINT_LATELOAD
 
-/obj/machinery/computer/voidcrew_cargo/LateInitialize()
+/obj/machinery/computer/voidcrew_cargo/post_machine_initialize()
 	. = ..()
 	// Consoles built in-round are on an already-registered ship, so this finds the bank
 	// straight away. Map-placed ones aren't - the hull hasn't been registered yet when
@@ -189,7 +189,7 @@
 	. = ..()
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "VoidcrewCargo", name)
+		ui = new(user, src, "VoidcrewCargo", "Грузовая консоль")
 		ui.open()
 
 /obj/machinery/computer/voidcrew_cargo/ui_static_data(mob/user)
@@ -209,7 +209,7 @@
 	data["supplies"] = list()
 	for(var/pack_id in SSshuttle.supply_packs)
 		var/datum/supply_pack/pack = SSshuttle.supply_packs[pack_id]
-		if(!data["supplies"][pack.group])
+		if(can_order_pack(pack) && !data["supplies"][pack.group])
 			data["supplies"][pack.group] = list(
 				"name" = pack.group,
 				"packs" = get_packs_data(pack.group),
@@ -223,7 +223,28 @@
 /obj/machinery/computer/voidcrew_cargo/proc/can_order_pack(datum/supply_pack/pack)
 	if(!pack)
 		return FALSE
-	if((pack.hidden && !(obj_flags & EMAGGED)) || (pack.special && !pack.special_enabled) || pack.drop_pod_only)
+	var/static/list/forbidden_packs = typecacheof(list(
+		/datum/supply_pack/security,
+		/datum/supply_pack/goody/mars_single,
+		/datum/supply_pack/goody/ballistic_single,
+		/datum/supply_pack/goody/disabler_single,
+		/datum/supply_pack/goody/energy_single,
+		/datum/supply_pack/goody/laser_single,
+		/datum/supply_pack/goody/thermal_single,
+		/datum/supply_pack/goody/double_barrel,
+		/datum/supply_pack/goody/hell_single,
+		/datum/supply_pack/imports/mafia,
+		/datum/supply_pack/imports/abandoned,
+		/datum/supply_pack/imports/russian,
+	))
+	if(is_type_in_typecache(pack, forbidden_packs))
+		return FALSE
+	for(var/item_type in pack.contains)
+		if(is_ladder_restricted_production(item_type))
+			return FALSE
+	// The materials market files hidden custom packs into this same cart.
+	var/material_order = istype(pack, /datum/supply_pack/custom/minerals) && valid_material_order_contents(pack.contains)
+	if((pack.hidden && !material_order && !(obj_flags & EMAGGED)) || (pack.special && !pack.special_enabled) || pack.drop_pod_only)
 		return FALSE
 	return !pack.contraband || contraband
 
@@ -268,7 +289,7 @@
 	data["has_bank_account"] = !!cargo_account()
 	data["account_name"] = cargo_account()?.account_holder
 	if(!cargo_account())
-		data["shuttle_error"] = "NO BANK ACCOUNT CONNECTED"
+		data["shuttle_error"] = "БАНКОВСКИЙ СЧЁТ НЕ ПОДКЛЮЧЁН"
 		return data
 
 	data["points"] = cargo_account().account_balance
@@ -364,7 +385,7 @@
 		return "Not on a registered ship"
 	// Check location first - more meaningful error when in hyperspace
 	if(!istype(ship.docked, /obj/structure/overmap/planet/empty))
-		return "Must be docked in space"
+		return "Нужно пристыковаться в открытом космосе"
 	if(ship.state != OVERMAP_SHIP_IDLE)
 		return "Ship cannot be moving"
 	// Everything past here gates CALLING the shuttle only. Once it has arrived it is
@@ -399,7 +420,7 @@
 		say("Treasury spending permission required.")
 		return TRUE
 	if(!cargo_account())
-		balloon_alert(usr, "no bank account connected.")
+		balloon_alert(usr, "банковский счёт не подключён.")
 		usr.playsound_local(src, 'sound/machines/buzz/buzz-sigh.ogg', 50, TRUE, -1)
 		return
 
@@ -490,7 +511,7 @@
 			var/obj/structure/overmap/ship/ship = get_ship_from_atom(src)
 
 			if(!can_call_cargo_shuttle())
-				say("Error: [get_shuttle_error_message()]")
+				say("Ошибка: [get_shuttle_error_message()]")
 				usr.playsound_local(src, 'sound/machines/buzz/buzz-sigh.ogg', 50, TRUE, -1)
 				return TRUE
 
@@ -510,6 +531,12 @@
 					if(!site && !length(checkout_list) && !cargo_shuttle.loan_accepted)
 						say("Error: No orders in cart.")
 						return TRUE
+
+					// Outpost freight reserves payment during dispatch, before buy().
+					for(var/datum/supply_order/order as anything in checkout_list)
+						if(!can_order_pack(order.pack))
+							say("Order unavailable.")
+							return TRUE
 
 					// Check if we have enough credits for the order
 					var/total_cost = get_cart_total()

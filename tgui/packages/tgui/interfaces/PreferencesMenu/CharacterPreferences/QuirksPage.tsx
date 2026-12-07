@@ -120,7 +120,8 @@ function QuirkDisplay(props: QuirkDisplayProps) {
             textAlign: 'center',
           }}
         >
-          <Icon color="#333" fontSize={3} name={icon} />
+          {/* VOIDCREW EDIT: SOLARIUM - quirks without icons must not crash the page. */}
+          <Icon color="#333" fontSize={3} name={icon || 'question'} />
         </Stack.Item>
 
         <Stack.Item
@@ -315,7 +316,14 @@ export function QuirksPage(props) {
     points_enabled: pointsEnabled,
   } = server_data.quirks;
 
-  const quirks = Object.entries(quirkInfo);
+  // SOLARIUM EDIT START: career classes are selected separately from ordinary quirks.
+  // Class quirks are rendered on the separate Classes tab.
+  const classNames = server_data.astramilitarum_classes?.class_names || [];
+
+  const quirks = Object.entries(quirkInfo).filter(
+    ([_, quirk]) => !classNames.includes(quirk.name),
+  );
+  // SOLARIUM EDIT END
   quirks.sort(([_, quirkA], [__, quirkB]) => {
     if (quirkA.value === quirkB.value) {
       return quirkA.name > quirkB.name ? 1 : -1;

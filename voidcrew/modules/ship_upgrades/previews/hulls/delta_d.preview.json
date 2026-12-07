@@ -1,0 +1,30 @@
+{
+ "hulls": {
+  "delta_d": {
+   "height": 17,
+   "png": "ship_delta_d.png",
+   "slots": {
+    "delta_cafe": [
+     20,
+     12
+    ],
+    "delta_cargo": [
+     20,
+     2
+    ],
+    "delta_dorms": [
+     9,
+     14
+    ],
+    "delta_med": [
+     9,
+     2
+    ]
+   },
+   "src_md5": "276a7f4d236a3685af7384b8363c2761",
+   "width": 28
+  }
+ },
+ "modules": {},
+ "tile_px": 32
+}

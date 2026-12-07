@@ -1,0 +1,16 @@
+{
+ "hulls": {},
+ "modules": {
+  "pill/pill_extra_weapons.dmm": {
+   "connector": [
+    1,
+    1
+   ],
+   "height": 1,
+   "png": "pill_pill_extra_weapons.png",
+   "src_md5": "27659b611da5cd28d666c8a3802e1fbe",
+   "width": 1
+  }
+ },
+ "tile_px": 32
+}

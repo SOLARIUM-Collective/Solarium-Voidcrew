@@ -122,6 +122,11 @@
 #define COMSIG_MOB_ATTACK_ALIEN "mob_attack_alien"
 ///from base of /mob/throw_item(): (atom/target)
 #define COMSIG_MOB_THROW "mob_throw"
+///from /datum/element/footstep/play_simplestep() and play_humanstep(): ()
+// SOLARIUM EDIT START: pre-footstep signal lets the skill module suppress footsteps.
+#define COMSIG_MOB_PRE_FOOTSTEP "mob_pre_footstep"
+	#define COMPONENT_CANCEL_FOOTSTEP (1<<0)
+// SOLARIUM EDIT END
 ///from base of /mob/verb/examinate(): (atom/target, list/examine_strings)
 #define COMSIG_MOB_EXAMINING "mob_examining"
 ///from base of /mob/verb/examinate(): (atom/target)

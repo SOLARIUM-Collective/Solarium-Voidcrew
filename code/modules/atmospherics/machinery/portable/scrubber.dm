@@ -193,10 +193,12 @@
 	on = FALSE
 	return ..()
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /obj/machinery/portable_atmospherics/scrubber/huge
 	name = "huge air scrubber"
 	icon_state = "hugescrubber"
 	anchored = TRUE
+	// VOIDCREW EDIT: Return portable scrubbers to idle power use after scrubbing stops.
 	use_power = IDLE_POWER_USE
 	active_power_usage = BASE_MACHINE_ACTIVE_CONSUMPTION * 0.5
 
@@ -207,6 +209,7 @@
 	var/movable = FALSE
 	use_overlays = FALSE
 
+// VOIDCREW EDIT END
 /obj/machinery/portable_atmospherics/scrubber/huge/movable
 	movable = TRUE
 

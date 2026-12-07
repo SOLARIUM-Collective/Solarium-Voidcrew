@@ -76,7 +76,10 @@
 		existing.build_all_button_icons(UPDATE_BUTTON_NAME)
 		return existing
 
-	var/datum/action/innate/captain_management/granted = new(captain, ship)
+	// Linked to the mind, not the body: command is held by the mind (is_ship_captain_mind),
+	// so the button has to follow it into a clone, borg shell or any other new body. A
+	// mind-targeted action re-grants itself on COMSIG_MIND_TRANSFERRED.
+	var/datum/action/innate/captain_management/granted = new(captain.mind || captain, ship)
 	granted.Grant(captain)
 	return granted
 
@@ -129,12 +132,15 @@
 	data["joining_allowed"] = ship.joining_allowed
 	data["join_password"] = ship.join_password || ""
 	data["can_set_password"] = ship.can_have_join_password()
+	data["password_price"] = SHIP_PASSWORD_PRICE
 	data["crew_only_airlocks"] = ship.crew_only_airlocks
 
 	// Check if user is still captain
 	data["is_captain"] = ship.is_ship_captain(captain)
 
 	// Crew list
+	var/datum/mind/crew_leader = ship.get_crew_record()?.leader
+	data["crew_leader"] = crew_leader?.current?.real_name || crew_leader?.name || "None"
 	data["crew"] = list()
 	if(ship.ship_team)
 		for(var/datum/mind/member in ship.ship_team.members)
@@ -152,7 +158,7 @@
 
 	// Available players to invite (living players in captain's view, not on this ship)
 	data["available_players"] = list()
-	for(var/mob/living/carbon/human/player in view(captain))
+	for(var/mob/living/player in view(captain))
 		if(player == captain)
 			continue
 		if(!player.client)
@@ -250,10 +256,7 @@
 			return TRUE
 
 		if("set_memo")
-			var/new_memo = params["memo"]
-			if(length(new_memo) > 500)
-				new_memo = copytext(new_memo, 1, 501)
-			ship.memo = new_memo
+			ship.set_memo(params["memo"])
 			to_chat(captain, span_notice("Ship memo updated."))
 			return TRUE
 
@@ -263,8 +266,8 @@
 			return TRUE
 
 		if("set_password")
-			// set_join_password handles validation, the fleet-hull refusal, feedback, and logging
-			ship.set_join_password(params["password"], captain)
+			// buy_join_password takes the payment, and sleeps on the database doing so
+			INVOKE_ASYNC(ship, TYPE_PROC_REF(/obj/structure/overmap/ship, buy_join_password), params["password"], captain)
 			return TRUE
 
 		if("reset_join_access")
@@ -311,8 +314,8 @@
 		to_chat(captain, span_warning("Please wait before sending another invite."))
 		return FALSE
 
-	var/mob/living/carbon/human/target_player
-	for(var/mob/living/carbon/human/player in GLOB.player_list)
+	var/mob/living/target_player
+	for(var/mob/living/player in GLOB.player_list)
 		if(player.ckey == ckey && player.client)
 			target_player = player
 			break
@@ -330,7 +333,7 @@
 	INVOKE_ASYNC(src, PROC_REF(process_invite_response), target_player, ckey)
 	return TRUE
 
-/datum/captain_management_ui/proc/process_invite_response(mob/living/carbon/human/player, ckey)
+/datum/captain_management_ui/proc/process_invite_response(mob/living/player, ckey)
 	var/memo_text = ship.memo ? "\n\nShip Memo: [ship.memo]" : ""
 	var/response = tgui_alert(player,
 		"Captain [captain.real_name] has invited you to join the crew of [ship.name].[memo_text]",
@@ -353,25 +356,34 @@
 	if(!ship || QDELETED(ship))
 		to_chat(player, span_warning("The ship no longer exists!"))
 		return
+	return accept_crew_invite(player)
 
-	// Check if player is already on a ship team - remove them first
-	for(var/datum/team/voidcrew/old_team in player.mind.ship_teams)
-		if(old_team != ship.ship_team)
-			old_team.remove_member(player.mind)
-
-	// Add player to ship team
-	if(ship.ship_team)
-		ship.ship_team.add_member(player.mind)
-		ship.manifest += player.real_name
+/// Final invitation transaction, revalidated after the player's prompt.
+/datum/captain_management_ui/proc/accept_crew_invite(mob/living/player)
+	if(QDELETED(ship) || !ship.is_ship_captain(captain) || !player?.mind)
+		return FALSE
+	if(!ship.enlist_crewmember(player))
+		return FALSE
 
 	// Remember the captain's invitation across respawns until the password changes
 	// or the captain resets join access.
-	if(ckey)
-		ship.password_cleared_ckeys[ckey] = TRUE
+	if(player.ckey)
+		ship.password_cleared_ckeys[player.ckey] = TRUE
+
+	// Humans can pick up a ship headset. A silicon's radio is built in, so point it at
+	// this ship's channel the way a silicon crew spawn does.
+	if(issilicon(player))
+		var/mob/living/silicon/silicon_player = player
+		silicon_player.radio?.bind_comms_to_ship(ship.shuttle)
+		// An AI riding a shell joins as itself, so its core radio follows too
+		if(iscyborg(player))
+			var/mob/living/silicon/robot/borg = player
+			borg.mainframe?.radio?.bind_comms_to_ship(ship.shuttle)
 
 	to_chat(player, span_notice("You have joined the crew of [ship.name]!"))
 	ship.ship_notify("[player.real_name] has joined the crew.", "CREW UPDATE", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
 	log_game("[key_name(captain)] invited [key_name(player)] to ship [ship.name]")
+	return TRUE
 
 // ===== CREW MANAGEMENT =====
 
@@ -385,7 +397,7 @@
 
 	// Remove from ship team
 	if(ship.ship_team)
-		ship.ship_team.remove_member(target)
+		target.leave_reputation_crew()
 
 	// Remove from manifest
 	ship.manifest -= kicked_name
@@ -404,3 +416,9 @@
 		return
 
 	to_chat(player, boxed_message(span_notice("<b>Ship Memo from [ship.name]:</b>\n[ship.memo]")))
+
+/// Sets the ship memo. It is shown in chat to everyone who joins, so tags are stripped here.
+/obj/structure/overmap/ship/proc/set_memo(new_memo)
+	if(!istext(new_memo))
+		return
+	memo = trim(STRIP_HTML_SIMPLE(new_memo, 501))

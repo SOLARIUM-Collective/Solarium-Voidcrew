@@ -96,7 +96,7 @@
 			continue
 		var/area/loc_area = unlit.loc
 		if(!loc_area.static_lighting)
-			// VOIDCREW EDIT: ambient-lit ground (a planet surface) carries no lighting objects
+			// VOIDCREW EDIT START: ambient-lit ground (a planet surface) carries no lighting objects
 			// at all, with one exception - a turf that lights itself, e.g. a ruin dropping a
 			// /lit tile straight onto surface ground rather than into its own area. Its light
 			// needs somewhere to render. See /turf/proc/skips_lighting_object().
@@ -119,11 +119,12 @@
 		affected_turf.air_update_turf(TRUE, TRUE)
 		affected_turf.levelupdate()
 
+// VOIDCREW EDIT START - PR #406: Stop minting unused roundstart space levels and log every z-level mint.
 /datum/map_template/proc/load_new_z(secret = FALSE)
 	var/x = round((world.maxx - width) * 0.5) + 1
 	var/y = round((world.maxy - height) * 0.5) + 1
 
-	var/datum/space_level/level = SSmapping.add_new_zlevel(name, secret ? ZTRAITS_AWAY_SECRET : ZTRAITS_AWAY, contain_turfs = FALSE)
+	var/datum/space_level/level = SSmapping.add_new_zlevel(name, secret ? ZTRAITS_AWAY_SECRET : ZTRAITS_AWAY, contain_turfs = FALSE, mint_reason = "map template '[name]' ([width]x[height]) loaded onto a level of its own (load_new_z)")
 	var/datum/parsed_map/parsed = load_map(
 		file(mappath),
 		x,
@@ -145,6 +146,8 @@
 
 	return level
 
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/map_template/proc/load(turf/T, centered = FALSE)
 	if(centered)
 		T = locate(T.x - round(width/2) , T.y - round(height/2) , T.z)
@@ -155,6 +158,7 @@
 	if((T.y+height) - 1 > world.maxy)
 		return
 
+	// VOIDCREW EDIT: Retain self-lit planetary tiles and instrument live template loading (voidcrew/modules/worldgen_logging/worldgen.dm).
 	var/datum/worldgen_probe/probe = worldgen_begin("template", "[name] [width]x[height] @ [T.x],[T.y],[T.z]")
 
 	// Cache for sonic speed
@@ -185,11 +189,13 @@
 		no_changeturf = (SSatoms.initialized == INITIALIZATION_INSSATOMS),
 		place_on_top = should_place_on_top,
 	))
+		// VOIDCREW EDIT: Retain self-lit planetary tiles and instrument live template loading (voidcrew/modules/worldgen_logging/worldgen.dm).
 		worldgen_end(probe, "parse-failed")
 		return
 
 	var/list/bounds = parsed.bounds
 	if(!bounds)
+		// VOIDCREW EDIT: Retain self-lit planetary tiles and instrument live template loading (voidcrew/modules/worldgen_logging/worldgen.dm).
 		worldgen_end(probe, "no-bounds")
 		return
 
@@ -203,9 +209,11 @@
 		generate_ceiling(affected_turfs)
 
 	log_game("[name] loaded at [T.x],[T.y],[T.z]")
+	// VOIDCREW EDIT: Retain self-lit planetary tiles and instrument live template loading (voidcrew/modules/worldgen_logging/worldgen.dm).
 	worldgen_end(probe)
 	return bounds
 
+// VOIDCREW EDIT END
 /datum/map_template/proc/generate_ceiling(affected_turfs)
 	for (var/turf/turf in affected_turfs)
 		var/turf/ceiling = get_step_multiz(turf, UP)

@@ -330,6 +330,7 @@
 
 /mob/living/basic/vestige_warframe/Initialize(mapload)
 	. = ..()
+	npc_red_weapon_drop = npc_ladder_red_drop()
 	add_traits(list(TRAIT_NOFIRE, TRAIT_NOBREATH, TRAIT_RESISTHIGHPRESSURE, TRAIT_RESISTLOWPRESSURE), INNATE_TRAIT)
 
 	AddElement(/datum/element/footstep, FOOTSTEP_MOB_HEAVY)
@@ -428,6 +429,11 @@
 
 /mob/living/basic/vestige_warframe/Life(seconds_per_tick = SSMOBS_DT, times_fired)
 	. = ..()
+	perform_warframe_life(seconds_per_tick)
+
+/// VOIDCREW EDIT - the read's announce can reach blocking say()/input(), so keep it out of Life.
+/mob/living/basic/vestige_warframe/proc/perform_warframe_life(seconds_per_tick)
+	ALLOWED_TO_SLEEP(TRUE)
 	if(stat == DEAD)
 		return
 	var/atom/opponent = ai_controller?.blackboard[BB_BASIC_MOB_CURRENT_TARGET]
@@ -627,9 +633,8 @@
 /**
  * The drops.
  *
- * Same shape as the Matriarch's: one guaranteed piece so the kill is always worth
- * something, then a jackpot rolled from a pool where both entries hand you a piece of
- * what just beat you. The capstone itself is paid out by the ascension run, not here.
+ * The blade is rolled once at construction. The utility prize and ascension
+ * capstone keep their separate reward paths.
  */
 /mob/living/basic/vestige_warframe/proc/drop_the_match()
 	if(loot_dropped)
@@ -638,7 +643,8 @@
 	if(isnull(spot))
 		return
 	loot_dropped = TRUE
-	new /obj/item/sparring_blade(spot)
+	if(npc_red_weapon_drop)
+		new /obj/item/sparring_blade(spot)
 	var/static/list/jackpot_pool = list(
 		/obj/item/warframe_contact_plate,
 		/obj/item/warframe_actuator,
@@ -2036,7 +2042,7 @@ GLOBAL_LIST_EMPTY(machine_quickhacks)
  */
 /datum/machine_quickhack/safeties
 	name = "Cut the Safeties"
-	desc = "Strip the target's safety interlocks. Exactly what an emag would do to it, which depends entirely on what it is."
+	desc = "Strip the target's safety interlocks."
 	radial_icon = 'icons/obj/card.dmi'
 	radial_icon_state = "emag"
 	cooldown = 25 SECONDS
@@ -2069,7 +2075,7 @@ GLOBAL_LIST_EMPTY(machine_quickhacks)
 
 /datum/machine_quickhack/bolts
 	name = "Bolts"
-	desc = "Throw the door's bolts, or pull them if they are already down. Works on the AI wire, so a cut door will not answer."
+	desc = "Throw the door's bolts, or pull them if they are already down."
 	radial_icon_state = "lockdown"
 	cooldown = 8 SECONDS
 
@@ -2104,8 +2110,7 @@ GLOBAL_LIST_EMPTY(machine_quickhacks)
  */
 /datum/machine_quickhack/electrify
 	name = "Electrify"
-	desc = "Run the door's frame live for 30 seconds. It draws on your own current rather than the area's, so a \
-		nearly-empty APC still lands the shock. Touching it without insulated gloves is 20 burn and a stun."
+	desc = "Run the door's frame live for 30 seconds. Touching it without insulated gloves is 20 burn and a stun."
 	radial_icon = 'icons/obj/machines/wallmounts.dmi'
 	radial_icon_state = "apc-spark"
 	cooldown = 20 SECONDS
@@ -2170,7 +2175,7 @@ GLOBAL_LIST_EMPTY(machine_quickhacks)
 
 /datum/machine_quickhack/kill_power
 	name = "Kill the Power"
-	desc = "Flip an APC's breaker. Lights, equipment and air handling across that whole area go dead until it is flipped back."
+	desc = "Flip an APC's breaker. Lights, equipment and air handling across that whole area go dead."
 	radial_icon = 'icons/obj/machines/wallmounts.dmi'
 	radial_icon_state = "apc0"
 	cooldown = 30 SECONDS
@@ -2198,7 +2203,7 @@ GLOBAL_LIST_EMPTY(machine_quickhacks)
  */
 /datum/machine_quickhack/burst_lights
 	name = "Burst the Lights"
-	desc = "Push an APC's lighting circuit until every bulb in its area breaks. They stay broken."
+	desc = "Push an APC's lighting circuit until every bulb in its area breaks."
 	radial_icon_state = "blackout"
 	cooldown = 30 SECONDS
 
@@ -2238,7 +2243,7 @@ GLOBAL_LIST_EMPTY(machine_quickhacks)
  */
 /datum/machine_quickhack/feedback_surge
 	name = "Feedback Surge"
-	desc = "Dump everything a person's gear is holding into the person. Empties every power cell they are carrying and shocks them for up to 60 burn, scaled to how much charge there was."
+	desc = "Empty every power cell a person is carrying through the person, for up to 60 burn."
 	radial_icon = 'icons/obj/weapons/baton.dmi'
 	radial_icon_state = "stunbaton_active"
 	cooldown = 60 SECONDS
@@ -2276,7 +2281,7 @@ GLOBAL_LIST_EMPTY(machine_quickhacks)
  */
 /datum/machine_quickhack/cutout
 	name = "Cutout"
-	desc = "Quietly empty every power cell a person is carrying and switch their radios off for 45 seconds. No shock and no stun; their gear just stops."
+	desc = "Quietly empty every power cell a person is carrying and switch their radios off for 45 seconds."
 	radial_icon = 'icons/obj/weapons/baton.dmi'
 	radial_icon_state = "stunbaton_nocell"
 	cooldown = 35 SECONDS
@@ -2311,7 +2316,7 @@ GLOBAL_LIST_EMPTY(machine_quickhacks)
 
 /datum/machine_quickhack/silence
 	name = "Silence"
-	desc = "Jam every radio within nine tiles of what you clicked for 45 seconds, and switch the ones already in range off outright for as long."
+	desc = "Jam every radio within nine tiles of what you clicked for 45 seconds."
 	radial_icon = 'icons/obj/devices/syndie_gadget.dmi'
 	radial_icon_state = "jammer"
 	cooldown = 40 SECONDS
@@ -2607,10 +2612,7 @@ GLOBAL_LIST_EMPTY(machine_masshacks)
  */
 /datum/machine_masshack/overload
 	name = "Overload the Room"
-	desc = "Feed every machine around you power at once, each one at full overload strength. Five seconds of the whole \
-		room buzzing, then up to twelve real explosions land a fifth of a second apart. It takes the walls with it and \
-		it will breach a hull if one is in the pattern. Lights just burst. Nothing that goes up comes back, and you are \
-		standing in the middle of it, leave."
+	desc = "Overload every machine around you at once. Five seconds of buzzing, then up to twelve explosions. You are standing in the middle of it."
 	radial_icon_state = "overload_machine"
 	cooldown = 3 MINUTES
 
@@ -2651,9 +2653,7 @@ GLOBAL_LIST_EMPTY(machine_masshacks)
  */
 /datum/machine_masshack/arc_flash
 	name = "Arc Flash"
-	desc = "Every powered machine around you starts earthing itself through whoever is standing nearest to it. Five \
-		volleys a second and a half apart, 14 burn each, and it comes out of the wall rather than through their hands, \
-		so insulated gloves do nothing. It hits everyone in the room except you, friend or not."
+	desc = "Every powered machine around you earths itself through whoever is standing nearest. Five volleys, 14 burn each, on everyone but you."
 	radial_icon = 'icons/mob/actions/actions_spells.dmi'
 	radial_icon_state = "lightning"
 	cooldown = 2 MINUTES
@@ -2766,9 +2766,7 @@ GLOBAL_LIST_EMPTY(machine_masshacks)
  */
 /datum/machine_masshack/wake
 	name = "Wake the Machines"
-	desc = "Stand every free-standing machine in the room up to fight for you. Up to eight of them, twice as tough as an \
-		animated machine and hitting twice as hard, for two minutes before they fall apart. They know you and nobody \
-		else, everyone else in the room is a stranger to them. The machines do not come back."
+	desc = "Stand up to eight free-standing machines in the room up to fight for you for two minutes."
 	radial_icon_state = "override_machine"
 	cooldown = 3 MINUTES
 
@@ -2796,7 +2794,7 @@ GLOBAL_LIST_EMPTY(machine_masshacks)
 		for(var/mob/living/second as anything in woken)
 			if(first != second)
 				first.befriend(second)
-	to_chat(user, span_boldnotice("[length(woken)] of them get up. They know your face and each other's, and nobody else's."))
+	to_chat(user, span_boldnotice("[length(woken)] of them get up."))
 	return TRUE
 
 /**
@@ -2871,7 +2869,7 @@ GLOBAL_LIST_EMPTY(machine_masshacks)
  * Returns TRUE if the radio was on and is now off.
  */
 /proc/communion_radio_off(obj/item/radio/radio, duration = COMMUNION_RADIO_OFF_DURATION)
-	if(QDELETED(radio) || !radio.on)
+	if(QDELETED(radio) || !radio.is_on())
 		return FALSE
 	radio.emped++
 	radio.set_on(FALSE)

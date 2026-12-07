@@ -368,6 +368,10 @@ GLOBAL_LIST_INIT(overmap_scan_categories, list("Planets", "Ruins", "Ships"))
  * radar identification is researched; otherwise uses the object's own name.
  */
 /obj/structure/overmap/ship/proc/get_contact_name(obj/structure/overmap/object)
+	// A contact that answers for itself, like a derelict outpost's true name (voidcrew/modules/derelict_outposts)
+	var/identified = object.identified_contact_name(src)
+	if(identified)
+		return identified
 	if(istype(object, /obj/structure/overmap/space_ruin) && can_identify_ruins())
 		var/obj/structure/overmap/space_ruin/ruin = object
 		if(ruin.true_name)
@@ -810,6 +814,18 @@ GLOBAL_LIST_INIT(overmap_scan_categories, list("Planets", "Ruins", "Ships"))
 	if(forgotten)
 		discovered_contacts -= forgotten
 	return charted
+
+/**
+ * Drops a contact that has left its tile from everything this ship knows: the chart entry,
+ * any dismissal and any scan waypoint. It has to be seen again to be known again.
+ */
+/obj/structure/overmap/ship/proc/forget_contact(obj/structure/overmap/contact)
+	var/contact_ref = REF(contact)
+	if(discovered_contacts[contact_ref])
+		discovered_contacts -= contact_ref
+		queue_charted_push()
+	dismissed_contacts -= contact_ref
+	remove_waypoint(contact_ref)
 
 /**
  * Removes contacts from the shared crew list without forgetting sensor data or

@@ -12,7 +12,7 @@
 	 */
 	var/taken = FALSE
 	/// List of all z levels this map zone contains
-	var/list/z_levels = list()
+	var/list/datum/space_level/z_levels = list()
 	/**
 	 * Which tenant class this zone is currently dealing slots of, or null when it holds
 	 * no tenants at all. A free zone has no class and can be re-dealt as any of them,
@@ -255,15 +255,57 @@
 /**
  * Living, minded mobs standing inside ONE tenant's footprint.
  *
- * get_mind_mobs() above matches by z, which on a packed level counts the neighbour's crew
- * and fuses the two tenants' lifecycles - neither recycles until both are empty. Every
- * lifecycle guard (can_release_interior() and friends) wants this one instead.
+ * get_mind_mobs() above matches by z, which also counts neighbouring sites on packed levels.
+ * This query includes disconnected bodies; use has_living_players_in() when only connected
+ * survivors should hold a site.
  * A null footprint falls back to the z-wide answer, so a whole-level tenant is unchanged.
  */
 /datum/map_zone/proc/get_mind_mobs_in(datum/map_footprint/footprint)
 	if(!footprint)
 		return get_mind_mobs()
 	return footprint.get_mind_mobs()
+
+/// Living, connected players inside one footprint, or any of this zone's levels when unscoped.
+/// Ghosted and disconnected bodies retain minds, but must not pin abandoned planets forever.
+/datum/map_zone/proc/has_living_players_in(datum/map_footprint/footprint)
+	if(footprint)
+		return footprint.has_living_players()
+	for(var/mob/living/player in GLOB.player_list)
+		if(player.stat == DEAD)
+			continue
+		var/turf/player_turf = get_turf(player)
+		if(!player_turf)
+			continue
+		for(var/datum/space_level/level as anything in z_levels)
+			if(player_turf.z == level.z_value)
+				return TRUE
+	return FALSE
+
+/// Longest remaining reconnection grace among living SSD bodies in this site's interior.
+/// A real key without a client is SSD; unkeyed, suicided, and admin-ghost bodies get no extension.
+/datum/map_zone/proc/get_ssd_grace_remaining_in(datum/map_footprint/footprint, grace_period)
+	. = 0
+	for(var/mob/living/body as anything in GLOB.mob_living_list)
+		if(body.stat == DEAD || body.client || !body.key || IS_FAKE_KEY(body.key) || HAS_TRAIT(body, TRAIT_SUICIDED))
+			continue
+		var/remaining = body.last_logout_time + grace_period - world.time
+		if(remaining <= .)
+			continue
+		var/turf/body_turf = get_turf(body)
+		if(!body_turf)
+			continue
+		if(footprint)
+			if(!footprint.contains_turf(body_turf))
+				continue
+		else
+			var/in_zone = FALSE
+			for(var/datum/space_level/level as anything in z_levels)
+				if(body_turf.z == level.z_value)
+					in_zone = TRUE
+					break
+			if(!in_zone)
+				continue
+		. = remaining
 
 /datum/space_level
 	/**
@@ -599,6 +641,10 @@
 	// The band is normally painted over bare space, but a recycled level's is painted over
 	// whatever the previous occupant left, so do not assume it is dark.
 	cordon_turf.scrub_lighting_for_teardown()
+	// Same raw swap, another casualty: components and detach-on-destroy elements stay bound to
+	// the coordinate instead of being freed - see scrub_datum_state_for_raw_swap() in
+	// voidcrew/edits/turf.dm.
+	cordon_turf.scrub_datum_state_for_raw_swap()
 	// Same raw-swap reason, second casualty: /turf/open/space/Destroy() is what takes a lit space
 	// turf back out of GLOB.starlight, and that never runs here either. The list entry is not
 	// merely stale - BYOND retargets it onto the cordon, set_starlight() then walks it
@@ -682,6 +728,19 @@
 		return FALSE
 	return TRUE
 
+/// Release player keys before deleting bodies, including SSD bodies and mobs inside containers.
+/// Observers remain on the cleared turfs so a disconnected player can return as a ghost.
+/datum/space_level/proc/ghostize_teardown_mobs(list/turf/turfs_to_clear)
+	for(var/mob/living/body as anything in GLOB.mob_living_list)
+		if(!body.key)
+			continue
+		var/turf/body_turf = get_turf(body)
+		if(body_turf?.z != z_value || !(body_turf in turfs_to_clear))
+			continue
+		body.ghostize(can_reenter_corpse = FALSE)
+		// Assigning the observer's key need not clear an offline body's old key.
+		body.key = null
+
 /**
  * Wipes a tenant's ground back to bare reserved turf in the level's own space area.
  *
@@ -701,27 +760,15 @@
 	// so it stays scoped to the bounds instead of grinding through ~48k empty cordon
 	// tiles that cannot possibly hold anything.
 	var/list/turf/contents_turfs = get_teardown_contents_block(footprint, whole_level)
-	for(var/turf/turf as anything in contents_turfs)
-		// don't waste time trying to qdelete the lighting object
-		for(var/datum/thing in (turf.contents - turf.lighting_object))
-			qdel(thing)
-			// DO NOT CHECK_TICK HERE. IT CAN CAUSE ITEMS TO GET LEFT BEHIND
-			// THIS IS REALLY IMPORTANT FOR CONSISTENCY. SORRY ABOUT THE LAG SPIKE
 
 	// Turfs and areas: the whole level for the last tenant out (the cordon has to go back
 	// to space or the recycled zone hands its next occupant a level walled in half), the
 	// tenant's own rectangle when anyone else is still home.
 	var/list/turf/block_turfs
-	var/edge_low_x
-	var/edge_low_y
-	var/edge_high_x
-	var/edge_high_y
+	var/list/edges
 	if(!whole_level && footprint)
 		block_turfs = footprint.get_block()
-		edge_low_x = footprint.low_x
-		edge_low_y = footprint.low_y
-		edge_high_x = footprint.high_x
-		edge_high_y = footprint.high_y
+		edges = list(footprint.low_x, footprint.low_y, footprint.high_x, footprint.high_y)
 	else
 		// Last tenant out: our rectangle plus the band we painted, or the whole level when
 		// the band cannot be bounded - see get_teardown_contents_block().
@@ -732,13 +779,54 @@
 			block_turfs = get_full_block()
 		// The level border either way: the band reaches it, and these bounds only decide
 		// which turfs are worth re-smoothing afterwards.
-		edge_low_x = 1
-		edge_low_y = 1
-		edge_high_x = world.maxx
-		edge_high_y = world.maxy
+		edges = list(1, 1, world.maxx, world.maxy)
 		cordon_placed = FALSE
 		cordon_breached = FALSE
 		cordon_strips = null
+
+	wipe_turfs(contents_turfs, block_turfs, space_area, edges, throttled)
+
+/**
+ * clear_reservation()'s sweep, for any ground: deletes everything on `contents_turfs` but
+ * observers, then resets every turf of `block_turfs` to bare reserved space in `reset_area`.
+ * Player outposts wipe their berth and yard zones with it (outpost_level_layout.dm).
+ *
+ * * edges - list(low_x, low_y, high_x, high_y): the bounds whose border turfs get re-smoothed.
+ */
+/datum/space_level/proc/wipe_turfs(list/turf/contents_turfs, list/turf/block_turfs, area/reset_area, list/edges, throttled = TRUE)
+	ghostize_teardown_mobs(contents_turfs)
+	for(var/turf/turf as anything in contents_turfs)
+		// don't waste time trying to qdelete the lighting object
+		for(var/datum/thing in (turf.contents - turf.lighting_object))
+			if(istype(thing, /mob/dead))
+				continue // Match empty() below: preserve observers, including newly released SSD players.
+			// Duct Destroy() otherwise spawns salvage outside this contents snapshot.
+			if(istype(thing, /obj/machinery/duct))
+				var/obj/machinery/duct/duct = thing
+				duct.drop_on_wrench = null
+			qdel(thing)
+			// DO NOT CHECK_TICK HERE. IT CAN CAUSE ITEMS TO GET LEFT BEHIND
+			// THIS IS REALLY IMPORTANT FOR CONSISTENCY. SORRY ABOUT THE LAG SPIKE
+
+	// Empty the ground's air before the sweep below turns it into space a turf at a time.
+	// That sweep yields, and each old turf's Destroy() wakes its atmos neighbours, including
+	// tiles already swept to space (adjacency is only rebuilt by the AfterChange() pass at the
+	// end). SSair can then run such a space tile before the floor beside it in the same cycle.
+	// The floor skips a neighbour that already ran, forms no excited group, and its 100% share
+	// into that space reads the null group: LAST_SHARE_CHECK in process_cell(), which outpost
+	// berth wipes kept hitting. A drained floor has nothing to share.
+	// This runs after the contents sweep (deleted pipes hand their gas to the floor) and does
+	// not yield (undrained floors would refill drained ones). Immutable mixes (space, the
+	// shared planetary mix) are left alone.
+	for(var/turf/open/open_turf in contents_turfs)
+		var/datum/gas_mixture/ground_air = open_turf.air
+		if(ground_air && !istype(ground_air, /datum/gas_mixture/immutable))
+			ground_air.remove_ratio(1)
+
+	var/edge_low_x = edges[1]
+	var/edge_low_y = edges[2]
+	var/edge_high_x = edges[3]
+	var/edge_high_y = edges[4]
 
 	// Every area instance we take turfs away from, so the emptied ones can be reaped after
 	// the sweep - see reap_emptied_areas().
@@ -754,9 +842,9 @@
 		turf.empty(RESERVED_TURF_TYPE, RESERVED_TURF_TYPE, null, CHANGETURF_IGNORE_AIR|CHANGETURF_DEFER_CHANGE)
 		// Reset area
 		var/area/old_area = get_area(turf)
-		if(old_area && old_area != space_area)
+		if(old_area && old_area != reset_area)
 			vacated_areas[old_area] = TRUE
-		turf.change_area(old_area, space_area)
+		turf.change_area(old_area, reset_area)
 		// Throttled yield, not CHECK_TICK - see worldgen_yield() in worldgen_queue.dm
 		SSovermap.worldgen_yield(throttled)
 
@@ -787,6 +875,7 @@
 	// as clear_reservation() - this sweep doesn't yield, so don't widen it.
 	var/static/list/ignored_atoms = typecacheof(list(/mob/dead, /obj/effect/landmark, /obj/docking_port))
 	var/list/turf/contents_turfs = get_teardown_contents_block(footprint, whole_level)
+	ghostize_teardown_mobs(contents_turfs)
 	for(var/turf/T as anything in contents_turfs)
 		// Iterate a COPY. /atom/movable/Destroy() nullspaces the atom, which removes it from
 		// the turf's contents mid-iteration, and BYOND's `for(x in list)` walks by index -
@@ -801,6 +890,10 @@
 				continue
 			if(ignored_atoms[AM.type])
 				continue
+			// The raw turf swap below cannot sweep up salvage spawned during Destroy().
+			if(istype(AM, /obj/machinery/duct))
+				var/obj/machinery/duct/duct = AM
+				duct.drop_on_wrench = null
 			qdel(AM)
 
 	// Whole level (cordon included) only for the last tenant out - see clear_reservation()
@@ -848,6 +941,10 @@
 		// transfer_area_lighting() -> update_ambient_bleed() -> disable_ambient_bleed(); this
 		// is belt to that braces, and the only cover on the corner-orphan path.
 		T.scrub_lighting_for_teardown()
+		// Same raw swap, another casualty: components and detach-on-destroy elements stay bound to
+		// the coordinate instead of being freed - see scrub_datum_state_for_raw_swap() in
+		// voidcrew/edits/turf.dm.
+		T.scrub_datum_state_for_raw_swap()
 		// END VOIDCREW EDIT
 		// The same raw swap orphans two more registrations that Destroy() would have cleared.
 		//

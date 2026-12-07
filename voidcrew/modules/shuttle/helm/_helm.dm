@@ -94,6 +94,8 @@
 	if(istype(I, /obj/item/ship_key))
 		attempt_claim_ship(I, user)
 		return TRUE
+	if(!check_crew_access(user))
+		return TRUE
 	// Handle star chart uploads
 	if(istype(I, /obj/item/disk/star_chart))
 		var/obj/item/disk/star_chart/chart = I
@@ -103,6 +105,80 @@
 		chart.upload_to_ship(current_ship, user)
 		return TRUE
 	return ..()
+
+// Item-side effects (including tools, emags and RCDs) run before attackby().
+/obj/machinery/computer/helm/base_item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	// Claiming an NPC hull establishes membership; the key validates ownership.
+	if(istype(tool, /obj/item/ship_key))
+		attempt_claim_ship(tool, user)
+		return ITEM_INTERACT_SUCCESS
+	if(!check_crew_access(user))
+		return ITEM_INTERACT_BLOCKING
+	return ..()
+
+/obj/machinery/computer/helm/base_ranged_item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	if(!check_crew_access(user))
+		return ITEM_INTERACT_BLOCKING
+	return ..()
+
+/obj/machinery/computer/helm/attack_paw(mob/living/user, list/modifiers)
+	// Peaceful clicks may open the locked UI; combat paw attacks damage machinery.
+	if(user.combat_mode && !check_crew_access(user))
+		return TRUE
+	return ..()
+
+/obj/machinery/computer/helm/attack_hulk(mob/living/carbon/user)
+	if(!check_crew_access(user))
+		return TRUE
+	return ..()
+
+/obj/machinery/computer/helm/attack_generic(mob/user, damage_amount = 0, damage_type = BRUTE, damage_flag = 0, sound_effect = TRUE, armor_penetration = 0)
+	if(!check_crew_access(user))
+		return FALSE
+	return ..()
+
+/obj/machinery/computer/helm/mech_melee_attack(obj/vehicle/sealed/mecha/mecha_attacker, mob/living/user)
+	if(!check_crew_access(user))
+		return FALSE
+	return ..()
+
+/obj/machinery/computer/helm/bullet_act(obj/projectile/hitting_projectile, def_zone, piercing_hit = FALSE)
+	if(ismob(hitting_projectile.firer) && !is_crew_member(hitting_projectile.firer))
+		return BULLET_ACT_BLOCK
+	return ..()
+
+/obj/machinery/computer/helm/hitby(atom/movable/hit_by, skipcatch, hitpush, blocked, datum/thrownthing/throwingdatum)
+	var/mob/thrower = throwingdatum?.get_thrower()
+	if(thrower && !is_crew_member(thrower))
+		return
+	return ..()
+
+/obj/machinery/computer/helm/mouse_drop_receive(mob/living/dropping, mob/user, params)
+	if(!check_crew_access(user))
+		return
+	// Later drags go straight to the component's signal handler.
+	LoadComponent(/datum/component/leanable/helm, dropping)
+
+/datum/component/leanable/helm/mousedrop_receive(atom/source, atom/movable/dropped, mob/user, params)
+	var/obj/machinery/computer/helm/console = source
+	if(!console.check_crew_access(user))
+		return COMPONENT_CANCEL_MOUSEDROPPED_ONTO
+	return ..()
+
+/obj/machinery/computer/helm/click_ctrl(mob/user)
+	if(!check_crew_access(user))
+		return CLICK_ACTION_BLOCKING
+	return ..()
+
+/obj/machinery/computer/helm/screwdriver_act(mob/living/user, obj/item/tool)
+	if(!check_crew_access(user))
+		return TRUE
+	// Keep checking while disconnecting: removal from the crew cancels the job.
+	if(circuit)
+		balloon_alert(user, "disconnecting monitor...")
+		if(tool.use_tool(src, user, time_to_unscrew, volume = 50, extra_checks = CALLBACK(src, PROC_REF(is_crew_member), user)))
+			deconstruct(TRUE)
+	return TRUE
 
 /// Attempts to claim the ship using an authorization key
 /obj/machinery/computer/helm/proc/attempt_claim_ship(obj/item/ship_key/key, mob/living/user)
@@ -116,13 +192,21 @@
 		to_chat(user, span_warning("This key is for a different vessel: [key.ship_name]"))
 		return FALSE
 
+	// A disabled player-owned hull still belongs to its crew, even with an old key.
+	if(npc_ship.player_controlled && !npc_ship.abandoned)
+		to_chat(user, span_warning("This vessel already belongs to a crew."))
+		return FALSE
+
 	// Check if key is valid (has AI controller) OR ship is abandoned OR ship is disabled (all claimable)
 	if(!key.is_valid() && !current_ship.abandoned && !npc_ship?.is_disabled)
 		to_chat(user, span_warning("This authorization key is no longer valid."))
 		return FALSE
 
 	// Claim the ship!
-	if(claim_npc_ship(npc_ship, user))
+	var/form_new = choose_new_reputation_crew(user)
+	if(isnull(form_new) || QDELETED(key) || key.get_ship() != current_ship || !user.can_perform_action(src) || !user.is_holding(key))
+		return FALSE
+	if(claim_npc_ship(npc_ship, user, form_new))
 		to_chat(user, span_notice("Ship authorization accepted. You now have command of [npc_ship.name]."))
 		playsound(src, 'sound/machines/terminal/terminal_on.ogg', 50, TRUE)
 		// Send signal that key was used before destroying
@@ -136,9 +220,24 @@
 		return FALSE
 
 /// Converts an NPC ship to player control
-/obj/machinery/computer/helm/proc/claim_npc_ship(obj/structure/overmap/ship/npc/npc_ship, mob/living/claimer)
+/obj/machinery/computer/helm/proc/claim_npc_ship(obj/structure/overmap/ship/npc/npc_ship, mob/living/claimer, form_new = null)
+	if(npc_ship?.retired_by_checkpoint || npc_ship?.checkpoint_rebuilding)
+		return FALSE
 	if(!istype(npc_ship))
 		return FALSE
+	if(!claimer?.mind || (npc_ship.player_controlled && !npc_ship.abandoned) || length(npc_ship.ship_team?.members))
+		return FALSE
+	if(isnull(form_new))
+		form_new = choose_new_reputation_crew(claimer)
+		if(isnull(form_new) || QDELETED(npc_ship) || npc_ship.retired_by_checkpoint || npc_ship.checkpoint_rebuilding || (npc_ship.player_controlled && !npc_ship.abandoned) || length(npc_ship.ship_team?.members))
+			return FALSE
+	if(!npc_ship.ship_team)
+		npc_ship.ship_team = new /datum/team/voidcrew()
+		npc_ship.ship_team.name = npc_ship.name
+		npc_ship.ship_team.ship = npc_ship
+	if(!npc_ship.bind_reputation_crew(claimer.mind, form_new))
+		return FALSE
+	npc_metric_claimed(npc_ship, claimer, "key")
 
 	// Cancel abandonment timer if one is running
 	if(npc_ship.abandonment_timer)
@@ -207,21 +306,10 @@
 	// Announce the change of ownership
 	npc_ship.ship_notify("NOTICE: Command authorization transferred. New commanding officer recognized.", "SHIP SYSTEMS", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
 
-	// Add claimer to ship team if it exists, or create one
-	// Note: Players can be members of multiple ship teams simultaneously
-	if(claimer?.mind)
-		if(!npc_ship.ship_team)
-			// Create a ship team if one doesn't exist
-			npc_ship.ship_team = new /datum/team/voidcrew()
-			npc_ship.ship_team.name = npc_ship.name
-			npc_ship.ship_team.ship = npc_ship
-		npc_ship.ship_team.add_member(claimer.mind)
-
-		// Set the claimer as captain (for NPC ships without job_slots)
-		npc_ship.claimed_captain = claimer.mind
-
-		// Grant the Captain Management action button
-		grant_captain_management(claimer, npc_ship)
+	// The hull was bound to the claimer's continuing crew before conversion.
+	npc_ship.enlist_crewmember(claimer)
+	npc_ship.claimed_captain = claimer.mind
+	grant_captain_management(claimer, npc_ship)
 
 	// Log the claim
 	log_game("[key_name(claimer)] claimed NPC ship [npc_ship.name] at [AREACOORD(npc_ship)]")
@@ -259,6 +347,13 @@
 	// var/list/data = list()
 	var/list/data = ..()
 
+	// Keep an open console's lock current when crew membership or ownership changes.
+	data["isNotCrew"] = !is_crew_member(user)
+	data["isAbandoned"] = current_ship.abandoned
+	data["isRetired"] = current_ship.retired_by_checkpoint || current_ship.checkpoint_rebuilding
+	// The tutorial checklist's pulsing button, if any (tutorials/tutorial_highlights.dm).
+	data["tutorial_focus"] = tutorial_ui_focus(user, "helm")
+
 	data["integrity"] = current_ship.get_integrity_percent()
 	data["overhealth"] = current_ship.get_overhealth_percent()
 
@@ -279,6 +374,9 @@
 		data["repairTotal"] = 0
 
 	data["calibrating"] = calibrating
+	// Only the captain can order a jump, and the crew votes on it (captain_management/jump_vote.dm).
+	data["isCaptain"] = current_ship.is_ship_captain(user)
+	data["jumpVote"] = current_ship.jump_vote_in_progress
 	data["canThrust"] = current_ship.can_thrust()
 	data["otherInfo"] = list()
 	for (var/obj/structure/overmap/object as anything in current_ship.close_overmap_objects)
@@ -393,6 +491,10 @@
 				"ref" = REF(candidate),
 				"isEmpty" = FALSE,
 			))
+			var/obj/structure/overmap/dynamic/player_outpost/home = astype(candidate)
+			if(home?.ship_bay_installed && home.has_hangar_elevator())
+				// The docking fee this ship would owe, 0 when free or exempt (outpost_dock_fees.dm)
+				dock_options += list(list("name" = "[home.name] - Ship Bay", "ref" = REF(home), "isEmpty" = FALSE, "variant" = OUTPOST_DOCK_VARIANT_BAY, "label" = "Dock at ship bay", "fee" = home.dock_fee_for(current_ship, OUTPOST_DOCK_VARIANT_BAY)))
 	else
 		// Nebulas aren't a docking target. Concealment is the Cloak control's job,
 		// but sitting in one and being told only "empty space" reads as the console
@@ -406,6 +508,8 @@
 			"isEmpty" = TRUE,
 		))
 	data["dockOptions"] = dock_options
+	// A player outpost's ship bay fee waiting for the captain's approval (outpost_dock_fees.dm)
+	data["dockFeeQuote"] = current_ship.dock_fee_quote_data(user)
 
 	// Undock cooldown data (after docking)
 	data["undockCooldown"] = !COOLDOWN_FINISHED(current_ship, undock_cooldown)
@@ -514,6 +618,7 @@
 				fuel = 0,
 				maxFuel = 100,
 				enabled = E.enabled,
+				blocked = E.exhaust_blocked,
 				ref = REF(E)
 			)
 		else
@@ -522,6 +627,7 @@
 				fuel = E.return_fuel() || 0,
 				maxFuel = E.return_fuel_cap() || 100,
 				enabled = E.enabled,
+				blocked = E.exhaust_blocked,
 				ref = REF(E)
 			)
 		data["engineInfo"] += list(engine_data)
@@ -560,17 +666,11 @@
 		"viewRange" = SHIP_VIEW_RANGE,
 	)
 
-	// Check if user is a crew member of this ship
 	// Everything the ship has ever seen. Static because it only changes on a new
 	// discovery, which pushes a refresh (see get_charted_contacts), it is much
 	// the largest table the helm sends, and re-sending it every frame was the
 	// whole cost of charting the map as you go.
 	data["chartedContacts"] = current_ship.get_charted_contacts()
-
-	data["isNotCrew"] = !is_crew_member(user)
-
-	// Abandoned ship status
-	data["isAbandoned"] = current_ship?.abandoned
 
 	return data
 
@@ -626,11 +726,21 @@
 	var/mob/living/living_user = user
 	if(!istype(living_user) || !living_user.mind)
 		return FALSE
+	// Freshly built consoles must find their hull before applying its crew lock.
+	if(!current_ship)
+		attempt_ship_connection()
 	if(!current_ship?.ship_team)
 		return TRUE // No ship team set up, allow access
 	if(current_ship.abandoned)
 		return TRUE // Abandoned ships allow anyone to access for claiming
 	return (living_user.mind in current_ship.ship_team.members)
+
+/// The interactive version of the crew check; UI status polling stays silent.
+/obj/machinery/computer/helm/proc/check_crew_access(mob/user)
+	if(is_crew_member(user))
+		return TRUE
+	balloon_alert(user, "crew access only!")
+	return FALSE
 
 /**
  * The distress-beacon switch.
@@ -682,11 +792,11 @@
 	playsound(src, 'sound/machines/terminal/terminal_alert.ogg', 50)
 	current_ship.push_helm_frame()
 
-/obj/machinery/computer/helm/LateInitialize()
+/obj/machinery/computer/helm/post_machine_initialize()
 	. = ..()
 	attempt_ship_connection()
 
-/obj/machinery/computer/helm/proc/calibrate_jump(inline = FALSE)
+/obj/machinery/computer/helm/proc/calibrate_jump(inline = FALSE, mob/user)
 	if(jump_allowed < 0)
 		say("Bluespace Jump Calibration offline. Please contact your system administrator.")
 		return
@@ -703,7 +813,7 @@
 		// bricked the console for the rest of the round with no way to tell.
 		say("Bluespace Jump sequence already underway.")
 		return
-	message_admins("[ADMIN_LOOKUPFLW(usr)] has initiated a bluespace jump in [ADMIN_VERBOSEJMP(src)]")
+	message_admins("[ADMIN_LOOKUPFLW(user || usr)] has initiated a bluespace jump in [ADMIN_VERBOSEJMP(src)]")
 	jump_timer = addtimer(CALLBACK(src, PROC_REF(jump_sequence), TRUE), JUMP_CHARGEUP_TIME, TIMER_STOPPABLE)
 	current_ship?.ship_notify("Bluespace jump calibration initialized. Calibration completion in [JUMP_CHARGEUP_TIME/600] minutes.", "BLUESPACE", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
 	calibrating = TRUE
@@ -755,7 +865,8 @@
 		reset_jump()
 		return
 	// Extract ship parts from all players on the ship before jumping
-	extract_ship_parts_from_ship(current_ship, "bluespace_jump")
+	var/parts_extracted = extract_ship_parts_from_ship(current_ship, "bluespace_jump")
+	ship_metric_jumping(current_ship, parts_extracted)
 	// ignore_crew: the jump is supposed to take the crew with it, and the console
 	// asked for confirmation before any of this started.
 	if(current_ship.destroy_ship(TRUE, ignore_crew = TRUE))
@@ -782,7 +893,10 @@
 
 	var/obj/structure/overmap/ship/ship = get_ship_from_atom(src)
 	if(!ship && last_resort)
-		stack_trace("Failed to connect a helm to its ship, this is almost certainly a bug!")
+		// An outpost's staged rebuild has no ship record until it is commissioned.
+		var/obj/docking_port/mobile/voidcrew/port = SSshuttle.get_containing_shuttle(src)
+		if(!istype(port) || !port.checkpoint_construction)
+			stack_trace("Failed to connect a helm to its ship, this is almost certainly a bug!")
 
 	set_current_ship(ship)
 	return !!current_ship
@@ -927,13 +1041,14 @@
 			var/datum/rumor_chart/chart = locate(params["chart"]) in current_ship.pending_rumors
 			if(!chart)
 				return
-			var/obj/structure/overmap/space_ruin/ruin = current_ship.reveal_pending_rumor(chart)
-			if(!ruin)
+			var/reveal_noun = chart.reveal_noun
+			var/obj/structure/overmap/site = current_ship.reveal_pending_rumor(chart)
+			if(!site)
 				say("ERROR: Unable to pin down the rumor's coordinates. Retry shortly.")
 				playsound(src, 'sound/machines/terminal/terminal_error.ogg', 30)
 				return
-			var/list/coords = ruin.get_relative_overmap_coords()
-			say("Rumor decrypted: rare signal located at ([coords[1]], [coords[2]]). Charted under Rumors.")
+			var/list/coords = site.get_relative_overmap_coords()
+			say("Rumor decrypted: [reveal_noun] located at ([coords[1]], [coords[2]]). Charted under Rumors.")
 			playsound(src, 'sound/machines/ping.ogg', 40)
 			return
 		if("reload_ship")
@@ -995,7 +1110,10 @@
 			var/mob/living/living_user = usr
 			if(!istype(living_user))
 				return
-			if(current_ship.claim_abandoned_ship(living_user))
+			var/form_new = choose_new_reputation_crew(living_user)
+			if(isnull(form_new) || QDELETED(current_ship) || !living_user.can_perform_action(src))
+				return
+			if(current_ship.claim_abandoned_ship(living_user, form_new))
 				playsound(src, 'sound/machines/terminal/terminal_on.ogg', 50, TRUE)
 				update_static_data(usr, ui)
 			else
@@ -1010,6 +1128,22 @@
 	switch(current_ship.state) // Ship state-limited topics
 		if(OVERMAP_SHIP_FLYING)
 			switch(action)
+				// A player outpost's ship bay fee (outpost_dock_fees.dm). Params are client data;
+				// the ship checks them against its quote.
+				if("approve_dock_fee")
+					var/mob/living/approver = usr
+					var/refusal = istype(approver) ? current_ship.approve_dock_fee(approver, params["ref"], params["variant"], params["amount"]) : "Crew authorization required."
+					if(refusal)
+						say(refusal)
+						playsound(src, 'sound/machines/terminal/terminal_error.ogg', 30)
+					return TRUE
+				if("decline_dock_fee")
+					var/mob/living/decliner = usr
+					var/refusal = istype(decliner) ? current_ship.decline_dock_fee(decliner, params["ref"]) : "Crew authorization required."
+					if(refusal)
+						say(refusal)
+						playsound(src, 'sound/machines/terminal/terminal_error.ogg', 30)
+					return TRUE
 				if("active_scan")
 					var/category = params["category"]
 					// active_scan() treats an unrecognised category as "no filter" and
@@ -1149,14 +1283,23 @@
 						current_ship.command_course(BURN_STOP)
 					return
 				if("bluespace_jump")
+					// Captain only, both to order a jump and to call one off.
+					if(!current_ship.is_ship_captain(usr))
+						say("ERROR: Bluespace jump requires the captain's authorisation.")
+						playsound(src, 'sound/machines/terminal/terminal_error.ogg', 30)
+						return
 					if(calibrating)
 						cancel_jump()
 						return
-					else
-						if(tgui_alert(usr, "Do you want to bluespace jump? Your ship and everything on it will be removed from the round.", "Jump Confirmation", list("Yes", "No")) != "Yes")
-							return
-						calibrate_jump()
+					if(current_ship.jump_vote_in_progress)
 						return
+					if(tgui_alert(usr, "Do you want to bluespace jump? Your ship and everything on it will be removed from the round. The crew will vote on it.", "Jump Confirmation", list("Yes", "No")) != "Yes")
+						return
+					// Re-checked after the prompt: the captain may have lost command while it was open.
+					if(QDELETED(src) || !current_ship?.is_ship_captain(usr) || calibrating)
+						return
+					current_ship.call_jump_vote(usr, src)
+					return
 				if("dock")
 					// Dock into whatever is actually here. Previously this refused
 					// outright whenever a ruin or planet shared the tile, so the only
@@ -1196,7 +1339,7 @@
 							playsound(src, 'sound/machines/terminal/terminal_error.ogg', 30)
 							return
 						current_ship.disengage_autopilot("docking", notify = FALSE)
-						current_ship.overmap_object_act(usr, dock_candidate)
+						current_ship.overmap_object_act(usr, dock_candidate, dock_variant = params["variant"])
 						return
 					current_ship.disengage_autopilot("docking", notify = FALSE)
 					// Only refusals come back as text; a dock that started is

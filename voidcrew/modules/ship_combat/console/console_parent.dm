@@ -13,7 +13,7 @@
 
 	/// Our ship reference
 	var/obj/structure/overmap/ship/current_ship
-	/// Currently locked target: an enemy ship or a raidable player outpost
+	/// Currently locked target: an enemy ship
 	var/obj/structure/overmap/target_ship
 	/// Target we're currently acquiring a lock on
 	var/obj/structure/overmap/targeting_ship
@@ -91,7 +91,7 @@
 	console_ambience = new(src, get_console_ambience_sounds())
 	console_ambience.start()
 
-/obj/machinery/computer/camera_advanced/ship_combat/LateInitialize()
+/obj/machinery/computer/camera_advanced/ship_combat/post_machine_initialize()
 	. = ..()
 	attempt_ship_connection()
 

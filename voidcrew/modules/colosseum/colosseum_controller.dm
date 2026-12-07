@@ -550,6 +550,8 @@
  * (if any) stays where it fell, the end-of-match sweep collects it.
  */
 /datum/colosseum_controller/proc/eliminate(datum/colosseum_contestant/entry, reason)
+	// VOIDCREW EDIT - resolving a contest can announce/restock through blocking say()/channels.
+	ALLOWED_TO_SLEEP(TRUE)
 	if(entry.eliminated)
 		return
 	entry.eliminated = TRUE
@@ -590,6 +592,8 @@
  * claim window + reset timers.
  */
 /datum/colosseum_controller/proc/resolve(list/datum/mind/winners)
+	// VOIDCREW EDIT - resolving a match announces/restocks through blocking say()/channels.
+	ALLOWED_TO_SLEEP(TRUE)
 	if(state != COLOSSEUM_STATE_LIVE)
 		return
 	stop_match_timer()
@@ -739,6 +743,7 @@
 		var/voucher_share = round(vouchers / shares) + (i <= (vouchers % shares) ? 1 : 0)
 		if(voucher_share)
 			new /obj/item/stack/trade_voucher(cases[i], voucher_share)
+	metric_colosseum_prizes(src, contestant_count, parts, credits, vouchers)
 
 /**
  * Claim window over: the vault unlocks for everyone and the dead are laid out
@@ -852,11 +857,11 @@
 		return
 	var/static/list/weapon_weights = list(
 		/obj/item/spear = 25,
-		/obj/item/knife/combat = 20,
+		/obj/item/knife/combat/survival = 20,
 		/obj/item/melee/baseball_bat = 20,
 		/obj/item/shield/riot = 10,
 		/obj/item/gun/ballistic/shotgun/doublebarrel = 10,
-		/obj/item/gun/energy/laser = 10,
+		/obj/item/gun/ballistic/automatic/pistol/m1911 = 10,
 		/obj/item/restraints/legcuffs/beartrap = 5,
 	)
 	var/obj/structure/closet/crate/weapon_crate = new()

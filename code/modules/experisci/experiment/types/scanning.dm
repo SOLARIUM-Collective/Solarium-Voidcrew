@@ -35,6 +35,7 @@
  *
  * Returns TRUE/FALSE as to if the necessary number of atoms have been scanned.
  */
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/experiment/scanning/is_complete()
 	. = TRUE
 	var/destructive = traits & EXPERIMENT_TRAIT_DESTRUCTIVE
@@ -42,15 +43,17 @@
 	for (var/req_atom in required_atoms)
 		var/list/seen = scanned[req_atom]
 		///typecache experiments work all the same whether it's destructive or not
+		// VOIDCREW EDIT START: research accepts shared progress beyond the goal and tracks typecache entries by type.
 		if(typecache)
 			//Some experiments share their scanned list with others (see fish), so the tally can overshoot
 			//this experiment's own requirement. An exact match would leave it uncompletable forever.
 			if(length(seen) < required_atoms[req_atom])
 				return FALSE
+		// VOIDCREW EDIT END
 			continue
-		if (destructive && (!(req_atom in scanned) || scanned[req_atom] < required_atoms[req_atom]))
+		if (destructive && (!(req_atom in scanned) || scanned[req_atom] < required_atoms[req_atom])) // VOIDCREW EDIT: research accepts shared progress beyond the goal and tracks typecache entries by type.
 			return FALSE
-		if (!destructive && (!seen || seen.len < required_atoms[req_atom]))
+		if (!destructive && (!seen || seen.len < required_atoms[req_atom])) // VOIDCREW EDIT: research accepts shared progress beyond the goal and tracks typecache entries by type.
 			return FALSE
 
 /**
@@ -59,6 +62,7 @@
  * This proc returns a string describing the number of atoms that
  * have been scanned as well as the target number of atoms.
  */
+// VOIDCREW EDIT END
 /datum/experiment/scanning/check_progress()
 	. = list()
 	for (var/atom_type in required_atoms)
@@ -109,9 +113,10 @@
  * Arguments:
  * * target - The atom to attempt to scan
  */
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/experiment/scanning/proc/experiment_requirements(datum/component/experiment_handler/experiment_handler, atom/target)
 	var/destructive = (traits & EXPERIMENT_TRAIT_DESTRUCTIVE)
-	var/typecache = (traits & EXPERIMENT_TRAIT_TYPECACHE)
+	var/typecache = (traits & EXPERIMENT_TRAIT_TYPECACHE) // VOIDCREW EDIT: research accepts shared progress beyond the goal and tracks typecache entries by type.
 	for (var/req_atom in required_atoms)
 		if (!istype(target, req_atom))
 			continue
@@ -119,11 +124,13 @@
 		var/selected
 		var/list/seen = scanned[req_atom]
 		//A typecache's entries are keyed by typepath, not by weakref, so a type already scanned must not be offered again.
-		if (typecache && length(seen) < required_atoms[req_atom] && !(target.type in seen))
+		if (typecache && length(seen) < required_atoms[req_atom] && !(target.type in seen)) // VOIDCREW EDIT: research accepts shared progress beyond the goal and tracks typecache entries by type.
 			selected = req_atom
+		// VOIDCREW EDIT START: research accepts shared progress beyond the goal and tracks typecache entries by type.
 		else if (!typecache && destructive && (req_atom in scanned) && scanned[req_atom] < required_atoms[req_atom])
 			selected = req_atom
 		else if (!typecache && !destructive && seen.len < required_atoms[req_atom] && !(WEAKREF(target) in seen))
+		// VOIDCREW EDIT END
 			selected = req_atom
 		// Run any additonal checks if necessary
 		if (selected && final_contributing_index_checks(experiment_handler, target, selected))
@@ -138,6 +145,7 @@
  * * target - The atom being scanned
  * * typepath - The typepath (selected index) of the target atom
  */
+// VOIDCREW EDIT END
 /datum/experiment/scanning/proc/final_contributing_index_checks(datum/component/experiment_handler/experiment_handler, atom/target, typepath)
 	return TRUE
 

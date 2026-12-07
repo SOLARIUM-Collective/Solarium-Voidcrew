@@ -1,0 +1,114 @@
+{
+  "rules": [
+    {
+      "label": "🧱 Код",
+      "description": "Исходники, скрипты и изменения кодового сабмодуля.",
+      "paths": ["*.dm", "*.ts", "*.tsx", "*.js", "*.jsx", "*.py", "*.ps1", "*.sh", "*.bat", "*.mjs", "*.cjs", "Astramilitarum"],
+      "text": ["\\b(?:исходн\\w* код|программирован\\w*|рефакторинг|refactor(?:ing)?)\\b"]
+    },
+    {
+      "label": "💬 TGUI",
+      "description": "Интерфейсы и оформление TGUI.",
+      "paths": ["tgui/*", "*/tgui/*", "*.tsx", "*.jsx", "*.scss", "*.css"],
+      "text": ["\\b(?:tgui|интерфейс\\w*|interface|user interface)\\b"]
+    },
+    {
+      "label": "🎨 Спрайты",
+      "description": "Графические ресурсы.",
+      "paths": ["*.dmi", "*.png", "*.svg", "*.webp"],
+      "text": ["\\b(?:спрайт\\w*|sprite[s]?|респр[аи]йт\\w*)\\b"]
+    },
+    {
+      "label": "🔊 Звуки",
+      "description": "Аудиофайлы и описанные звуковые изменения, включая сабмодули.",
+      "paths": ["*.ogg", "*.wav", "*.mp3", "*.flac", "sound/*", "*/sound/*"],
+      "text": ["\\b(?:звук\\w*|озвуч\\w*|голосов\\w*|аудио|sound[s]?|audio|voice[s]?|scream[s]?)\\b"]
+    },
+    {
+      "label": "🗺 Маппинг",
+      "description": "Карты и конфигурации карт.",
+      "paths": ["*.dmm", "_maps/*.json", "*/_maps/*.json"],
+      "text": ["\\b(?:мап{1,2}инг\\w*|mapping|перепланиров\\w*|карт[ауы] (?:корабл\\w*|аванпост\\w*|станци\\w*))\\b"]
+    },
+    {
+      "label": "🚀 Корабли",
+      "description": "Корпуса, корабельные модули, сохранения и превью.",
+      "paths": ["_maps/voidcrew/ships/*", "_maps/voidcrew/ship_modules/*", "voidcrew/mapping/shuttles/*", "voidcrew/modules/ship_upgrades/*", "voidcrew/modules/ship_saves/*", "voidcrew/modules/ship_projects/*", "Astramilitarum/code/modules/ship_upgrades/*", "Horusheresy/ships/*", "tools/ship_previews/*"],
+      "text": ["\\b(?:корабл\\w*|корпус\\w* корабл\\w*|shipyard|ship hull[s]?|ship module[s]?|ship save[s]?)\\b"]
+    },
+    {
+      "label": "🏔 Руинки",
+      "description": "Карты и определения руин.",
+      "paths": ["*/RandomRuins/*", "*/ruins/*"],
+      "text": ["\\b(?:руин\\w*|ruin[s]?)\\b"]
+    },
+    {
+      "label": "🏭 Github",
+      "description": "GitHub Actions и проверки CI.",
+      "paths": [".github/*", "tools/ci/*"],
+      "text": ["\\b(?:github actions|workflow[s]?|воркфлоу|ci/cd)\\b"]
+    },
+    {
+      "label": "📌 Зависимости",
+      "description": "Манифесты и версии зависимостей.",
+      "paths": ["*package.json", "*bun.lock*", "*yarn.lock", "*package-lock.json", "*pnpm-lock.yaml", "*requirements*.txt", "*Cargo.toml", "*Cargo.lock", ".github/dependabot.yml"],
+      "title": ["^build\\(deps", "\\b(?:обнов\\w* зависимост\\w*|bump[s]?|dependency update|dependencies)\\b"]
+    },
+    {
+      "label": "📚 SQL",
+      "description": "Схемы, миграции и изменения базы данных.",
+      "paths": ["SQL/*", "*.sql", "code/controllers/subsystem/dbcore.dm"],
+      "text": ["\\b(?:sql|бд|баз[ауы] данных|миграци\\w* (?:баз\\w*|бд)|database|schema migration[s]?)\\b"]
+    },
+    {
+      "label": "🔮 Конфиги",
+      "description": "Настройки сервера, инструментов и карт.",
+      "paths": ["config/*", "*/config/*", "*.toml", ".tgs.yml", ".editorconfig", "_maps/*.json", "*/_maps/*.json"],
+      "text": ["\\b(?:конфиг\\w*|конфигураци\\w*|configuration)\\b"]
+    },
+    {
+      "label": "🗃 DME Edit",
+      "description": "Изменён состав компилируемых файлов проекта.",
+      "paths": ["*.dme"]
+    },
+    {
+      "label": "👮‍♂️ Админ",
+      "description": "Инструменты игровой администрации.",
+      "paths": ["*/admin/*", "*/admin_*.dm"],
+      "text": ["\\b(?:админ\\w*|администраци\\w*|admin(?:istrator)?(?: tools?)?)\\b"]
+    },
+    {
+      "label": "documentation",
+      "description": "Документация.",
+      "paths": ["*.md", "*.rst", "*.adoc", "docs/*", "wiki/content/*"]
+    },
+    {
+      "label": "⭐ Новое",
+      "aliases": ["enhancement"],
+      "description": "Явно заявлена новая функциональность.",
+      "title": ["^\\s*feat(?:ure)?(?:\\([^)]*\\))?[!:]", "^\\s*(?:add|introduce|implement)\\b"],
+      "text": ["\\b(?:добавлен[аоы]?|добавил[аи]?|реализован[аоы]?|внедр[её]н[аоы]?|new features?)\\b"]
+    },
+    {
+      "label": "🚨 Баг",
+      "aliases": ["bug", "Баг"],
+      "description": "Явно заявлено исправление ошибки; не дублирует bug и Баг.",
+      "title": ["^\\s*(?:fix|bugfix|hotfix)(?:\\([^)]*\\))?[!: ]", "\\b(?:багфикс|почин\\w*|исправ\\w*)\\b"],
+      "text": ["\\b(?:исправлен[аоы]?|устран[её]н[аоы]?|fix(?:es|ed)?\\s+#\\d+|bug\\s*fix)\\b"]
+    },
+    {
+      "label": "🆙 Обновление апстрима",
+      "aliases": ["📢 Обновление с UPSTREAM'ом"],
+      "description": "Перенос изменений Voidcrew; вторая похожая метка остаётся ручной.",
+      "branch": ["^(?:upstream[/_-]|mirror/upstream-)"],
+      "title": ["^upstream\\b", "\\b(?:merge|sync|update|import|перенос\\w*|обнов\\w*)\\b.{0,60}\\b(?:upstream|апстрим\\w*|voidcrew)\\b"],
+      "text": ["\\b(?:перенесен[аоы]?|перенес[её]н[аоы]?|перенос\\w*|обновлен[аоы]?|обновление|подтягива\\w*)\\b.{0,60}\\b(?:upstream|апстрим\\w*)\\b"]
+    },
+    {
+      "label": "🧲 Зеркало",
+      "description": "Зеркальные PR, а не инструменты зеркалирования карт.",
+      "branch": ["^mirror/", "^upstream[-_]mirror"],
+      "title": ["\\[(?:mirror|зеркало)\\]", "^зеркальн\\w*\\s+(?:pr|пр)\\b", "^mirror(?:ed)?\\s+(?:pr|pull request)\\b"]
+    }
+  ]
+}

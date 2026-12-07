@@ -84,8 +84,12 @@ export type Job = {
 
 export type Quirk = {
   description: string;
-  icon: string;
+  display_name?: string; // SOLARIUM EDIT: localized career-class label.
+  // VOIDCREW EDIT: SOLARIUM - the server may send a quirk without an icon.
+  icon: string | null;
   name: string;
+  // SOLARIUM EDIT: display class bonuses, including the English label for the terminal UI.
+  skill_bonuses?: { name: string; name_en?: string; level: number }[];
   value: number;
   customizable: boolean;
   customization_options?: string[];
@@ -97,6 +101,13 @@ export type QuirkInfo = {
   quirk_blacklist: string[][];
   points_enabled: boolean;
 };
+
+// SOLARIUM EDIT START: optional career-class server catalogue.
+export type AstramilitarumClassInfo = {
+  class_names: string[];
+  class_info: Record<string, Quirk>;
+};
+// SOLARIUM EDIT END
 
 export enum RandomSetting {
   AntagOnly = 1,
@@ -130,12 +141,15 @@ export enum PrefsWindow {
 }
 
 export type PreferencesMenuData = {
-  character_preview_view: string;
+  character_preview_image: string;
   character_profiles: (string | null)[];
 
   character_preferences: {
     clothing: Record<string, string>;
     features: Record<string, string>;
+    character_basics: Record<string, unknown>;
+    ooc_preferences: Record<string, unknown>;
+    silicon_preferences: Record<string, unknown>;
     game_preferences: Record<string, unknown>;
     non_contextual: {
       random_body: RandomSetting;
@@ -186,6 +200,7 @@ export type PreferencesMenuData = {
   window: PrefsWindow;
 
   // Voidcrew ship category preferences (from middleware ui_data)
+  // VOIDCREW EDIT: preferences carries ship role categories and priorities.
   ship_category_preferences?: Record<string, JobPriority>;
 };
 
@@ -198,6 +213,8 @@ export type ServerData = {
     types: Record<string, Name>;
   };
   quirks: QuirkInfo;
+  // SOLARIUM EDIT: Astramilitarum career classes (from module middleware constant data)
+  astramilitarum_classes?: AstramilitarumClassInfo;
   random: {
     randomizable: string[];
   };
@@ -206,8 +223,10 @@ export type ServerData = {
   };
   species: Record<string, Species>;
   // Voidcrew ship categories (from middleware constant data)
+  // VOIDCREW EDIT START: preferences carries ship role categories and priorities.
   ship_categories?: {
     ship_categories: string[];
   };
+  // VOIDCREW EDIT END
   [otherKey: string]: unknown;
 };

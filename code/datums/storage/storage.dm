@@ -364,6 +364,14 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 	SET_PLANE_IMPLICIT(thing, initial(thing.plane))
 	thing.mouse_opacity = initial(thing.mouse_opacity)
 	thing.screen_loc = null
+	// SOLARIUM EDIT START: restore the loose stack's count after removing it from storage.
+#ifdef ASTRAMILITARUM
+	if(isammocasing(thing))
+		var/obj/item/ammo_casing/casing = thing
+		thing.maptext = casing.get_stack_count_maptext() || ""
+		return
+#endif
+	// SOLARIUM EDIT END
 	if(thing.maptext)
 		thing.maptext = ""
 
@@ -392,6 +400,13 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 		if(messages && user)
 			user.balloon_alert(user, "closed!")
 		return FALSE
+
+	// SOLARIUM EDIT START: whole ammunition stacks require compatible storage.
+#ifdef ASTRAMILITARUM
+	if(isammocasing(to_insert) && !ammo_stack_can_be_stored(to_insert, src, user, messages))
+		return FALSE
+#endif
+	// SOLARIUM EDIT END
 
 	if((to_insert == parent) || (to_insert == real_location))
 		return FALSE
@@ -524,7 +539,7 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 /datum/storage/proc/handle_mass_pickup(mob/user, list/things, atom/thing_loc, list/rejections, datum/progressbar/progress)
 	for(var/obj/item/thing in things)
 		things -= thing
-		if(thing.loc != thing_loc)
+		if(thing.loc != thing_loc && !(istype(thing.loc, /obj/structure/slime_extract_pile) && thing.loc.loc == thing_loc)) // VOIDCREW EDIT: bulk collection can reach piled cores on this turf.
 			continue
 		if(thing.type in rejections) // To limit bag spamming: any given type only complains once
 			continue
@@ -700,7 +715,7 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 /datum/storage/proc/remove_and_refresh(atom/movable/gone)
 	SIGNAL_HANDLER
 
-	for(var/mob/user as anything in is_using)
+	for(var/mob/user in is_using) // VOIDCREW EDIT: typed loop skips nulls a hard-deleted viewer leaves behind
 		if(user.client)
 			var/client/cuser = user.client
 			cuser.screen -= gone
@@ -745,7 +760,7 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
  */
 /datum/storage/proc/collect_on_turf(obj/item/thing, mob/user)
 	var/atom/holder = thing.loc
-	var/list/pick_up = holder.contents.Copy()
+	var/list/pick_up = expand_slime_extract_piles(holder.contents).Copy() // VOIDCREW EDIT: include the actual cores inside floor piles.
 
 	if(collection_mode == COLLECT_SAME)
 		pick_up = typecache_filter_list(pick_up, typecacheof(thing.type))
@@ -898,6 +913,13 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 		if(isstack(thing))
 			var/obj/item/stack/things = thing
 			total_amnt = things.amount
+		// SOLARIUM EDIT START: count all rounds in a stored stack.
+#ifdef ASTRAMILITARUM
+		else if(isammocasing(thing))
+			var/obj/item/ammo_casing/casing = thing
+			total_amnt = casing.amount
+#endif
+		// SOLARIUM EDIT END
 
 		if(!toreturn["[thing.type]-[thing.name]"])
 			toreturn["[thing.type]-[thing.name]"] = new /datum/numbered_display(thing, total_amnt)
@@ -926,12 +948,14 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 	return open_storage_on_signal(source, user) ? CLICK_ACTION_SUCCESS : NONE
 
 /// Opens the storage to the mob, showing them the contents to their UI.
+// VOIDCREW EDIT START - PR #284: Port MonkeStation soft-crit item use.
 /datum/storage/proc/open_storage(mob/living/to_show)
 	if(isobserver(to_show))
 		show_contents(to_show)
 		return FALSE
 
-	if(!isliving(to_show) || !to_show.can_perform_action(parent, ALLOW_RESTING | FORBID_TELEKINESIS_REACH))
+	// VOIDCREW EDIT: Allow storage access during soft crit via incapacitated_except_softcrit().
+	if(!isliving(to_show) || !to_show.can_perform_action(parent, ALLOW_RESTING | FORBID_TELEKINESIS_REACH | ALLOW_SOFT_CRIT))
 		return FALSE
 
 	//because of the check above, it's safe to assume we're living now.
@@ -972,6 +996,7 @@ GLOBAL_LIST_EMPTY(cached_storage_typecaches)
 
 
 /// Async version of putting something into a mobs hand.
+// VOIDCREW EDIT END
 /datum/storage/proc/put_in_hands_async(mob/to_show, obj/item/toremove)
 	if(!to_show.put_in_hands(toremove))
 		if(!silent)

@@ -8,6 +8,7 @@ SUBSYSTEM_DEF(radiation)
 	/// Do not interact with this directly, use `radiation_pulse` instead.
 	var/list/datum/radiation_pulse_information/processing = list()
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/controller/subsystem/radiation/fire(resumed)
 	while (processing.len)
 		var/datum/radiation_pulse_information/pulse_information = processing[1]
@@ -15,6 +16,7 @@ SUBSYSTEM_DEF(radiation)
 		// A null source_ref must be dropped, not runtimed on: a runtime aborts fire()
 		// before the Cut(), so the same entry would wedge the whole queue forever.
 		var/datum/weakref/source_ref = pulse_information.source_ref
+		// VOIDCREW EDIT: Tolerate a radiation source deleted before the pulse resolves its weak reference.
 		var/atom/source = source_ref?.resolve()
 		if (isnull(source))
 			processing.Cut(1, 2)
@@ -27,6 +29,7 @@ SUBSYSTEM_DEF(radiation)
 
 		processing.Cut(1, 2)
 
+// VOIDCREW EDIT END
 /datum/controller/subsystem/radiation/stat_entry(msg)
 	msg = "Pulses:[processing.len]"
 	return ..()

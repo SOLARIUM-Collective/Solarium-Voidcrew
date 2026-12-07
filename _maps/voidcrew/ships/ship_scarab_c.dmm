@@ -127,12 +127,16 @@
 /obj/structure/cable,
 /turf/open/floor/iron/dark,
 /area/shuttle/voidcrew/scarab/bridge/c)
-"ez" = (
-/obj/modular_map_root/ship_upgrade{
-	key = "scarab_med"
+"dX" = (
+/obj/machinery/light/small/directional/south,
+/obj/effect/turf_decal/tile/dark_blue/anticorner/contrasted{
+	dir = 8
 	},
-/turf/open/floor/plating,
-/area/shuttle/voidcrew/scarab/medbay/c)
+/obj/structure/sign/poster/official/do_not_question/directional/south,
+/obj/machinery/airalarm/directional/west,
+/obj/structure/closet/secure_closet/captains,
+/turf/open/floor/iron/dark,
+/area/shuttle/voidcrew/scarab/captains_office/c)
 "eE" = (
 /obj/machinery/door/airlock/external,
 /obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
@@ -259,6 +263,13 @@
 "gH" = (
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/scarab/engineering/c)
+"gJ" = (
+/obj/modular_map_root/ship_upgrade{
+	footprint = "########/########/########/########/#######./......#.";
+	key = "scarab_engineering"
+	},
+/turf/open/floor/plating,
+/area/shuttle/voidcrew/scarab/engineering/c)
 "hq" = (
 /obj/structure/cable,
 /obj/effect/turf_decal/tile/dark_green/half{
@@ -319,6 +330,13 @@
 /obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2,
 /turf/open/floor/pod,
 /area/shuttle/voidcrew/scarab/dormitories/c)
+"iq" = (
+/obj/modular_map_root/ship_upgrade{
+	footprint = ".#####./.######/#######/#######/#######/#######";
+	key = "scarab_cargo"
+	},
+/turf/open/floor/plating,
+/area/shuttle/voidcrew/scarab/cargo_bay/c)
 "iC" = (
 /obj/effect/turf_decal/stripes/box,
 /obj/machinery/door/window/brigdoor/right/directional/east{
@@ -455,6 +473,13 @@
 "le" = (
 /turf/closed/wall/mineral/titanium/survival,
 /area/shuttle/voidcrew/scarab/dormitories/c)
+"lt" = (
+/obj/modular_map_root/ship_upgrade{
+	footprint = "...##.../...##.../########/########/########/########";
+	key = "scarab_common"
+	},
+/turf/open/floor/plating,
+/area/shuttle/voidcrew/scarab/commons/c)
 "lv" = (
 /obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
 	dir = 10
@@ -491,6 +516,13 @@
 	},
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/scarab/engines/c)
+"lU" = (
+/obj/modular_map_root/ship_upgrade{
+	footprint = ".#./###/###/.##";
+	key = "scarab_med"
+	},
+/turf/open/floor/plating,
+/area/shuttle/voidcrew/scarab/medbay/c)
 "mb" = (
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/scarab/commons/c)
@@ -591,12 +623,6 @@
 	},
 /turf/open/floor/iron,
 /area/shuttle/voidcrew/scarab/dormitories/c)
-"mY" = (
-/obj/modular_map_root/ship_upgrade{
-	key = "scarab_common"
-	},
-/turf/open/floor/plating,
-/area/shuttle/voidcrew/scarab/commons/c)
 "np" = (
 /obj/machinery/atmospherics/pipe/smart/simple/scrubbers/hidden/layer2{
 	dir = 10
@@ -984,12 +1010,6 @@
 /obj/structure/cable,
 /turf/open/floor/plating/airless,
 /area/shuttle/voidcrew/scarab/captains_office/c)
-"xg" = (
-/obj/modular_map_root/ship_upgrade{
-	key = "scarab_engineering"
-	},
-/turf/open/floor/plating,
-/area/shuttle/voidcrew/scarab/engineering/c)
 "xo" = (
 /obj/effect/spawner/structure/window/survival_pod,
 /obj/machinery/door/poddoor/shutters/preopen{
@@ -1242,16 +1262,6 @@
 	},
 /turf/open/floor/iron/smooth,
 /area/shuttle/voidcrew/scarab/engines/c)
-"Fq" = (
-/obj/machinery/light/small/directional/south,
-/obj/effect/turf_decal/tile/dark_blue/anticorner/contrasted{
-	dir = 8
-	},
-/obj/structure/sign/poster/official/do_not_question/directional/south,
-/obj/machinery/airalarm/directional/west,
-/obj/structure/closet/secure_closet/captains,
-/turf/open/floor/iron/dark,
-/area/shuttle/voidcrew/scarab/captains_office/c)
 "GT" = (
 /obj/effect/turf_decal/tile/dark_red/fourcorners,
 /turf/open/floor/iron/dark,
@@ -1270,6 +1280,21 @@
 /obj/effect/turf_decal/tile/dark_green/full,
 /turf/open/floor/iron/textured_large,
 /area/shuttle/voidcrew/scarab/dormitories/c)
+"Ho" = (
+/obj/structure/table/wood,
+/obj/effect/turf_decal/tile/dark_blue/half/contrasted,
+/obj/item/reagent_containers/cup/glass/mug{
+	pixel_x = -4
+	},
+/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
+	dir = 5
+	},
+/obj/item/gun/energy/e_gun/mini{
+	pixel_y = 3;
+	pixel_x = 2
+	},
+/turf/open/floor/iron/dark,
+/area/shuttle/voidcrew/scarab/captains_office/c)
 "HW" = (
 /obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
 	dir = 4
@@ -1684,12 +1709,6 @@
 /obj/machinery/pipedispenser,
 /turf/open/floor/iron/smooth,
 /area/shuttle/voidcrew/scarab/engines/c)
-"Sz" = (
-/obj/modular_map_root/ship_upgrade{
-	key = "scarab_cargo"
-	},
-/turf/open/floor/plating,
-/area/shuttle/voidcrew/scarab/cargo_bay/c)
 "SY" = (
 /obj/structure/cable,
 /obj/effect/spawner/structure/window/reinforced/plasma,
@@ -1845,21 +1864,6 @@
 	},
 /turf/open/floor/iron/smooth_large,
 /area/shuttle/voidcrew/scarab/engines/c)
-"Wk" = (
-/obj/structure/table/wood,
-/obj/effect/turf_decal/tile/dark_blue/half/contrasted,
-/obj/item/reagent_containers/cup/glass/mug{
-	pixel_x = -4
-	},
-/obj/machinery/atmospherics/pipe/smart/simple/supply/hidden/layer4{
-	dir = 5
-	},
-/obj/item/gun/energy/e_gun/mini{
-	pixel_y = 3;
-	pixel_x = 2
-	},
-/turf/open/floor/iron/dark,
-/area/shuttle/voidcrew/scarab/captains_office/c)
 "WB" = (
 /obj/machinery/door/airlock/command{
 	name = "Bridge"
@@ -2176,14 +2180,14 @@ QV
 QV
 QV
 QV
-Sz
+iq
 QV
 hv
 To
 wA
 gH
 gH
-xg
+gJ
 gH
 gH
 Rz
@@ -2355,7 +2359,7 @@ mb
 mb
 mb
 mb
-mY
+lt
 Lo
 kT
 Ih
@@ -2446,7 +2450,7 @@ mb
 mb
 kb
 at
-ez
+lU
 at
 at
 Oo
@@ -2515,7 +2519,7 @@ ga
 qj
 Iy
 HW
-Fq
+dX
 MK
 gD
 gD
@@ -2537,7 +2541,7 @@ wD
 sz
 mu
 pW
-Wk
+Ho
 MQ
 gD
 gD

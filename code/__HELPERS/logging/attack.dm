@@ -28,8 +28,10 @@
 
 	var/postfix = "[sobject][saddition][hp]"
 	// VOIDCREW: ranged attacks can cross hulls; preserve the target's location too.
+	// VOIDCREW EDIT START: Record the target ship and overmap zone for cross-hull attacks (voidcrew/modules/admin).
 	if(target && target != user)
 		postfix += " \[Target location: [overmap_zone_log_context(target)]\]"
+	// VOIDCREW EDIT END
 
 	var/message = "[what_done] [starget][postfix]"
 	user.log_message(message, LOG_ATTACK, color="red")
@@ -37,6 +39,8 @@
 	if(user != target)
 		var/reverse_message = "was [what_done] by [ssource][postfix]"
 		target.log_message(reverse_message, LOG_VICTIM, color="orange", log_globally=FALSE)
+
+	metric_combat_hit(user, target, what_done, object) // VOIDCREW EDIT ADDITION - hit and kill round metrics, voidcrew/modules/metrics/combat_metrics.dm
 
 /**
  * log_wound() is for when someone is *attacked* and suffers a wound. Note that this only captures wounds from damage, so smites/forced wounds aren't logged, as well as demotions like cuts scabbing over

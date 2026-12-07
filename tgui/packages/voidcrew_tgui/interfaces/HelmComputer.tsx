@@ -33,6 +33,7 @@ import type { BooleanLike } from 'tgui-core/react';
 
 import { resolveAsset } from '../../tgui/assets';
 import { useBackend } from '../backend';
+import { TutorialFocus } from '../components/TutorialFocus';
 import { Window } from '../layouts';
 import {
   type CourseSegment,
@@ -166,6 +167,7 @@ type Engine = {
   fuel: number;
   maxFuel: number;
   enabled: BooleanLike;
+  blocked: BooleanLike;
   ref: string;
 };
 
@@ -217,12 +219,34 @@ type DockOption = {
   /** REF() of the overmap object to dock with, or null for empty space. */
   ref: string | null;
   isEmpty: BooleanLike;
+  variant?: string;
+  /** Short action label when the contact's name is already displayed. */
+  label?: string;
+  /** Docking fee for this option in credits; 0 or absent when free or exempt. */
+  fee?: number;
+};
+
+/**
+ * An outpost's docking fee waiting for approval. The captain (or, with no live
+ * captain, any crew) approves it here; the ship account pays on arrival.
+ */
+type DockFeeQuote = {
+  outpost: string;
+  ref: string;
+  variant: string;
+  amount: number;
+  /** The ship account's balance. */
+  balance: number;
+  canApprove: BooleanLike;
 };
 
 type Data = {
+  /** The tutorial checklist's focus key for this window (TutorialFocus), or null. */
+  tutorial_focus?: string | null;
   isViewer: BooleanLike;
   isNotCrew: BooleanLike;
   isAbandoned: BooleanLike;
+  isRetired: BooleanLike;
   shipInfo: { name: string; class: string; mass: number };
   chart: {
     size: number;
@@ -302,6 +326,8 @@ type Data = {
   zone_advisory: { label: string; critical: BooleanLike } | null;
 
   calibrating: BooleanLike;
+  isCaptain: BooleanLike;
+  jumpVote: BooleanLike;
   undockCooldown: BooleanLike;
   undockCooldownRemaining: number;
   undockLocked: BooleanLike;
@@ -321,6 +347,7 @@ type Data = {
   nebulaHideRemaining: number;
   canLand: BooleanLike;
   dockOptions: DockOption[];
+  dockFeeQuote?: DockFeeQuote | null;
   autopilot: Autopilot;
   /** This ship's own distress beacon. Everyone else's rides the contact set. */
   distress: {
@@ -508,6 +535,8 @@ const contactKey = (contact: Pick<Contact, 'ref' | 'contactRef'>) =>
  * button already does the job.
  */
 const DOCKABLE_KINDS: ContactKind[] = ['planet', 'ruin', 'outpost'];
+/** OUTPOST_DOCK_VARIANT_BAY: a crew outpost's ship bay berth. */
+const DOCK_VARIANT_BAY = 'ship_bay';
 const canTravelDock = (contact: Contact) =>
   DOCKABLE_KINDS.includes(contact.kind) && contact.dist > 0 && !!contact.target;
 
@@ -1023,6 +1052,7 @@ const Faceplate = () => {
               onClose={() => setMenu(null)}
             />
           )}
+          <DockFeeQuoteCard />
           {!!dockMenu && (
             <DockPickerMenu
               left={dockMenu.left}
@@ -1458,14 +1488,16 @@ const FuelStack = () => {
               <span
                 className="Helm__engineFuel"
                 style={{
-                  color: !engine.enabled
-                    ? '#3a474b'
-                    : percent < 40
-                      ? '#d9a230'
-                      : '#f2a341',
+                  color: engine.blocked
+                    ? '#cf4a38'
+                    : !engine.enabled
+                      ? '#3a474b'
+                      : percent < 40
+                        ? '#d9a230'
+                        : '#f2a341',
                 }}
               >
-                {percent}%
+                {engine.blocked ? 'Blocked' : `${percent}%`}
               </span>
             </div>
           );
@@ -1702,9 +1734,9 @@ const bandOf = (
   ringMiddle: number,
 ) => {
   const normalized = Math.hypot(tileX - centre, tileY - centre) / maxRadius;
-  if (normalized < ringInner) return 2;
+  if (normalized < ringInner) return 0;
   if (normalized < ringMiddle) return 1;
-  return 0;
+  return 2;
 };
 
 type DriftTile = { x: number; y: number; step: number };
@@ -2248,9 +2280,9 @@ const Chart = () => {
   const centre = chart?.centre ?? Math.round((size + 1) / 2);
   const maxRadius = (size - 1) / 2;
   const rings: [number, string][] = [
-    [maxRadius, '#59b871'],
+    [maxRadius, '#cf4a38'],
     [(chart?.ringMiddle ?? 0.66) * maxRadius, '#d9a230'],
-    [(chart?.ringInner ?? 0.33) * maxRadius, '#cf4a38'],
+    [(chart?.ringInner ?? 0.33) * maxRadius, '#59b871'],
   ];
 
   const vector = DIR_VECTOR[burnDirection];
@@ -2269,6 +2301,10 @@ const Chart = () => {
   const onScreen = (tileX: number, tileY: number) =>
     Math.abs(tileX - cameraTileX) <= zoomSpan / 2 + 4 &&
     Math.abs(tileY - cameraTileY) <= zoomSpan / 2 + 4;
+  const shownContacts = waypoints.filter((contact) =>
+    onScreen(contact.x, contact.y),
+  );
+  const rows = labelRows(shownContacts, selected);
   const course = autopilot?.engaged ? (autopilot.path ?? []) : [];
   // Uncontrolled drift extrapolation is misleading while autopilot owns steering.
   const showDrift = !!drift && !autopilot?.engaged;
@@ -2493,9 +2529,7 @@ const Chart = () => {
                   />
                 ))}
 
-              {waypoints
-                .filter((contact) => onScreen(contact.x, contact.y))
-                .map((contact) => {
+              {shownContacts.map((contact) => {
                   const key = contactKey(contact);
                   return (
                     <ContactMark
@@ -2504,6 +2538,7 @@ const Chart = () => {
                       cx={toX(contact.x)}
                       cy={toY(contact.y)}
                       scale={markScale}
+                      labelRow={rows.get(key) ?? 0}
                       inRange={!!contact.live}
                       selected={selected === key}
                       onSelect={() => select(key)}
@@ -2987,26 +3022,81 @@ const DestinationMark = ({ cx, cy, scale }: { cx: number; cy: number; scale: num
   </g>
 );
 
+/**
+ * Whether a contact's name is written on the chart. Nebulas and storms spread
+ * across whole banks of tiles, so labelling every one buries the chart in
+ * repeated names. They read as a field from the glyphs alone; the name comes
+ * back on click, and the drawer always has it.
+ */
+const contactLabelled = (contact: Contact, selected: boolean) =>
+  selected || (contact.kind !== 'nebula' && contact.kind !== 'hazard');
+
+/** Kinds that are the place itself; marks pinned on a place (bounties, missions, rumours) list under its name */
+const PLACE_KINDS: ContactKind[] = [
+  'planet',
+  'ruin',
+  'outpost',
+  'ship',
+  'distress',
+];
+
+/**
+ * Which line under its tile each labelled contact's name goes on, by contact
+ * key. Names sharing a tile (a planet and the bounty pinned on it) stack
+ * downward instead of printing over each other; the place keeps the top line.
+ */
+const labelRows = (contacts: Contact[], selectedKey: string | null) => {
+  const perTile = new Map<string, number>();
+  const rows = new Map<string, number>();
+  const placesFirst = [...contacts].sort(
+    (a, b) =>
+      Number(!PLACE_KINDS.includes(a.kind)) -
+      Number(!PLACE_KINDS.includes(b.kind)),
+  );
+  for (const contact of placesFirst) {
+    const key = contactKey(contact);
+    if (!contactLabelled(contact, selectedKey === key)) {
+      continue;
+    }
+    const tile = `${contact.x},${contact.y}`;
+    const row = perTile.get(tile) ?? 0;
+    perTile.set(tile, row + 1);
+    rows.set(key, row);
+  }
+  return rows;
+};
+
+/** Screen units between two stacked names under one tile */
+const LABEL_LINE = 11;
+
 const ContactMark = (props: {
   contact: Contact;
   cx: number;
   cy: number;
   scale: number;
+  /** Which line under the tile its name goes on (labelRows()) */
+  labelRow: number;
   inRange: boolean;
   selected: boolean;
   onSelect: () => void;
   onHover: (entered: boolean) => void;
   onMenu: (event: React.MouseEvent) => void;
 }) => {
-  const { contact, cx, cy, scale, inRange, selected, onSelect, onHover, onMenu } =
-    props;
+  const {
+    contact,
+    cx,
+    cy,
+    scale,
+    labelRow,
+    inRange,
+    selected,
+    onSelect,
+    onHover,
+    onMenu,
+  } = props;
   const unknown = contact.kind === 'ship' && !contact.identified;
   const colour = contactColour(contact);
-  // Nebulas and storms spread across whole banks of tiles, so labelling every
-  // one buries the chart in repeated names. They read as a field from the
-  // glyphs alone; the name comes back on click, and the drawer always has it.
-  const labelled =
-    selected || (contact.kind !== 'nebula' && contact.kind !== 'hazard');
+  const labelled = contactLabelled(contact, selected);
 
   return (
     <g
@@ -3072,7 +3162,7 @@ const ContactMark = (props: {
           // screen at every zoom. One SVG unit is only ~1.3 screen pixels here,
           // which is why the old 5.2 rendered at about six pixels.
           <text
-            y={15}
+            y={15 + labelRow * LABEL_LINE}
             textAnchor="middle"
             fill={colour}
             fontSize={10}
@@ -3218,6 +3308,8 @@ const ContactMenu = (props: {
     hint?: string;
     disabled?: boolean;
     onClick: () => void;
+    /** TutorialFocus key for this entry. */
+    focus?: string;
   }[] = [];
 
   if (unknown) {
@@ -3237,12 +3329,26 @@ const ContactMenu = (props: {
   }
 
   if (contact?.dist === 0 && contact.target) {
+    const variants = (data.dockOptions ?? []).filter(
+      (option) => option.ref === contact.target && option.variant,
+    );
     items.push({
-      label: 'Interact',
+      label: variants.length ? 'Dock at hangar' : 'Interact',
       hint: 'Shares our position',
       disabled: locked,
       onClick: () => act('act_overmap', { ship_to_act: contact.target }),
     });
+    for (const option of variants) {
+      items.push({
+        label: option.label ?? option.name,
+        hint: feeHint(option.fee) ?? 'Dock for ship construction',
+        disabled: locked || state !== 'flying',
+        onClick: () =>
+          act('dock', { target: option.ref, variant: option.variant }),
+        focus:
+          option.variant === DOCK_VARIANT_BAY ? 'helm_dock_bay' : undefined,
+      });
+    }
   }
 
   const blocked =
@@ -3324,19 +3430,20 @@ const ContactMenu = (props: {
         <div className="Helm__menuEmpty">No actions available</div>
       ) : (
         items.map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            className="Helm__menuItem"
-            disabled={item.disabled}
-            onClick={() => {
-              item.onClick();
-              onClose();
-            }}
-          >
-            <span className="Helm__menuLabel">{item.label}</span>
-            {!!item.hint && <span className="Helm__menuHint">{item.hint}</span>}
-          </button>
+          <TutorialFocus key={item.label} id={item.focus ?? ''}>
+            <button
+              type="button"
+              className="Helm__menuItem"
+              disabled={item.disabled}
+              onClick={() => {
+                item.onClick();
+                onClose();
+              }}
+            >
+              <span className="Helm__menuLabel">{item.label}</span>
+              {!!item.hint && <span className="Helm__menuHint">{item.hint}</span>}
+            </button>
+          </TutorialFocus>
         ))
       )}
     </div>
@@ -3373,19 +3480,96 @@ const DockPickerMenu = (props: {
         <div className="Helm__menuEmpty">Nothing to dock with</div>
       ) : (
         options.map((option) => (
-          <button
-            key={option.ref ?? 'empty'}
-            type="button"
-            className="Helm__menuItem"
-            onClick={() => {
-              act('dock', option.ref ? { target: option.ref } : {});
-              onClose();
-            }}
+          <TutorialFocus
+            key={`${option.ref ?? 'empty'}:${option.variant ?? 'default'}`}
+            id={option.variant === DOCK_VARIANT_BAY ? 'helm_dock_bay' : ''}
           >
-            <span className="Helm__menuLabel">{option.name}</span>
-          </button>
+            <button
+              type="button"
+              className="Helm__menuItem"
+              onClick={() => {
+                act('dock', option.ref ? { target: option.ref, variant: option.variant } : {});
+                onClose();
+              }}
+            >
+              <span className="Helm__menuLabel">{option.name}</span>
+              {!!feeHint(option.fee) && (
+                <span className="Helm__menuHint">{feeHint(option.fee)}</span>
+              )}
+            </button>
+          </TutorialFocus>
         ))
       )}
+    </div>
+  );
+};
+
+/** "N cr" for a priced option, else undefined. */
+const feeHint = (fee?: number | null) =>
+  Number(fee) > 0 ? `${Number(fee)} cr` : undefined;
+
+/**
+ * A pending docking fee, pinned over the foot of the chart so the crew can keep
+ * flying while the captain decides. Approve re-sends the dock request itself.
+ */
+const DockFeeQuoteCard = () => {
+  const { act, data } = useBackend<Data>();
+  const locked = useLocked();
+  const quote = data.dockFeeQuote;
+  if (!quote?.ref) return null;
+  const amount = Number(quote.amount) || 0;
+  const balance = Number(quote.balance) || 0;
+  const short = balance < amount;
+  const approveTitle = !quote.canApprove
+    ? 'Captain only'
+    : short
+      ? 'Ship account short'
+      : undefined;
+  return (
+    <div
+      className="Helm__menu"
+      role="alertdialog"
+      aria-label="Docking fee"
+      style={{
+        left: `${((GEOMETRY.CHART.x + GEOMETRY.CHART.w / 2 - 150) / FRAME.w) * 100}%`,
+        top: `${((GEOMETRY.CHART.y + GEOMETRY.CHART.h - 150) / FRAME.h) * 100}%`,
+        width: `${(300 / FRAME.w) * 100}%`,
+        maxWidth: 'none',
+      }}
+    >
+      <div className="Helm__menuHead">{quote.outpost || 'Outpost'}</div>
+      <div style={{ padding: '0.6cqw 0.7cqw' }}>
+        <div className="Helm__cardName">Docking fee {amount} cr</div>
+        {short ? (
+          <div className="Helm__cardMeta">Ship account short.</div>
+        ) : null}
+        <div className="Helm__overlayActions">
+          <button
+            type="button"
+            className="Helm__btn"
+            disabled={locked || !quote.canApprove}
+            title={approveTitle}
+            onClick={() =>
+              act('approve_dock_fee', {
+                ref: quote.ref,
+                variant: quote.variant,
+                amount,
+              })
+            }
+          >
+            Approve
+          </button>
+          <button
+            type="button"
+            className="Helm__btn"
+            disabled={locked || !quote.canApprove}
+            title={quote.canApprove ? undefined : 'Captain only'}
+            onClick={() => act('decline_dock_fee', { ref: quote.ref })}
+          >
+            Decline
+          </button>
+        </div>
+      </div>
     </div>
   );
 };
@@ -3884,6 +4068,7 @@ const ContactList = () => {
                    */}
                   {selected === key && !locked && (
                     <div className="Helm__rowActions">
+                      <DockVariantButtons target={contact.target} />
                       {contact.dist > 0 && (
                         <button
                           type="button"
@@ -3963,12 +4148,45 @@ const AtLocation = () => {
             }
             onClick={() => act('act_overmap', { ship_to_act: object.ref })}
           >
-            Interact
+            {(data.dockOptions ?? []).some(
+              (option) => option.ref === object.ref && option.variant,
+            )
+              ? 'Dock at hangar'
+              : 'Interact'}
           </button>
+          <DockVariantButtons target={object.ref} />
         </div>
       ))}
     </>
   );
+};
+
+/** Keep alternate berths reachable from the contact controls as well as Dock. */
+const DockVariantButtons = (props: { target?: string | null }) => {
+  const { act, data } = useBackend<Data>();
+  const locked = useLocked();
+  return (data.dockOptions ?? [])
+    .filter((option) => option.ref === props.target && option.variant)
+    .map((option) => (
+      <TutorialFocus
+        key={`${option.ref}:${option.variant}`}
+        id={option.variant === DOCK_VARIANT_BAY ? 'helm_dock_bay' : ''}
+      >
+        <button
+          type="button"
+          className="Helm__btn"
+          disabled={locked || data.state !== 'flying'}
+          title={feeHint(option.fee) ?? 'Dock for ship construction'}
+          onClick={(event) => {
+            event.stopPropagation();
+            act('dock', { target: option.ref, variant: option.variant });
+          }}
+        >
+          {option.label ?? option.name}
+          {Number(option.fee) > 0 ? ` · ${Number(option.fee)} cr` : ''}
+        </button>
+      </TutorialFocus>
+    ));
 };
 
 const Comms = () => {
@@ -4285,45 +4503,47 @@ const HelmRose = () => {
 
   return (
     <div className="Helm__rose">
-      <div className="Helm__roseGrid">
-        {ROSE_CELLS.map(([name, direction, rotation]) => {
-          const isStop = direction === BURN_STOP;
-          const lit = isStop
-            ? burnDirection === BURN_STOP
-            : commandedCourse === direction;
-          return (
-            <button
-              key={name}
-              type="button"
-              className={`Helm__dirBtn ${isStop ? 'Helm--stop' : ''} ${lit ? 'Helm--lit' : ''}`}
-              aria-label={isStop ? 'Brake' : `Fly ${name.toLowerCase()}`}
-              title={
-                isStop
-                  ? zone_transitioning
-                    ? 'Cancel zone transition'
-                    : burnDirection === BURN_STOP
-                      ? 'Braking, click to coast'
-                      : 'Brake'
-                  : lit
-                    ? `Flying ${name.toLowerCase()}, click to coast`
-                    : `Fly ${name.toLowerCase()}, drift is shed automatically`
-              }
-              disabled={isStop ? !flyable && !zone_transitioning : !canMove}
-              onClick={() =>
-                isStop ? act('stop') : act('change_heading', { dir: direction })
-              }
-            >
-              {isStop ? (
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                  <rect x={6} y={6} width={12} height={12} rx={1} />
-                </svg>
-              ) : (
-                <Arrow rotation={rotation} />
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <TutorialFocus id="helm_course">
+        <div className="Helm__roseGrid">
+          {ROSE_CELLS.map(([name, direction, rotation]) => {
+            const isStop = direction === BURN_STOP;
+            const lit = isStop
+              ? burnDirection === BURN_STOP
+              : commandedCourse === direction;
+            return (
+              <button
+                key={name}
+                type="button"
+                className={`Helm__dirBtn ${isStop ? 'Helm--stop' : ''} ${lit ? 'Helm--lit' : ''}`}
+                aria-label={isStop ? 'Brake' : `Fly ${name.toLowerCase()}`}
+                title={
+                  isStop
+                    ? zone_transitioning
+                      ? 'Cancel zone transition'
+                      : burnDirection === BURN_STOP
+                        ? 'Braking, click to coast'
+                        : 'Brake'
+                    : lit
+                      ? `Flying ${name.toLowerCase()}, click to coast`
+                      : `Fly ${name.toLowerCase()}, drift is shed automatically`
+                }
+                disabled={isStop ? !flyable && !zone_transitioning : !canMove}
+                onClick={() =>
+                  isStop ? act('stop') : act('change_heading', { dir: direction })
+                }
+              >
+                {isStop ? (
+                  <svg viewBox="0 0 24 24" fill="currentColor">
+                    <rect x={6} y={6} width={12} height={12} rx={1} />
+                  </svg>
+                ) : (
+                  <Arrow rotation={rotation} />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </TutorialFocus>
     </div>
   );
 };
@@ -4406,10 +4626,12 @@ const OpsButton = (props: {
   state?: 'armed' | 'active' | 'distress';
   title: string;
   onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  /** Extra classes, e.g. from TutorialFocus. */
+  className?: string;
 }) => (
   <button
     type="button"
-    className={`Helm__opBtn ${props.state ? `Helm--${props.state}` : ''}`}
+    className={`Helm__opBtn ${props.state ? `Helm--${props.state}` : ''} ${props.className ?? ''}`}
     disabled={props.disabled}
     title={props.title}
     onClick={props.onClick}
@@ -4451,6 +4673,8 @@ const OpsRow = () => {
     nebulaHideRemaining,
     zone_transitioning,
     calibrating,
+    isCaptain,
+    jumpVote,
     dockOptions,
     speed,
     dockAssistMaxSpeed,
@@ -4472,7 +4696,7 @@ const OpsRow = () => {
   const primaryDockOption = options[0];
   const dockName = primaryDockOption?.name ?? 'empty space';
   const runDock = (option?: DockOption) =>
-    act('dock', option?.ref ? { target: option.ref } : {});
+    act('dock', option?.ref ? { target: option.ref, variant: option.variant } : {});
 
   const undockDisabled =
     (state !== 'idle' && state !== 'undocking') ||
@@ -4535,68 +4759,77 @@ const OpsRow = () => {
         ? 'Auto-stop and hold position here in empty space'
         : 'Hold position here in empty space';
     }
-    return autoStopping
+    const fee = feeHint(primaryDockOption?.fee);
+    const reason = autoStopping
       ? `Auto-stop and dock with ${dockName}`
       : `Dock with ${dockName}`;
+    return fee ? `${reason} (${fee})` : reason;
   };
 
   return (
     <div className="Helm__ops">
-      <OpsButton
-        label="Undock"
-        // The countdown belongs on the face of the button, not only in its
-        // tooltip: "moorings" next to a dead button says nothing about why.
-        sub={
-          undockWarmup
-            ? `${deciToSeconds(undockWarmupRemaining)}s`
-            : undockCooldown
-              ? `hold ${deciToSeconds(undockCooldownRemaining)}s`
-              : undockLocked
-                ? `locked ${deciToSeconds(undockLockoutRemaining)}s`
-                : integrityLockout
-                  ? `recert ${deciToClock(integrityLockoutRemaining)}`
-                  : cargoShuttlePresent
-                    ? 'shuttle aboard'
-                    : manoeuvring
-                      ? `${state}…`
-                      : 'moorings'
-        }
-        path="M9 4h6v4h5v12H4V8h5V4zm3 5v7m0 0l-3-3m3 3l3-3"
-        disabled={undockDisabled}
-        state={undockWarmup ? 'armed' : undefined}
-        title={undockReason()}
-        onClick={() => act('undock')}
-      />
-      <OpsButton
-        label="Dock"
-        // Says what is actually under the ship. This button used to only ever dock
-        // into empty space and refused outright when anything shared the tile, then
-        // only ever offered the first real candidate found, now it lists every
-        // dockable thing sharing the tile and only asks the crew to choose when
-        // there's more than one.
-        sub={
-          dockWarmup
-            ? `${deciToSeconds(dockWarmupRemaining)}s`
-            : manoeuvring
-              ? `${state}…`
-              : multipleDockOptions
-                ? `${options.length} options`
-                : dockName
-        }
-        path="M12 3v10m0 0l-3-3m3 3l3-3M4 17h16v4H4z"
-        disabled={
-          !flyable ||
-          tooFastToDock ||
-          !!dockWarmup ||
-          !!zone_transitioning ||
-          !!hiddenInNebula
-        }
-        state={dockWarmup ? 'armed' : undefined}
-        title={dockReason()}
-        onClick={(event) =>
-          multipleDockOptions ? openDockPicker(event) : runDock(primaryDockOption)
-        }
-      />
+      <TutorialFocus id="helm_undock">
+        <OpsButton
+          label="Undock"
+          // The countdown belongs on the face of the button, not only in its
+          // tooltip: "moorings" next to a dead button says nothing about why.
+          sub={
+            undockWarmup
+              ? `${deciToSeconds(undockWarmupRemaining)}s`
+              : undockCooldown
+                ? `hold ${deciToSeconds(undockCooldownRemaining)}s`
+                : undockLocked
+                  ? `locked ${deciToSeconds(undockLockoutRemaining)}s`
+                  : integrityLockout
+                    ? `recert ${deciToClock(integrityLockoutRemaining)}`
+                    : cargoShuttlePresent
+                      ? 'shuttle aboard'
+                      : manoeuvring
+                        ? `${state}…`
+                        : 'moorings'
+          }
+          path="M9 4h6v4h5v12H4V8h5V4zm3 5v7m0 0l-3-3m3 3l3-3"
+          disabled={undockDisabled}
+          state={undockWarmup ? 'armed' : undefined}
+          title={undockReason()}
+          onClick={() => act('undock')}
+        />
+      </TutorialFocus>
+      {/* With several berths, Dock opens the list that holds the ship bay. */}
+      <TutorialFocus
+        id={multipleDockOptions ? ['helm_dock', 'helm_dock_bay'] : 'helm_dock'}
+      >
+        <OpsButton
+          label="Dock"
+          // Says what is actually under the ship. This button used to only ever dock
+          // into empty space and refused outright when anything shared the tile, then
+          // only ever offered the first real candidate found, now it lists every
+          // dockable thing sharing the tile and only asks the crew to choose when
+          // there's more than one.
+          sub={
+            dockWarmup
+              ? `${deciToSeconds(dockWarmupRemaining)}s`
+              : manoeuvring
+                ? `${state}…`
+                : multipleDockOptions
+                  ? `${options.length} options`
+                  : dockName
+          }
+          path="M12 3v10m0 0l-3-3m3 3l3-3M4 17h16v4H4z"
+          disabled={
+            !flyable ||
+            tooFastToDock ||
+            !!dockWarmup ||
+            !!zone_transitioning ||
+            !!hiddenInNebula
+          }
+          state={dockWarmup ? 'armed' : undefined}
+          title={dockReason()}
+          onClick={(event) =>
+            multipleDockOptions ? openDockPicker(event) : runDock(primaryDockOption)
+          }
+        />
+      </TutorialFocus>
       <OpsButton
         label={hiddenInNebula ? 'Emerge' : 'Cloak'}
         sub={
@@ -4655,14 +4888,26 @@ const OpsRow = () => {
       />
       <OpsButton
         label="Bluespace"
-        sub={calibrating ? 'calibrating' : 'leave system'}
+        sub={
+          calibrating ? 'calibrating' : jumpVote ? 'crew voting' : 'leave system'
+        }
         path="M13 2L4 14h6l-1 8 9-12h-6l1-8z"
-        disabled={!flyable || !!zone_transitioning || !!hiddenInNebula}
-        state={calibrating ? 'armed' : undefined}
+        disabled={
+          !isCaptain ||
+          !!jumpVote ||
+          !flyable ||
+          !!zone_transitioning ||
+          !!hiddenInNebula
+        }
+        state={calibrating || jumpVote ? 'armed' : undefined}
         title={
-          calibrating
-            ? 'Cancel the bluespace jump'
-            : 'Calibrate a bluespace jump, this ends the round for your ship'
+          !isCaptain
+            ? 'Captain only'
+            : jumpVote
+              ? 'The crew is voting'
+              : calibrating
+                ? 'Cancel the bluespace jump'
+                : 'Calibrate a bluespace jump, this ends the round for your ship'
         }
         onClick={() => act('bluespace_jump')}
       />
@@ -4705,19 +4950,25 @@ const AbandonedOverlay = () => {
   return (
     <div className="Helm__overlay Helm--prompt">
       <div className="Helm__overlayBox">
-        <div className="Helm__overlayTitle">Vessel abandoned</div>
+        <div className="Helm__overlayTitle">
+          {data.isRetired ? 'Hull retired' : 'Vessel abandoned'}
+        </div>
         <div className="Helm__overlayDesc">
-          No command authorization is registered to this ship. Claiming it makes
-          you its commanding officer.
+          {data.isRetired
+            ? 'This hull has been retired or reserved for replacement by its registry.'
+            : 'No command authorization is registered to this ship. Claiming it makes you its commanding officer.'}
         </div>
         <div className="Helm__overlayActions">
-          <button
-            type="button"
-            className="Helm__btn"
-            onClick={() => act('claim_abandoned')}
-          >
-            Claim this ship
-          </button>
+          <TutorialFocus id="helm_claim">
+            <button
+              type="button"
+              className="Helm__btn"
+              onClick={() => act('claim_abandoned')}
+              disabled={!!data.isRetired}
+            >
+              Claim this ship
+            </button>
+          </TutorialFocus>
         </div>
       </div>
     </div>

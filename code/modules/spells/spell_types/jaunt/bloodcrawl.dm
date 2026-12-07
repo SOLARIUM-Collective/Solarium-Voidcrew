@@ -50,25 +50,18 @@
 	do_bloodcrawl(blood_nearby, cast_on)
 
 /// Returns a nearby blood decal, or null if there aren't any
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/action/cooldown/spell/jaunt/bloodcrawl/proc/find_nearby_blood(turf/origin)
 	for(var/obj/effect/decal/cleanable/blood_nearby in range(blood_radius, origin))
-		if(is_valid_blood_destination(origin, blood_nearby))
+		if(is_valid_blood_destination(origin, blood_nearby)) // VOIDCREW EDIT: jaunt destination integration: validate teleport permission before and after the wind-up (voidcrew/edits/modules/spells/spell_types/jaunt/bloodcrawl.dm)
 			return blood_nearby
 	return null
-
-/// Blood pools can be across an area boundary, beyond the holder's phased movement checks.
-/datum/action/cooldown/spell/jaunt/bloodcrawl/proc/is_valid_blood_destination(atom/origin, obj/effect/decal/cleanable/blood)
-	if(QDELETED(blood) || !blood.can_bloodcrawl_in())
-		return FALSE
-	var/turf/destination = get_turf(blood)
-	if(!destination || (destination.turf_flags & NOJAUNT) || SSmapping.level_trait(destination.z, ZTRAIT_NOPHASE))
-		return FALSE
-	return check_teleport_valid(origin, destination, TELEPORT_CHANNEL_MAGIC)
 
 /**
  * Attempts to enter or exit the passed blood pool.
  * Returns TRUE if we successfully entered or exited said pool, FALSE otherwise
  */
+// VOIDCREW EDIT END
 /datum/action/cooldown/spell/jaunt/bloodcrawl/proc/do_bloodcrawl(obj/effect/decal/cleanable/blood, mob/living/jaunter)
 	if(is_jaunting(jaunter))
 		. = try_exit_jaunt(blood, jaunter)
@@ -83,9 +76,12 @@
  * Attempts to enter the passed blood pool.
  * If forced is TRUE, it will override enter_blood_time.
  */
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/action/cooldown/spell/jaunt/bloodcrawl/proc/try_enter_jaunt(obj/effect/decal/cleanable/blood, mob/living/jaunter, forced = FALSE)
+	// VOIDCREW EDIT START - jaunt destination integration: validate teleport permission before and after the wind-up (voidcrew/edits/modules/spells/spell_types/jaunt/bloodcrawl.dm)
 	if(!is_valid_blood_destination(jaunter, blood))
 		return FALSE
+	// VOIDCREW EDIT END
 	if(!forced)
 		if(enter_blood_time > 0 SECONDS)
 			blood.visible_message(span_warning("[jaunter] starts to sink into [blood]!"))
@@ -93,8 +89,10 @@
 				return FALSE
 
 	// The pool or its teleport permissions may have changed during the wind-up.
+	// VOIDCREW EDIT START - jaunt destination integration: validate teleport permission before and after the wind-up (voidcrew/edits/modules/spells/spell_types/jaunt/bloodcrawl.dm)
 	if(!is_valid_blood_destination(jaunter, blood))
 		return FALSE
+	// VOIDCREW EDIT END
 
 	// The actual turf we enter
 	var/turf/jaunt_turf = get_turf(blood)
@@ -128,9 +126,13 @@
  * Attempts to Exit the passed blood pool.
  * If forced is TRUE, it will override exit_blood_time, and if we're currently consuming someone.
  */
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/action/cooldown/spell/jaunt/bloodcrawl/proc/try_exit_jaunt(obj/effect/decal/cleanable/blood, mob/living/jaunter, forced = FALSE)
+	// VOIDCREW EDIT START - jaunt destination integration: validate teleport permission before and after the wind-up (voidcrew/edits/modules/spells/spell_types/jaunt/bloodcrawl.dm)
 	if(!is_valid_blood_destination(jaunter, blood))
 		return FALSE
+	// VOIDCREW EDIT END
 	if(!forced)
 		if(HAS_TRAIT(jaunter, TRAIT_NO_TRANSFORM))
 			to_chat(jaunter, span_warning("You cannot exit yet!!"))
@@ -142,14 +144,17 @@
 				return FALSE
 
 	// Moving into a NOTELEPORT area makes eject_jaunter scatter us across the z-level.
+	// VOIDCREW EDIT START - jaunt destination integration: validate teleport permission before and after the wind-up (voidcrew/edits/modules/spells/spell_types/jaunt/bloodcrawl.dm)
 	if(!is_valid_blood_destination(jaunter, blood))
 		return FALSE
+	// VOIDCREW EDIT END
 	if(!exit_jaunt(jaunter, get_turf(blood)))
 		return FALSE
 
 	blood.visible_message(span_boldwarning("[jaunter] rises out of [blood]!"))
 	return TRUE
 
+// VOIDCREW EDIT END
 /datum/action/cooldown/spell/jaunt/bloodcrawl/on_jaunt_exited(obj/effect/dummy/phased_mob/jaunt, mob/living/unjaunter)
 	UnregisterSignal(jaunt, COMSIG_MOVABLE_MOVED)
 	exit_blood_effect(unjaunter)
@@ -189,12 +194,12 @@
 	/// When demon first appears, it does not take damage while in Jaunt. He also doesn't take damage while he's eating someone.
 	var/resist_jaunt_damage = TRUE
 
-/datum/action/cooldown/spell/jaunt/bloodcrawl/slaughter_demon/try_enter_jaunt(obj/effect/decal/cleanable/blood, mob/living/jaunter)
+/datum/action/cooldown/spell/jaunt/bloodcrawl/slaughter_demon/try_enter_jaunt(obj/effect/decal/cleanable/blood, mob/living/jaunter, forced = FALSE)
 	// Save this before the actual jaunt
 	var/atom/coming_with = jaunter.pulling
 
 	// Does the actual jaunt
-	. = ..()
+	. = ..(blood, jaunter, forced)
 	if(!.)
 		return
 

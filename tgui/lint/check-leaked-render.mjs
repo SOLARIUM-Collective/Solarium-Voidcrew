@@ -136,8 +136,11 @@ function findLeaks(source) {
     // block at end of line. Anchoring on what follows is what keeps this to
     // render position - a plain `if (a && b)` has no JSX tag after the `&&`.
     const pattern = /&&\s*(?:\(\s*)?$|&&\s*(?:\(\s*)?</g;
-    let match;
-    while ((match = pattern.exec(line)) !== null) {
+    for (
+      let match = pattern.exec(line);
+      match !== null;
+      match = pattern.exec(line)
+    ) {
       const before = line.slice(0, match.index);
       // Require a JSX expression container on this line. Without it this is
       // ordinary boolean logic, not something being rendered.

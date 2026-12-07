@@ -199,6 +199,7 @@ INITIALIZE_IMMEDIATE(/atom/movable/screen/plane_master)
 	else
 		unhide_plane(our_mob)
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /atom/movable/screen/plane_master/proc/outside_bounds(mob/relevant)
 	if(force_hidden || is_outside_bounds)
 		return
@@ -214,6 +215,7 @@ INITIALIZE_IMMEDIATE(/atom/movable/screen/plane_master)
 		// all pass `our_hud?.mymob`). hide_from() below tolerates that, so this must too -
 		// a runtime here aborts whatever loop is walking the plane masters and leaves the
 		// client with planes nothing is managing.
+		// VOIDCREW EDIT: Tolerate detached HUD mobs while hiding and restoring plane masters.
 		var/client/our_client = relevant?.client
 		if(our_client)
 			for(var/atom/movable/render_plane_relay/relay as anything in relays)
@@ -222,6 +224,8 @@ INITIALIZE_IMMEDIATE(/atom/movable/screen/plane_master)
 		return
 	hide_from(relevant)
 
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /atom/movable/screen/plane_master/proc/inside_bounds(mob/relevant)
 	is_outside_bounds = FALSE
 	if(critical & PLANE_CRITICAL_DISPLAY)
@@ -231,6 +235,7 @@ INITIALIZE_IMMEDIATE(/atom/movable/screen/plane_master)
 
 		if(!(critical & PLANE_CRITICAL_NO_RELAY))
 			return
+		// VOIDCREW EDIT: Tolerate detached HUD mobs while hiding and restoring plane masters.
 		var/client/our_client = relevant?.client
 		if(our_client)
 			for(var/atom/movable/render_plane_relay/relay as anything in relays)
@@ -238,3 +243,4 @@ INITIALIZE_IMMEDIATE(/atom/movable/screen/plane_master)
 
 		return
 	show_to(relevant)
+// VOIDCREW EDIT END

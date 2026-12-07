@@ -1,4 +1,18 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"ad" = (
+/obj/effect/turf_decal/siding/wood/corner{
+	dir = 1
+	},
+/obj/structure/table/wood,
+/obj/item/spear{
+	pixel_x = -4;
+	pixel_y = 4
+	},
+/obj/item/spear,
+/turf/open/floor/wood/airless,
+/area/shuttle/voidcrew/pirate_dutchman{
+	requires_power = 0
+	})
 "af" = (
 /turf/template_noop,
 /area/template_noop)
@@ -185,7 +199,7 @@
 /obj/structure/lattice/catwalk,
 /obj/machinery/power/shuttle_engine/ship/electric,
 /obj/structure/cable,
-/turf/template_noop,
+/turf/open/floor/fakespace/airless,
 /area/shuttle/voidcrew/pirate_dutchman{
 	requires_power = 0
 	})
@@ -213,7 +227,7 @@
 /obj/structure/lattice/catwalk,
 /obj/machinery/power/smes/full,
 /obj/structure/cable,
-/turf/template_noop,
+/turf/open/floor/fakespace/airless,
 /area/shuttle/voidcrew/pirate_dutchman{
 	requires_power = 0
 	})
@@ -934,7 +948,7 @@
 "Oe" = (
 /obj/structure/lattice/catwalk,
 /obj/structure/cable,
-/turf/open/space/basic,
+/turf/open/floor/fakespace/airless,
 /area/shuttle/voidcrew/pirate_dutchman{
 	requires_power = 0
 	})
@@ -945,20 +959,6 @@
 /obj/effect/turf_decal/siding/wood/corner{
 	dir = 1
 	},
-/turf/open/floor/wood/airless,
-/area/shuttle/voidcrew/pirate_dutchman{
-	requires_power = 0
-	})
-"PS" = (
-/obj/effect/turf_decal/siding/wood/corner{
-	dir = 1
-	},
-/obj/structure/table/wood,
-/obj/item/claymore/cutlass{
-	pixel_x = -4;
-	pixel_y = 4
-	},
-/obj/item/claymore/cutlass,
 /turf/open/floor/wood/airless,
 /area/shuttle/voidcrew/pirate_dutchman{
 	requires_power = 0
@@ -1101,11 +1101,6 @@
 /area/shuttle/voidcrew/pirate_dutchman{
 	requires_power = 0
 	})
-"WQ" = (
-/turf/template_noop,
-/area/shuttle/voidcrew/pirate_dutchman{
-	requires_power = 0
-	})
 "WR" = (
 /turf/closed/wall/mineral/wood/nonmetal,
 /area/shuttle/voidcrew/pirate_dutchman{
@@ -1131,7 +1126,7 @@
 /obj/item/gun/energy/laser,
 /obj/item/megaphone,
 /obj/item/melee/chainofcommand/tailwhip/kitty,
-/obj/item/claymore/cutlass,
+/obj/item/spear,
 /turf/open/floor/carpet/royalblack/airless,
 /area/shuttle/voidcrew/pirate_dutchman{
 	requires_power = 0
@@ -1319,7 +1314,7 @@ af
 af
 af
 af
-RY
+co
 RY
 Oe
 af
@@ -1373,7 +1368,7 @@ af
 Ze
 af
 af
-co
+RY
 dg
 Oe
 Gt
@@ -1514,7 +1509,7 @@ WR
 WS
 Le
 Lt
-PS
+ad
 hV
 RO
 gS
@@ -1584,12 +1579,12 @@ af
 af
 af
 af
-WQ
-WQ
-WQ
+af
+af
+af
 Qa
-WQ
-co
+af
+RY
 dg
 Oe
 Gt
@@ -1603,7 +1598,7 @@ WR
 Gt
 WR
 WR
-WQ
+af
 "}
 (16,1,1) = {"
 af
@@ -1643,7 +1638,7 @@ af
 af
 af
 af
-RY
+co
 RY
 Oe
 af

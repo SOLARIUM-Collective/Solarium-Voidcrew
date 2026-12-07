@@ -23,14 +23,17 @@ SUBSYSTEM_DEF(pathfinder)
 
 // This is another one of those subsystems (hey lighting) in which one "Run" means fully processing a queue
 // We'll use a copy for this just to be nice to people reading the mc panel
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/controller/subsystem/pathfinder/fire(resumed)
 	if(!resumed)
 		// wait is 0.5, so this subsystem fires roughly seventeen times a second for the whole
 		// round whether or not anything asked it for a path. With both queues empty every line
 		// below this is a no-op, but the two list copies (one of them a deep_copy_list) still
 		// get paid ~78k times a round. Bail before allocating anything.
+		// VOIDCREW EDIT START: Avoid copying empty pathfinding queues on every fleet tick.
 		if(!length(active_pathing) && !length(source_to_maps))
 			return
+		// VOIDCREW EDIT END
 		src.currentrun = active_pathing.Copy()
 		src.currentmaps = deep_copy_list(source_to_maps)
 
@@ -66,6 +69,7 @@ SUBSYSTEM_DEF(pathfinder)
 		currentmaps.len--
 
 /// Initiates a pathfind. Returns true if we're good, FALSE if something's failed
+// VOIDCREW EDIT END
 /datum/controller/subsystem/pathfinder/proc/pathfind(atom/movable/requester, atom/end, max_distance = 30, mintargetdist, access = list(), simulated_only = TRUE, turf/exclude, skip_first = TRUE, diagonal_handling = DIAGONAL_REMOVE_CLUNKY, list/datum/callback/on_finish)
 	var/datum/pathfind/jps/path = new()
 	path.setup(requester, access, max_distance, simulated_only, exclude, on_finish, end, mintargetdist, skip_first, diagonal_handling)

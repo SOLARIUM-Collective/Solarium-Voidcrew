@@ -1,4 +1,5 @@
 #define MAX_TRANSIT_REQUEST_RETRIES 10
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 //VOID EDIT - transit budget sized for a fleet, not a station
 /// How many turfs to allow before we stop blocking transit requests
 ///
@@ -9,7 +10,11 @@
 /// at which point generate_transit_dock() is not even attempted and any ship that needs a
 /// NEW reservation (one that expanded its hull, or relocated its docking port) can never
 /// enter transit again - it can neither dock nor undock for the rest of the round.
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 #define MAX_TRANSIT_TILE_COUNT (400 ** 2)
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /// How many turfs to allow before we start freeing up existing "soft reserved" transit docks
 /// If we're under load we want to allow for cycling, but if not we want to preserve already generated docks for use
 ///
@@ -17,7 +22,10 @@
 /// berthed, and blocks that linger fragment the reserved levels until the allocator mints a
 /// fresh z (~120 MB, never freed). 40k keeps roughly a dozen hulls' blocks warm; past that,
 /// docked ships hand their ground back and re-request on undock, which is the normal path.
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 #define SOFT_TRANSIT_RESERVATION_THRESHOLD (200 ** 2)
+// VOIDCREW EDIT END
 //END VOID EDIT
 
 
@@ -160,13 +168,6 @@ SUBSYSTEM_DEF(shuttle)
 	var/shuttle_loading
 	/// Did the supermatter start a cascade event?
 	var/supermatter_cascade = FALSE
-
-	//VOID EDIT - Modular ship configuration for shuttle manipulator
-	/// Pending upgrade module selections (slot_key -> module_id) for shuttle manipulator
-	var/list/pending_upgrade_selections = list()
-	/// Pending theme selection (theme_id) for shuttle manipulator
-	var/pending_theme_id
-	//END VOID EDIT
 
 	/// List of express consoles that are waiting for pack initialization
 	var/list/obj/machinery/computer/cargo/express/express_consoles = list()
@@ -542,6 +543,10 @@ SUBSYSTEM_DEF(shuttle)
 		if(!istype(d) || QDELETED(d))
 			trade_blockade -= d
 	supply_blocked = trade_blockade.len
+	// VOIDCREW EDIT ADDITION START - no station supply shuttle; a pirate ship's data siphon runs this when it is deleted
+	if(!supply)
+		return
+	// VOIDCREW EDIT ADDITION END
 
 	if(supply_blocked && (supply.mode == SHUTTLE_IGNITING))
 		supply.mode = SHUTTLE_STRANDED
@@ -673,6 +678,7 @@ SUBSYSTEM_DEF(shuttle)
 		z_size = 1, //if this is changed the turf uncontain code below has to be updated to support multiple zs
 		reservation_type = /datum/turf_reservation/transit,
 		turf_type_override = transit_path,
+		requester = "transit for [M.name] ([M.width]x[M.height] hull)", // VOIDCREW EDIT: z-mint attribution
 	)
 
 	if(!istype(proposal))
@@ -886,79 +892,9 @@ SUBSYSTEM_DEF(shuttle)
  * * destination_port - The station docking port to send the shuttle to once loaded
  * * replace - Whether to replace the shuttle or create a new one
 */
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/controller/subsystem/shuttle/proc/action_load(datum/map_template/shuttle/loading_template, obj/docking_port/stationary/destination_port, replace = FALSE, datum/shuttle_template_load/load_owner)
 	return run_template_load(CALLBACK(src, PROC_REF(action_load_impl), loading_template, destination_port, replace), load_owner)
-
-/datum/controller/subsystem/shuttle/proc/action_load_impl(datum/map_template/shuttle/loading_template, obj/docking_port/stationary/destination_port, replace, datum/shuttle_template_load/load_owner)
-	if(destination_port && QDELETED(destination_port))
-		return FALSE
-	// Check for an existing preview
-	if(preview_shuttle && (loading_template != preview_template))
-		preview_shuttle.jumpToNullSpace()
-		preview_shuttle = null
-		preview_template = null
-		QDEL_NULL(preview_reservation)
-
-	if(!preview_shuttle)
-		load_template(loading_template, load_owner)
-		// VOIDCREW EDIT: load_template() can now refuse gracefully (no transit
-		// reservation free - see the capacity note in it). Without this bail the null
-		// preview fell through to generate_transit_dock(null) and a CRASH of its own.
-		if(!preview_shuttle)
-			return
-		preview_template = loading_template
-
-	// get the existing shuttle information, if any
-	var/timer = 0
-	var/mode = SHUTTLE_IDLE
-	var/obj/docking_port/stationary/dest_dock
-
-	if(istype(destination_port))
-		dest_dock = destination_port
-	else if(existing_shuttle && replace)
-		timer = existing_shuttle.timer
-		mode = existing_shuttle.mode
-		dest_dock = existing_shuttle.get_docked()
-
-	if(!dest_dock)
-		dest_dock = generate_transit_dock(preview_shuttle)
-
-	if(!dest_dock)
-		CRASH("No dock found for preview shuttle ([preview_template.name]), aborting.")
-
-	var/result = preview_shuttle.canDock(dest_dock)
-	// truthy value means that it cannot dock for some reason
-	// but we can ignore the someone else docked error because we'll
-	// be moving into their place shortly
-	if((result != SHUTTLE_CAN_DOCK) && (result != SHUTTLE_SOMEONE_ELSE_DOCKED))
-		CRASH("Template shuttle [preview_shuttle] cannot dock at [dest_dock] ([result]).")
-
-	if(existing_shuttle && replace)
-		existing_shuttle.jumpToNullSpace()
-
-	preview_shuttle.register(replace)
-	var/list/force_memory = preview_shuttle.movement_force
-	preview_shuttle.movement_force = list("KNOCKDOWN" = 0, "THROW" = 0)
-	preview_shuttle.mode = SHUTTLE_PREARRIVAL//No idle shuttle moving. Transit dock get removed if shuttle moves too long.
-	preview_shuttle.initiate_docking(dest_dock)
-	preview_shuttle.movement_force = force_memory
-
-	. = preview_shuttle
-
-	// Shuttle state involves a mode and a timer based on world.time, so
-	// plugging the existing shuttles old values in works fine.
-	preview_shuttle.timer = timer
-	preview_shuttle.mode = mode
-
-	preview_shuttle.postregister(replace)
-
-	// TODO indicate to the user that success happened, rather than just
-	// blanking the modification tab
-	preview_shuttle = null
-	preview_template = null
-	existing_shuttle = null
-	selected = null
-	QDEL_NULL(preview_reservation)
 
 /**
  * Loads a shuttle template into the transit Z level, usually referred to elsewhere in the code as a shuttle preview.
@@ -967,77 +903,20 @@ SUBSYSTEM_DEF(shuttle)
  * Arguments:
  * * loading_template - The shuttle template to load
  */
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/controller/subsystem/shuttle/proc/load_template(datum/map_template/shuttle/loading_template, datum/shuttle_template_load/load_owner)
 	return run_template_load(CALLBACK(src, PROC_REF(load_template_impl), loading_template), load_owner)
-
-/datum/controller/subsystem/shuttle/proc/load_template_impl(datum/map_template/shuttle/loading_template, datum/shuttle_template_load/load_owner)
-	unload_preview(load_owner)
-	. = FALSE
-	// Load shuttle template to a fresh block reservation.
-	preview_reservation = SSmapping.request_turf_block_reservation(
-		loading_template.width,
-		loading_template.height,
-		1,
-		reservation_type = /datum/turf_reservation/transit,
-	)
-	if(!preview_reservation)
-		// VOIDCREW EDIT: a null here is usually request_turf_block_reservation() refusing
-		// because world.maxz is at its configured ceiling and the reserved levels are
-		// momentarily full - a capacity condition that clears in seconds as transits
-		// recycle, not a code fault. The CRASH this used to be unwound create_ship() into
-		// "there was an error, contact admins" for every buyer who clicked at the wrong
-		// moment. Refuse gracefully instead; callers already handle a missing preview.
-		log_mapping("SSshuttle: load_template refused - no transit reservation for [loading_template.width]x[loading_template.height] '[loading_template.name]'[SSmapping.at_z_level_ceiling() ? " (world.maxz at its ceiling)" : ""]")
-		return FALSE
-	var/turf/bottom_left = preview_reservation.bottom_left_turfs[1]
-	loading_template.load(bottom_left, centered = FALSE, register = FALSE)
-
-	var/affected = loading_template.get_affected_turfs(bottom_left, centered=FALSE)
-
-	var/found = 0
-	// Search the turfs for docking ports
-	// - We need to find the mobile docking port because that is the heart of
-	//   the shuttle.
-	// - We need to check that no additional ports have slipped in from the
-	//   template, because that causes unintended behaviour.
-	for(var/affected_turfs in affected)
-		for(var/obj/docking_port/port in affected_turfs)
-			if(istype(port, /obj/docking_port/mobile))
-				found++
-				if(found > 1)
-					qdel(port, force=TRUE)
-					log_mapping("Shuttle Template [loading_template.mappath] has multiple mobile docking ports.")
-				else
-					preview_shuttle = port
-			if(istype(port, /obj/docking_port/stationary))
-				log_mapping("Shuttle Template [loading_template.mappath] has a stationary docking port.")
-	if(!found)
-		var/msg = "load_template(): Shuttle Template [loading_template.mappath] has no mobile docking port. Aborting import."
-		for(var/affected_turfs in affected)
-			var/turf/T0 = affected_turfs
-			T0.empty()
-
-		message_admins(msg)
-		WARNING(msg)
-		return
-	//Everything fine
-	loading_template.post_load(preview_shuttle)
-	return TRUE
 
 /**
  * Removes the preview_shuttle from the transit Z-level
  */
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/controller/subsystem/shuttle/proc/unload_preview(datum/shuttle_template_load/load_owner)
 	return run_template_load(CALLBACK(src, PROC_REF(unload_preview_impl)), load_owner)
 
-/datum/controller/subsystem/shuttle/proc/unload_preview_impl(datum/shuttle_template_load/load_owner)
-	if(preview_shuttle)
-		preview_shuttle.jumpToNullSpace()
-	preview_shuttle = null
-	preview_template = null
-	if(preview_reservation)
-		QDEL_NULL(preview_reservation)
-
+// VOIDCREW EDIT END
 /datum/controller/subsystem/shuttle/ui_state(mob/user)
 	return ADMIN_STATE(R_ADMIN)
 
@@ -1073,11 +952,13 @@ SUBSYSTEM_DEF(shuttle)
 		L["description"] = S.description
 		L["admin_notes"] = S.admin_notes
 		//VOID EDIT - Check if this is a modular voidcrew ship
+		// VOIDCREW EDIT START: Integrate serialized live template loads and modular ship selections (voidcrew/modules/ship_upgrades/shuttle_manipulator.dm).
 		L["is_modular"] = FALSE
 		if(istype(S, /datum/map_template/shuttle/voidcrew))
 			var/datum/map_template/shuttle/voidcrew/VC = S
 			if(VC.has_upgrade_slots)
 				L["is_modular"] = TRUE
+		// VOIDCREW EDIT END
 		//END VOID EDIT
 
 		if(selected == S)
@@ -1116,15 +997,18 @@ SUBSYSTEM_DEF(shuttle)
 		data["shuttles"] += list(L)
 
 	//VOID EDIT - Add modular ship data if selected template is modular
+	// VOIDCREW EDIT START: Integrate serialized live template loads and modular ship selections (voidcrew/modules/ship_upgrades/shuttle_manipulator.dm).
 	data["modular_data"] = null
 	if(selected && istype(selected, /datum/map_template/shuttle/voidcrew))
 		var/datum/map_template/shuttle/voidcrew/VC = selected
 		if(VC.has_upgrade_slots)
 			data["modular_data"] = build_modular_ui_data(VC)
+	// VOIDCREW EDIT END
 	//END VOID EDIT
 
 	return data
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/controller/subsystem/shuttle/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
@@ -1250,11 +1134,13 @@ SUBSYSTEM_DEF(shuttle)
 			//if(preview_shuttle && (loading_template != preview_template))
 			if(S && !shuttle_loading)
 				. = TRUE
+				// VOIDCREW EDIT REMOVAL: The serialized template-load owner now holds the load lock (voidcrew/modules/overmap/code/controllers/subsystem/shuttle.dm).
 				unload_preview()
 				load_template(S)
 				if(preview_shuttle)
 					preview_template = S
 					user.forceMove(get_turf(preview_shuttle))
+// VOIDCREW EDIT REMOVAL: The serialized template-load owner now holds the load lock (voidcrew/modules/overmap/code/controllers/subsystem/shuttle.dm).
 
 		if("replace")
 			if(existing_shuttle == backup_shuttle)
@@ -1264,6 +1150,7 @@ SUBSYSTEM_DEF(shuttle)
 					intact for round sanity.")
 			else if(S && !shuttle_loading)
 				. = TRUE
+				// VOIDCREW EDIT REMOVAL: The serialized template-load owner now holds the load lock (voidcrew/modules/overmap/code/controllers/subsystem/shuttle.dm).
 				// If successful, returns the mobile docking port
 				var/obj/docking_port/mobile/mdp = action_load(S, replace = TRUE)
 				if(mdp)
@@ -1271,11 +1158,13 @@ SUBSYSTEM_DEF(shuttle)
 					message_admins("[key_name_admin(usr)] load/replaced [mdp] with the shuttle manipulator.")
 					log_admin("[key_name(usr)] load/replaced [mdp] with the shuttle manipulator.</span>")
 					SSblackbox.record_feedback("text", "shuttle_manipulator", 1, "[mdp.name]")
+				// VOIDCREW EDIT REMOVAL: The serialized template-load owner now holds the load lock (voidcrew/modules/overmap/code/controllers/subsystem/shuttle.dm).
 				if(emergency == mdp) //you just changed the emergency shuttle, there are events in game + captains that can change your snowflake choice.
 					var/set_purchase = tgui_alert(usr, "Do you want to also disable shuttle purchases/random events that would change the shuttle?", "Butthurt Admin Prevention", list("Yes, disable purchases/events", "No, I want to possibly get owned"))
 					if(set_purchase == "Yes, disable purchases/events")
 						SSshuttle.shuttle_purchased = SHUTTLEPURCHASE_FORCED
 
+// VOIDCREW EDIT END
 /datum/controller/subsystem/shuttle/proc/init_has_purchase_shuttle_access()
 	var/list/has_purchase_shuttle_access = list()
 
@@ -1287,99 +1176,6 @@ SUBSYSTEM_DEF(shuttle)
 	return has_purchase_shuttle_access
 
 //VOID EDIT - Helper proc for building modular ship UI data
-/**
- * Build UI data for modular ship configuration in shuttle manipulator
- *
- * Returns a list with:
- * - themes: list of available themes with id, name, desc, is_default, jobs
- * - has_themes: boolean if there are themes to choose from
- * - slots: list of upgrade slots with their available modules
- * - selected_theme: currently selected theme id (from pending_theme_id)
- * - selected_upgrades: currently selected modules (from pending_upgrade_selections)
- */
-/datum/controller/subsystem/shuttle/proc/build_modular_ui_data(datum/map_template/shuttle/voidcrew/template)
-	ensure_ship_upgrades_initialized()
-
-	var/list/data = list()
-
-	// Get themes for this ship
-	var/list/ship_themes = get_themes_for_ship(template.type)
-	var/list/themes_data = list()
-
-	for(var/theme_id in ship_themes)
-		var/datum/ship_theme/theme = ship_themes[theme_id]
-		var/list/theme_info = list()
-		theme_info["id"] = theme.id
-		theme_info["name"] = theme.name
-		theme_info["desc"] = theme.desc
-		theme_info["is_default"] = theme.is_default
-
-		// Include job slots for preview
-		if(theme.job_slots)
-			var/list/jobs = list()
-			for(var/list/job_data in theme.job_slots)
-				jobs += list(list(
-					"name" = job_data["name"],
-					"slots" = job_data["slots"],
-					"officer" = job_data["officer"]
-				))
-			theme_info["jobs"] = jobs
-
-		themes_data += list(theme_info)
-
-	data["themes"] = themes_data
-	data["has_themes"] = length(themes_data) > 0
-
-	// Determine selected theme - use pending selection or find default
-	var/effective_theme_id = pending_theme_id
-	if(!effective_theme_id && length(themes_data))
-		var/datum/ship_theme/default_theme = get_default_theme_for_ship(template.type)
-		if(default_theme)
-			effective_theme_id = default_theme.id
-
-	data["selected_theme"] = effective_theme_id
-
-	// Get upgrade slots - from theme if selected, otherwise from template
-	var/list/upgrade_slot_ids = template.upgrade_slot_ids
-	if(effective_theme_id)
-		var/datum/ship_theme/selected_theme = ship_themes[effective_theme_id]
-		if(selected_theme?.upgrade_slot_ids)
-			upgrade_slot_ids = selected_theme.upgrade_slot_ids
-
-	// Get modules filtered by theme
-	var/list/all_modules = get_modules_for_ship_theme(template.type, effective_theme_id)
-
-	// Organize modules by slot
-	var/list/slots_data = list()
-	for(var/slot_key in upgrade_slot_ids)
-		var/list/slot_info = list()
-		slot_info["key"] = slot_key
-		// Generate display name from slot key (capitalize, replace underscores)
-		slot_info["display_name"] = capitalize(replacetext(slot_key, "_", " "))
-
-		var/list/slot_modules = list()
-		for(var/module_id in all_modules)
-			var/datum/ship_upgrade_module/module = all_modules[module_id]
-			if(module.slot != slot_key)
-				continue
-
-			var/list/module_info = list()
-			module_info["id"] = module.id
-			module_info["name"] = module.name
-			module_info["desc"] = module.desc
-			module_info["is_default"] = module.is_default
-
-			slot_modules += list(module_info)
-
-		slot_info["modules"] = slot_modules
-		slots_data += list(slot_info)
-
-	data["slots"] = slots_data
-
-	// Include current pending selections
-	data["selected_upgrades"] = pending_upgrade_selections.Copy()
-
-	return data
 //END VOID EDIT
 
 #undef MAX_TRANSIT_REQUEST_RETRIES

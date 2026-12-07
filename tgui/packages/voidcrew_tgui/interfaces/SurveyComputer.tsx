@@ -12,6 +12,7 @@ import {
 } from 'tgui-core/components';
 import { useBackend } from '../../tgui/backend';
 import { Window } from '../../tgui/layouts';
+import { TutorialFocus } from '../components/TutorialFocus';
 
 interface BaseSurveyData {
   ref_id: string;
@@ -67,14 +68,13 @@ interface SurveyTarget {
   atRange: number;
   dist: number;
   points: number;
-  cash: number;
   mappable: number;
 }
 
 interface Data {
+  tutorial_focus?: string | null;
   archiveMode: number;
   researchLinked: number;
-  bankedCash: number;
   bankedPoints: number;
   currentCelestialRef: string;
   currentCelestialType: string;
@@ -82,11 +82,9 @@ interface Data {
   mappingEnabled?: number;
   shipMoving: number;
   surveyAtRange?: number;
-  rangeSurveyDistance?: number;
-  rangeSurveyPercent?: number;
   surveyStatus?: 'unsurveyed' | 'complete' | 'in-progress' | 'no-orbit';
   surveyTargets?: SurveyTarget[];
-  surveyValue: { cash: number; points: number };
+  surveyValue: { points: number };
   surveyDataDisk: number;
   theme?: string;
 }
@@ -165,6 +163,18 @@ export const SurveyComputer = () => {
 
   const currentThemeColors = theme ? getThemeColors(theme) : undefined;
 
+  // Tutorial checklist: lead to the Research tab (print) or the Surveying tab (start).
+  const tutorialFocus = data.tutorial_focus || '';
+  const researchTabFocus =
+    tab !== 9 &&
+    (tutorialFocus === 'survey_research_tab' ||
+      (tutorialFocus === 'survey_print' && data.bankedPoints > 0))
+      ? tutorialFocus
+      : '';
+  const surveyTabFocus =
+    tab !== 1 && tutorialFocus === 'survey_start' ? tutorialFocus : '';
+  const menuFocus = researchTabFocus || surveyTabFocus;
+
   if (data.archiveMode) {
     return <SurveyArchive />;
   }
@@ -180,191 +190,183 @@ export const SurveyComputer = () => {
         <Stack fill scrollable fillPositionedParent>
           <Stack.Item>
             <Section fill>
-              <Collapsible
-                backgroundColor={currentThemeColors?.collapsible}
-                textColor={currentThemeColors?.collapsibleText}
-              >
-                <Stack vertical>
-                  <Section
-                    title="Software"
-                    textAlign="center"
-                    mt={1}
-                    mb={0}
-                    pb={0}
-                  />
-                  <Stack.Item mt={0} pt={0}>
-                    {' '}
-                    <Tabs vertical verticalAlign="middle">
-                      <Tabs.Tab
-                        icon="rocket"
-                        mt={1}
-                        mb={1}
-                        selected={tab === 1}
-                        key={1}
-                        onClick={() => {
-                          setTab(1);
-                        }}
-                      >
-                        Surveying
-                      </Tabs.Tab>
-                      <Tabs.Tab
-                        icon="dollar-sign"
-                        mt={1}
-                        mb={1}
-                        selected={tab === 8}
-                        key={8}
-                        onClick={() => {
-                          setTab(8);
-                        }}
-                      >
-                        Banking
-                      </Tabs.Tab>
-                      <Tabs.Tab
-                        icon="flask"
-                        mt={1}
-                        mb={1}
-                        selected={tab === 9}
-                        key={9}
-                        onClick={() => {
-                          setTab(9);
-                        }}
-                      >
-                        Research
-                      </Tabs.Tab>
-                      <Tabs.Tab
-                        icon="wrench"
-                        mt={1}
-                        mb={1}
-                        selected={tab === 10}
-                        key={10}
-                        onClick={() => {
-                          setTab(10);
-                        }}
-                      >
-                        Settings
-                      </Tabs.Tab>
-                    </Tabs>
-                  </Stack.Item>
-                  <Section
-                    title="Celestials"
-                    textAlign="center"
-                    mb={0}
-                    pb={0}
-                  />
-                  <Stack.Item pt={0} mt={0}>
-                    <Tabs vertical verticalAlign="middle">
-                      <Tabs.Tab
-                        icon="globe"
-                        mt={1}
-                        mb={1}
-                        textColor={
-                          currentCelestialType &&
-                          currentCelestialType === 'planets'
-                            ? 'green'
-                            : undefined
-                        }
-                        selected={tab === 2}
-                        key={2}
-                        onClick={() => {
-                          setTab(2);
-                        }}
-                      >
-                        Planets
-                      </Tabs.Tab>
-                      <Tabs.Tab
-                        icon="atom"
-                        mt={1}
-                        mb={1}
-                        textColor={
-                          currentCelestialType &&
-                          currentCelestialType === 'nebulas'
-                            ? 'green'
-                            : undefined
-                        }
-                        selected={tab === 3}
-                        key={3}
-                        onClick={() => {
-                          setTab(3);
-                        }}
-                      >
-                        Nebulas
-                      </Tabs.Tab>
-                      <Tabs.Tab
-                        icon="bolt"
-                        mt={1}
-                        mb={1}
-                        textColor={
-                          currentCelestialType &&
-                          currentCelestialType === 'electric_storms'
-                            ? 'green'
-                            : undefined
-                        }
-                        selected={tab === 4}
-                        key={4}
-                        onClick={() => {
-                          setTab(4);
-                        }}
-                      >
-                        Electric Storms
-                      </Tabs.Tab>
-                      <Tabs.Tab
-                        icon="power-off"
-                        mt={1}
-                        mb={1}
-                        textColor={
-                          currentCelestialType &&
-                          currentCelestialType === 'emp_storms'
-                            ? 'green'
-                            : undefined
-                        }
-                        selected={tab === 5}
-                        key={5}
-                        onClick={() => {
-                          setTab(5);
-                        }}
-                      >
-                        EMP Storms
-                      </Tabs.Tab>
-                      <Tabs.Tab
-                        icon="meteor"
-                        mt={1}
-                        mb={1}
-                        textColor={
-                          currentCelestialType &&
-                          currentCelestialType === 'asteroids'
-                            ? 'green'
-                            : undefined
-                        }
-                        selected={tab === 6}
-                        key={6}
-                        onClick={() => {
-                          setTab(6);
-                        }}
-                      >
-                        Asteroids
-                      </Tabs.Tab>
-                      <Tabs.Tab
-                        icon="sun"
-                        mt={1}
-                        mb={1}
-                        textColor={
-                          currentCelestialType &&
-                          currentCelestialType === 'stars'
-                            ? 'green'
-                            : undefined
-                        }
-                        selected={tab === 7}
-                        key={7}
-                        onClick={() => {
-                          setTab(7);
-                        }}
-                      >
-                        Stars
-                      </Tabs.Tab>
-                    </Tabs>
-                  </Stack.Item>
-                </Stack>
-              </Collapsible>
+              <TutorialFocus id={menuFocus}>
+                <Collapsible
+                  backgroundColor={currentThemeColors?.collapsible}
+                  textColor={currentThemeColors?.collapsibleText}
+                >
+                  <Stack vertical>
+                    <Section
+                      title="Software"
+                      textAlign="center"
+                      mt={1}
+                      mb={0}
+                      pb={0}
+                    />
+                    <Stack.Item mt={0} pt={0}>
+                      {' '}
+                      <Tabs vertical verticalAlign="middle">
+                        <TutorialFocus id={surveyTabFocus} key={1}>
+                          <Tabs.Tab
+                            icon="rocket"
+                            mt={1}
+                            mb={1}
+                            selected={tab === 1}
+                            onClick={() => {
+                              setTab(1);
+                            }}
+                          >
+                            Surveying
+                          </Tabs.Tab>
+                        </TutorialFocus>
+                        <TutorialFocus id={researchTabFocus} key={9}>
+                          <Tabs.Tab
+                            icon="flask"
+                            mt={1}
+                            mb={1}
+                            selected={tab === 9}
+                            onClick={() => {
+                              setTab(9);
+                            }}
+                          >
+                            Research
+                          </Tabs.Tab>
+                        </TutorialFocus>
+                        <Tabs.Tab
+                          icon="wrench"
+                          mt={1}
+                          mb={1}
+                          selected={tab === 10}
+                          key={10}
+                          onClick={() => {
+                            setTab(10);
+                          }}
+                        >
+                          Settings
+                        </Tabs.Tab>
+                      </Tabs>
+                    </Stack.Item>
+                    <Section
+                      title="Celestials"
+                      textAlign="center"
+                      mb={0}
+                      pb={0}
+                    />
+                    <Stack.Item pt={0} mt={0}>
+                      <Tabs vertical verticalAlign="middle">
+                        <Tabs.Tab
+                          icon="globe"
+                          mt={1}
+                          mb={1}
+                          textColor={
+                            currentCelestialType &&
+                            currentCelestialType === 'planets'
+                              ? 'green'
+                              : undefined
+                          }
+                          selected={tab === 2}
+                          key={2}
+                          onClick={() => {
+                            setTab(2);
+                          }}
+                        >
+                          Planets
+                        </Tabs.Tab>
+                        <Tabs.Tab
+                          icon="atom"
+                          mt={1}
+                          mb={1}
+                          textColor={
+                            currentCelestialType &&
+                            currentCelestialType === 'nebulas'
+                              ? 'green'
+                              : undefined
+                          }
+                          selected={tab === 3}
+                          key={3}
+                          onClick={() => {
+                            setTab(3);
+                          }}
+                        >
+                          Nebulas
+                        </Tabs.Tab>
+                        <Tabs.Tab
+                          icon="bolt"
+                          mt={1}
+                          mb={1}
+                          textColor={
+                            currentCelestialType &&
+                            currentCelestialType === 'electric_storms'
+                              ? 'green'
+                              : undefined
+                          }
+                          selected={tab === 4}
+                          key={4}
+                          onClick={() => {
+                            setTab(4);
+                          }}
+                        >
+                          Electric Storms
+                        </Tabs.Tab>
+                        <Tabs.Tab
+                          icon="power-off"
+                          mt={1}
+                          mb={1}
+                          textColor={
+                            currentCelestialType &&
+                            currentCelestialType === 'emp_storms'
+                              ? 'green'
+                              : undefined
+                          }
+                          selected={tab === 5}
+                          key={5}
+                          onClick={() => {
+                            setTab(5);
+                          }}
+                        >
+                          EMP Storms
+                        </Tabs.Tab>
+                        <Tabs.Tab
+                          icon="meteor"
+                          mt={1}
+                          mb={1}
+                          textColor={
+                            currentCelestialType &&
+                            currentCelestialType === 'asteroids'
+                              ? 'green'
+                              : undefined
+                          }
+                          selected={tab === 6}
+                          key={6}
+                          onClick={() => {
+                            setTab(6);
+                          }}
+                        >
+                          Asteroids
+                        </Tabs.Tab>
+                        <Tabs.Tab
+                          icon="sun"
+                          mt={1}
+                          mb={1}
+                          textColor={
+                            currentCelestialType &&
+                            currentCelestialType === 'stars'
+                              ? 'green'
+                              : undefined
+                          }
+                          selected={tab === 7}
+                          key={7}
+                          onClick={() => {
+                            setTab(7);
+                          }}
+                        >
+                          Stars
+                        </Tabs.Tab>
+                      </Tabs>
+                    </Stack.Item>
+                  </Stack>
+                </Collapsible>
+              </TutorialFocus>
             </Section>
           </Stack.Item>
           <Stack.Item width="100%">
@@ -383,8 +385,6 @@ export const SurveyComputer = () => {
                 <Asteroids />
               ) : tab === 7 ? (
                 <Stars />
-              ) : tab === 8 ? (
-                <Banking />
               ) : tab === 9 ? (
                 <Research />
               ) : (
@@ -411,8 +411,8 @@ const SurveyArchive = () => {
       <Window.Content scrollable>
         <NoticeBox>
           {data.researchLinked
-            ? 'Completed records are synchronized with the linked local research server.'
-            : 'Link a local research server with a multitool to use completed survey records for research.'}
+            ? 'Research server connected.'
+            : 'No research server connected.'}
         </NoticeBox>
         <Section title="Disk and display settings">
           <Settings />
@@ -452,15 +452,7 @@ const SurveyArchive = () => {
 
 const Surveying = () => {
   const { act, data } = useBackend<Data>();
-  const {
-    bankedCash,
-    theme,
-    bankedPoints,
-    shipMoving,
-    surveyTargets = [],
-    rangeSurveyDistance = 3,
-    rangeSurveyPercent = 60,
-  } = data;
+  const { theme, bankedPoints, shipMoving, surveyTargets = [] } = data;
 
   interface Option {
     content: string;
@@ -489,7 +481,7 @@ const Surveying = () => {
         ? {
             content: 'Open map',
             action: 'map',
-            disabled: selectedTarget.mappable ? false : true,
+            disabled: !selectedTarget.mappable,
             tooltip: selectedTarget.mappable
               ? undefined
               : 'Mapping is not yet unlocked',
@@ -497,32 +489,16 @@ const Surveying = () => {
         : {
             content: 'Start survey',
             action: 'survey',
-            tooltip:
-              selectedTarget.points && selectedTarget.cash
-                ? `Value: ${selectedTarget.points} points | ${selectedTarget.cash} credits`
-                : undefined,
           };
 
   const notices: string[] = [];
 
   if (shipMoving === 0) {
-    notices.push('Ship is currently moving, surveying disabled');
-  }
-
-  if (
-    selectedTarget &&
-    selectedTarget.atRange === 1 &&
-    selectedTarget.status === 'unsurveyed'
-  ) {
-    notices.push('Storm targeted at range: reduced survey yield');
+    notices.push('Ship in motion');
   }
 
   if (bankedPoints && bankedPoints !== 0) {
-    notices.push(`You have ${bankedPoints} research points to print`);
-  }
-
-  if (bankedCash && bankedCash !== 0) {
-    notices.push(`You have ${bankedCash} credits to cash out`);
+    notices.push(`Research awaiting print: ${bankedPoints}`);
   }
 
   const currentThemeColors = theme ? getThemeColors(theme) : undefined;
@@ -558,12 +534,6 @@ const Surveying = () => {
       </Stack.Item>
       <Stack.Item grow>
         <Section title="Targets" fill scrollable>
-          <Box color="label" mb={1}>
-            Surveying needs the ship stationary on the same overmap tile as the
-            target — no docking or landing required. Electric and EMP storms can
-            also be scanned from up to {rangeSurveyDistance} tiles away at{' '}
-            {rangeSurveyPercent}% yield.
-          </Box>
           {surveyTargets.length > 0 ? (
             <Tabs vertical>
               {surveyTargets.map((target) => {
@@ -593,31 +563,40 @@ const Surveying = () => {
         </Section>
       </Stack.Item>
       <Stack.Item>
-        <Button
-          lineHeight={3}
-          backgroundColor={currentThemeColors?.button}
-          textColor={currentThemeColors?.buttonText}
-          minWidth={30}
-          textAlign="center"
-          icon="globe"
-          fontSize={3}
-          tooltip={currentOption.tooltip ? currentOption.tooltip : undefined}
-          disabled={
-            shipMoving === 0 ? true : currentOption.disabled ? true : false
+        {selectedTarget?.status === 'unsurveyed' ? (
+          <Box mb={1}>Research: {selectedTarget.points}</Box>
+        ) : null}
+        <TutorialFocus
+          id={
+            currentOption.action === 'survey' && shipMoving !== 0
+              ? 'survey_start'
+              : ''
           }
-          onClick={() => {
-            if (!currentOption.action) {
-              return;
-            }
-            if (currentOption.action === 'survey') {
-              act('survey', { target_ref: selectedTarget?.ref });
-            } else {
-              act(currentOption.action);
-            }
-          }}
         >
-          {currentOption.content}
-        </Button>
+          <Button
+            lineHeight={3}
+            backgroundColor={currentThemeColors?.button}
+            textColor={currentThemeColors?.buttonText}
+            minWidth={30}
+            textAlign="center"
+            icon="globe"
+            fontSize={3}
+            tooltip={currentOption.tooltip ? currentOption.tooltip : undefined}
+            disabled={shipMoving === 0 || !!currentOption.disabled}
+            onClick={() => {
+              if (!currentOption.action) {
+                return;
+              }
+              if (currentOption.action === 'survey') {
+                act('survey', { target_ref: selectedTarget?.ref });
+              } else {
+                act(currentOption.action);
+              }
+            }}
+          >
+            {currentOption.content}
+          </Button>
+        </TutorialFocus>
       </Stack.Item>
     </Stack>
   );
@@ -1350,47 +1329,6 @@ const Stars = () => {
   );
 };
 
-const Banking = () => {
-  const { act, data } = useBackend<Data>();
-  const { bankedCash, theme } = data;
-  const currentThemeColors = theme ? getThemeColors(theme) : undefined;
-
-  return (
-    <Stack vertical>
-      <Stack.Item>
-        <Button
-          lineHeight={3}
-          backgroundColor={currentThemeColors?.button}
-          textColor={currentThemeColors?.buttonText}
-          ml="10%"
-          textAlign="center"
-          mr="10%"
-          fluid
-          mt="10%"
-          mb="10%"
-          icon="dollar-sign"
-          fontSize={3}
-          disabled={!bankedCash || bankedCash === 0 ? true : false}
-          onClick={() => {
-            act('cashOut');
-          }}
-        >
-          Withdrawal
-        </Button>
-      </Stack.Item>
-      <Stack.Item>
-        <NoticeBox
-          textAlign="center"
-          backgroundColor={currentThemeColors?.notice}
-          textColor={currentThemeColors?.noticeText}
-        >
-          You currently have ${bankedCash} to withdrawal
-        </NoticeBox>
-      </Stack.Item>
-    </Stack>
-  );
-};
-
 const Research = () => {
   const { act, data } = useBackend<Data>();
   const { bankedPoints, surveyStatus, theme } = data;
@@ -1399,26 +1337,28 @@ const Research = () => {
   return (
     <Stack vertical>
       <Stack.Item>
-        <Button
-          lineHeight={3}
-          ml="10%"
-          mr="10%"
-          fluid
-          mt="10%"
-          mb="10%"
-          textAlign="center"
-          backgroundColor={currentThemeColors?.button}
-          textColor={currentThemeColors?.buttonText}
-          icon="print"
-          fontSize={3}
-          disabled={!bankedPoints || bankedPoints === 0 ? true : false}
-          onClick={() => {
-            act('printResearch');
-          }}
-        >
-          {' '}
-          Print
-        </Button>
+        <TutorialFocus id={bankedPoints > 0 ? 'survey_print' : ''}>
+          <Button
+            lineHeight={3}
+            ml="10%"
+            mr="10%"
+            fluid
+            mt="10%"
+            mb="10%"
+            textAlign="center"
+            backgroundColor={currentThemeColors?.button}
+            textColor={currentThemeColors?.buttonText}
+            icon="print"
+            fontSize={3}
+            disabled={!bankedPoints || bankedPoints === 0}
+            onClick={() => {
+              act('printResearch');
+            }}
+          >
+            {' '}
+            Print
+          </Button>
+        </TutorialFocus>
       </Stack.Item>
       <Stack.Item>
         <NoticeBox
@@ -1426,7 +1366,7 @@ const Research = () => {
           textColor={currentThemeColors?.noticeText}
           textAlign="center"
         >
-          You currently have {bankedPoints} research points to print
+          Research awaiting print: {bankedPoints}
         </NoticeBox>
       </Stack.Item>
     </Stack>
@@ -1453,7 +1393,7 @@ const Settings = () => {
               act('downloadData');
             }}
             tooltip={surveyDataDisk ? undefined : 'no disk loaded'}
-            disabled={surveyDataDisk ? false : true}
+            disabled={!surveyDataDisk}
           >
             Load
           </Button>
@@ -1468,7 +1408,7 @@ const Settings = () => {
               act('saveData');
             }}
             tooltip={surveyDataDisk ? undefined : 'no disk loaded'}
-            disabled={surveyDataDisk ? false : true}
+            disabled={!surveyDataDisk}
           >
             Save
           </Button>
@@ -1483,7 +1423,7 @@ const Settings = () => {
             onClick={() => {
               act('eject');
             }}
-            disabled={surveyDataDisk ? false : true}
+            disabled={!surveyDataDisk}
           >
             Eject
           </Button>

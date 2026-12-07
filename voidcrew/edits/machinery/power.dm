@@ -12,7 +12,7 @@
  * of calling get_area(src).
  */
 /obj/machinery/on_exit_area(datum/source, area/area_to_unregister)
-	SIGNAL_HANDLER
+	// VOIDCREW EDIT - SIGNAL_HANDLER is inherited from the initial definition.
 	if(always_area_sensitive && use_power == NO_POWER_USE)
 		return
 	// FIX: Remove power from the PASSED area (old area), not get_area(src) (new area)
@@ -20,6 +20,20 @@
 		area_to_unregister.removeStaticPower(static_power_usage, DYNAMIC_TO_STATIC_CHANNEL(power_channel))
 		static_power_usage = 0
 	UnregisterSignal(area_to_unregister, COMSIG_AREA_POWER_CHANGE)
+
+/**
+ * Upstream race on entering an area: power_change() can switch a machine off NO_POWER_USE,
+ * and update_use_power() then registers this same area in setup_area_power_relationship().
+ * The registration below warned "area_power_change overridden" whenever an unpowered hull
+ * passed into always-powered transit. Same body as upstream, registering with override.
+ */
+/obj/machinery/on_enter_area(datum/source, area/area_to_register)
+	SIGNAL_HANDLER
+	if(always_area_sensitive && use_power == NO_POWER_USE)
+		return
+	update_current_power_usage()
+	power_change()
+	RegisterSignal(area_to_register, COMSIG_AREA_POWER_CHANGE, PROC_REF(power_change), override = TRUE)
 
 /**
  * Ion storms drain the SMES but leave its input/output configuration alone.

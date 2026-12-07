@@ -59,6 +59,7 @@
 	return "waveform collapse to build up a small stack of bleeding, causing a burst of damage if applied repeatedly."
 
 /obj/item/crusher_trophy/fang/on_mark_detonation(mob/living/M, mob/living/user)
+	. = ..()
 	if(istype(M) && (M.mob_biotypes & MOB_ORGANIC))
 		var/datum/status_effect/stacking/saw_bleed/bloodletting/B = M.has_status_effect(/datum/status_effect/stacking/saw_bleed/bloodletting)
 		if(!B)
@@ -69,7 +70,7 @@
 /mob/living/basic/mining/wolf/random/Initialize()
 	. = ..()
 	if(prob(15))
-		new /mob/living/basic/mining/wolf/alpha(loc)
+		spawn_npc_in_zone(/mob/living/basic/mining/wolf/alpha, loc, get_npc_spawn_context(), FALSE)
 		return INITIALIZE_HINT_QDEL
 
 /mob/living/basic/mining/wolf/wasteland
@@ -81,5 +82,5 @@
 /mob/living/basic/mining/wolf/wasteland/random/Initialize()
 	. = ..()
 	if(prob(15))
-		new /mob/living/basic/mining/wolf/alpha/wasteland(loc)
+		spawn_npc_in_zone(/mob/living/basic/mining/wolf/alpha/wasteland, loc, get_npc_spawn_context(), FALSE)
 		return INITIALIZE_HINT_QDEL

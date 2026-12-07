@@ -96,6 +96,7 @@
 
 
 /// Loads in any mob segments of the map
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /obj/machinery/quantum_server/proc/load_mob_segments()
 	if(!length(generated_domain.mob_modules))
 		return TRUE
@@ -106,11 +107,13 @@
 	// Same reason load_map_items() scopes its sweep: GLOB.landmarks_list is global
 	// and a fleet can have a server on every ship, so only claim the landmarks
 	// standing inside our own reservation.
-	var/datum/turf_reservation/our_reservation = LAZYACCESS(generated_domain.reservations, 1)
+	var/datum/turf_reservation/our_reservation = LAZYACCESS(generated_domain.reservations, 1) // VOIDCREW EDIT: research claims mob landmarks only from the server reservation.
 
 	for(var/obj/effect/landmark/bitrunning/mob_segment/landmark in GLOB.landmarks_list)
+		// VOIDCREW EDIT START: research claims mob landmarks only from the server reservation.
 		if(our_reservation && !our_reservation.contains_turf(get_turf(landmark)))
 			continue
+		// VOIDCREW EDIT END
 
 		if(current_index > length(generated_domain.mob_modules))
 			stack_trace("vdom: mobs segments are set to unique, but there are more landmarks than available segments")
@@ -136,6 +139,7 @@
 
 
 /// Scans over neo's contents for bitrunning tech disks. Loads the items or abilities onto the avatar.
+// VOIDCREW EDIT END
 /obj/machinery/quantum_server/proc/stock_gear(mob/living/carbon/human/avatar, mob/living/carbon/human/neo, datum/lazy_template/virtual_domain/generated_domain)
 	var/domain_forbids_flags = generated_domain.external_load_flags
 

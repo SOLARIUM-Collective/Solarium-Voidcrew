@@ -16,6 +16,14 @@
 
 /datum/loot_theme/medical
 	name = "medical"
+	gun_chance = LOOT_GUN_CHANCE_MEDICAL
+	gun_pool = LOOT_GUN_POOL_ARMORY
+	gun_extras = list(
+		LOOT_WEAPON_YELLOW = list(
+			/obj/item/gun/ballistic/shotgun/riot = 1,
+			/obj/item/gun/energy/e_gun/mini = 1,
+		),
+	)
 	guard_themes = list(/obj/effect/zone_mobs/undead, /obj/effect/zone_mobs/undead/boss)
 	theme_skus = list(
 		/datum/shop_sku/black_market/tactical_medkit,
@@ -26,6 +34,9 @@
 		/datum/shop_sku/ripperdoc/hemoglass,
 		/datum/shop_sku/ripperdoc/dead_channel,
 		/datum/shop_sku/ripperdoc/lazarus,
+		/datum/shop_sku/ripperdoc/clotter_node,
+		/datum/shop_sku/ripperdoc/medic_palms,
+		/datum/shop_sku/ripperdoc/second_wind_deep,
 	)
 	loot_common = list(
 		/obj/item/storage/medkit/regular = 10,
@@ -40,12 +51,14 @@
 		/obj/item/storage/pill_bottle/multiver = 5,
 		/obj/item/healthanalyzer = 4,
 		/obj/item/reagent_containers/cup/bottle/salglu_solution = 4,
-		// the ward's own enforcement locker: a quarantine that stopped
-		// answering was a quarantine somebody had to hold by force
-		/obj/item/gun/energy/e_gun/mini = 5,
 		// cheapest thing on the parlor's shelf and the one piece of chrome a
 		// clinic would actually stock: it replaces a stomach
 		/obj/item/organ/cyberimp/cyberware/gastro = 4,
+		// gene injector loot (gene_injectors.dm)
+		/obj/item/dnainjector/loot/stimmed = 3,
+		// clinic chrome: a clotting node and a medic's sensor palms
+		/obj/item/organ/cyberimp/cyberware/clotter_node = 4,
+		/obj/item/organ/cyberimp/cyberware/medic_palms = 3,
 	)
 	loot_uncommon = list(
 		/obj/item/storage/medkit/advanced = 10,
@@ -59,8 +72,6 @@
 		/obj/item/reagent_containers/cup/bottle/atropine = 5,
 		/obj/item/storage/pill_bottle/penacid = 5,
 		/obj/item/defibrillator = 4,
-		/obj/item/gun/energy/laser = 5,
-		/obj/item/gun/ballistic/shotgun/riot = 4,
 		/obj/item/healthanalyzer/advanced = 4,
 		/obj/item/storage/medkit/tactical_lite = 4,
 		/obj/item/organ/eyes/robotic/basic = 3,
@@ -71,13 +82,16 @@
 		// reserve and a blood filter, both things a med bay would have fitted
 		/obj/item/organ/cyberimp/cyberware/second_wind = 4,
 		/obj/item/organ/cyberimp/cyberware/hemoglass = 3,
+		// gene injector loot (gene_injectors.dm)
+		/obj/item/dnainjector/loot/hypermetabolic = 3,
+		/obj/item/dnainjector/loot/plasmocile = 2,
+		// the long-shift air bladder
+		/obj/item/organ/cyberimp/cyberware/second_wind/deep = 3,
 	)
 	loot_prime = list(
 		/obj/item/reagent_containers/hypospray/medipen/atropine = 7,
 		/obj/item/reagent_containers/hypospray/medipen/penthrite = 6,
 		/obj/item/defibrillator/compact = 6,
-		/obj/item/gun/ballistic/shotgun/automatic/combat = 5,
-		/obj/item/gun/energy/laser/scatter = 4,
 		/obj/item/storage/medkit/tactical = 5,
 		/obj/item/reagent_containers/hypospray/medipen/survival = 5,
 		/obj/item/organ/heart/cybernetic = 4,
@@ -90,6 +104,10 @@
 		// node that restarts a heart on its own (4 vouchers over the counter)
 		/obj/item/organ/cyberimp/cyberware/dead_channel = 3,
 		/obj/item/organ/cyberimp/cyberware/lazarus = 2,
+		// gene injector loot (gene_injectors.dm)
+		/obj/item/dnainjector/loot/inexorable = 2,
+		/obj/item/dnainjector/loot/mending_touch = 2,
+		/obj/item/dnainjector/loot/adrenaline_rush = 2,
 	)
 	// One-of-a-kind authored prizes, drawn as the fourth tier from any
 	// band (weight = how shallow the item used to sit: 3 was reachable

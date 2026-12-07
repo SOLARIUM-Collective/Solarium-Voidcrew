@@ -25,6 +25,10 @@
 	var/obj/docking_port/mobile/voidcrew/shuttle
 	///The map template the shuttle was spawned from, if it was indeed created from a template. CAN BE NULL (ex. custom-built ships).
 	var/datum/map_template/shuttle/voidcrew/source_template
+	/// The crew roster this hull was set up with, as job definitions. Ship saves keep it.
+	var/list/job_definitions
+	/// A password is being paid for, so a double click can't charge twice.
+	var/buying_join_password = FALSE
 
 	/**
 	 * Ship states and deletion.
@@ -90,6 +94,8 @@
 	COOLDOWN_DECLARE(rename_cooldown)
 	///Cooldown between sending crew invites
 	COOLDOWN_DECLARE(invite_cooldown)
+	///Cooldown between lobby requests to open a job slot, shared by all requesters.
+	COOLDOWN_DECLARE(join_ping_cooldown)
 	///List of pending crew invites: ckey -> invite_time
 	var/list/pending_invites = list()
 	///Open /datum/ship_application requests to join this ship from the lobby. Only a
@@ -207,8 +213,12 @@
 	var/list/datum/mission/active_missions = list()
 	/// Maximum number of active missions (captain can adjust)
 	var/max_missions = DEFAULT_MAX_ACTIVE_MISSIONS
-	/// World time of the last manual mission refresh (rate-limited)
-	var/last_mission_refresh = 0
+	/// Last scheduled refresh, retained for callers of the original board API.
+	var/last_mission_refresh = -MISSION_REFRESH_COOLDOWN
+	/// Fixed offer-set schedule, shared by every console on this hull.
+	var/next_mission_refresh = 0
+	/// Round time of this hull's first suit award, for mission metrics.
+	var/mission_first_suit_seconds
 
 	var/pending_dock = FALSE
 	var/pending_dock_timer
@@ -689,6 +699,7 @@
 	ship_team = new()
 	ship_team.name = template.name
 	ship_team.ship = src
+	ship_team.ensure_crew_record()
 
 	// Pick a random bright color for ship runechat
 	var/static/list/ship_chat_colors = list(
@@ -716,9 +727,12 @@
 	// own slots so the first entry (the captain) stays the supervisor
 	if(source_template.has_upgrade_slots)
 		var/list/slot_ids = selected_theme?.upgrade_slot_ids || source_template.upgrade_slot_ids
-		job_slot_definitions += get_module_job_definitions(source_template.type, upgrade_selections, slot_ids)
+		job_slot_definitions += get_module_job_definitions(source_template.type, upgrade_selections, slot_ids, selected_theme?.id)
 
+	job_definitions = job_slot_definitions
 	job_slots = assemble_job_slots_from_list(job_slot_definitions)
+	for(var/datum/job/crew_job as anything in job_slots)
+		crew_job.crew_ship_ref = WEAKREF(src)
 
 	// Store initial slot counts for max slot calculations in cryo console
 	// This is an assoc list (job datum -> slot count), same format as job_slots
@@ -770,8 +784,8 @@
 	GLOB.crew_locked_ships -= src
 	QDEL_LIST(crew_applications)
 	source_template = null
-	shuttle?.intoTheSunset()
-	shuttle = null
+	var/obj/docking_port/mobile/owned_shuttle = detach_shuttle()
+	owned_shuttle?.intoTheSunset()
 	SSovermap.simulated_ships -= src
 	QDEL_NULL(ship_account)
 	manifest?.Cut()
@@ -866,7 +880,8 @@
 		else
 			E.logged_area_mismatch = FALSE
 		E.update_engine()
-		if(E.enabled)
+		// A thruster with no clear line to space pushes nothing (see exhaust_clear()).
+		if(E.enabled && !E.exhaust_blocked)
 			calculated_thrust += E.engine_power
 	for(var/obj/machinery/power/shuttle_engine/ship/E as anything in dropped)
 		shuttle.engine_list -= E
@@ -987,7 +1002,7 @@
 	for(var/obj/machinery/computer/helm/console as anything in helm_consoles)
 		SStgui.update_uis(console)
 
-/obj/structure/overmap/ship/newtonian_move(direction, instant, start_delay)
+/obj/structure/overmap/ship/newtonian_move(direction, instant, start_delay, drift_force = 1 NEWTONS, controlled_cap = null, force_loop = TRUE)
 	return // we don't want ships to endlessly drift in space
 
 /**
@@ -1000,7 +1015,8 @@
 	register_crewmember(H)
 
 /obj/structure/overmap/ship/proc/register_crewmember(mob/living/carbon/human/crewmate)
-	ship_team.add_member(crewmate.mind)
+	if(!ship_team?.join_member(crewmate?.mind))
+		return FALSE
 	// Remember crew across respawns until the password changes or join access is reset.
 	if(crewmate.ckey)
 		password_cleared_ckeys[crewmate.ckey] = TRUE
@@ -1026,21 +1042,48 @@
  *
  * NOT register_crewmember(): that is for fresh spawns only - it wipes the mind's
  * memory and folds their bank account into ours, which would trash the character of
- * anyone who already has a life on another ship. This also deliberately leaves their
- * other crew memberships alone: founding or being handed a second hull should not
- * strip a player off their first one.
+ * anyone who already has a life on another ship. Same-crew hull rosters survive;
+ * joining a different crew removes all former-crew memberships.
  *
  * Returns TRUE if they ended up on the roster.
  */
 /obj/structure/overmap/ship/proc/enlist_crewmember(mob/living/crewmate)
 	if(!crewmate?.mind || !ship_team)
 		return FALSE
-	ship_team.add_member(crewmate.mind) // no-op if they are already aboard
+	if(!ship_team.join_member(crewmate.mind))
+		return FALSE
 	if(!(crewmate.real_name in manifest))
 		manifest += crewmate.real_name
 	if(crewmate.ckey)
 		password_cleared_ckeys[crewmate.ckey] = TRUE
 	return TRUE
+
+/// Stable service/research interface. Unclaimed hulls without teams have no standing.
+/obj/structure/overmap/ship/proc/get_crew_record()
+	return ship_team?.ensure_crew_record()
+
+/// Bind a successfully loaded empty hull before enrollment or commissioning signals yield.
+/// Only the leader can extend an existing crew; confirmed departures found a new one.
+/obj/structure/overmap/ship/proc/bind_reputation_crew(datum/mind/commissioner, form_new = FALSE)
+	if(!ship_team || length(ship_team.members))
+		return FALSE
+	var/datum/voidcrew_crew_record/record = commissioner?.recover_reputation_crew()
+	if(record && !form_new && record.leader != commissioner)
+		return FALSE
+	if(form_new)
+		record = null
+	if(!record)
+		record = new
+	if(!ship_team.set_crew_record(record))
+		return FALSE
+	// The hull has loaded successfully. Reserve founding affiliation now, before
+	// any commissioning signal yields, so two builds by one newcomer share it.
+	commissioner?.join_reputation_crew(record)
+	return TRUE
+
+/// Shared prompt for empty-hull registration. Null is cancellation, not consent.
+/proc/choose_new_reputation_crew(mob/user)
+	return user?.mind ? user.mind.choose_new_ship_crew() : FALSE
 
 /**
  * ##destroy_ship
@@ -1055,6 +1098,7 @@
 /obj/structure/overmap/ship/proc/abandon_ship(crash = TRUE)
 	if(abandoned)
 		return // Already abandoned
+	ship_metric_abandoned(src)
 
 	abandoned = TRUE
 	abandoned_at = world.time // starts the derelict-despawn clock (SSovermap.sweep_derelicts)
@@ -1153,6 +1197,7 @@
  * Returns the first job with officer = TRUE, or the first job as fallback.
  */
 /obj/structure/overmap/ship/proc/get_captain_job()
+	RETURN_TYPE(/datum/job)
 	for(var/datum/job/job in job_slots)
 		if(job.officer)
 			return job
@@ -1305,6 +1350,29 @@
 	return TRUE
 
 /**
+ * What the captain's panel calls. A new password costs ship parts; clearing it or entering the
+ * current one again is free. set_join_password() itself stays free. Sleeps on the database.
+ */
+/obj/structure/overmap/ship/proc/buy_join_password(new_password, mob/user)
+	new_password = trim("[new_password || ""]", SHIP_JOIN_PASSWORD_MAX_LEN + 1)
+	// A fleet hull is refused in there, before anything is charged.
+	if(!length(new_password) || !can_have_join_password() || (join_password && check_join_password(new_password)))
+		return set_join_password(new_password, user)
+	var/player_ckey = user?.ckey
+	if(!player_ckey || buying_join_password)
+		return FALSE
+	buying_join_password = TRUE
+	var/list/plan = GLOB.ship_economy_db.spend_any_parts(player_ckey, SHIP_PASSWORD_PRICE)
+	buying_join_password = FALSE
+	if(!plan)
+		to_chat(user, span_warning("You need [SHIP_PASSWORD_PRICE] ship parts."))
+		return FALSE
+	if(QDELETED(src) || !is_ship_captain(user) || !set_join_password(new_password, user))
+		GLOB.ship_economy_db.refund_parts(player_ckey, plan)
+		return FALSE
+	return TRUE
+
+/**
  * Revokes remembered passwords, invitations, and application approvals without
  * removing anyone from the crew roster. Authorization is the caller's responsibility.
  */
@@ -1320,25 +1388,13 @@
 /**
  * Whether a mob counts as this ship's crew.
  *
- * Two things make you crew and either one is enough: your mind is on the ship's team
- * (you serve aboard right now), or your ckey is cleared past the join password - you
- * bought the hull, you were invited, you typed the password, or you served aboard
- * earlier this round, since the last password change or join access reset. The ckey
- * clause is what keeps a crewman who died and came back
- * through the lobby from being locked out of their own airlocks while the new body's
- * mind is still being put on the roster.
- *
+ * Current shared crew affiliation grants services aboard all of its hulls.
+ * Password clearance only permits a future job join, never current service access.
  * Deliberately takes a plain /mob: ghosts and non-human crew ask this too.
  */
 /obj/structure/overmap/ship/proc/is_ship_crew(mob/checking)
-	if(!checking)
-		return FALSE
-	if(checking.mind && (checking.mind in ship_team?.members))
-		return TRUE
-	var/checking_ckey = checking.ckey
-	if(!checking_ckey)
-		return FALSE
-	return (checking_ckey in password_cleared_ckeys)
+	var/datum/voidcrew_crew_record/record = checking?.mind?.get_reputation_crew()
+	return record && record == ship_team?.crew_record
 
 /**
  * Turns the crew-only airlock lock on or off. Returns TRUE if the state changed.
@@ -1374,11 +1430,27 @@
  * Claims an abandoned ship for a new owner.
  * * claimer - The mob claiming the ship
  */
-/obj/structure/overmap/ship/proc/claim_abandoned_ship(mob/living/claimer)
+/obj/structure/overmap/ship/proc/claim_abandoned_ship(mob/living/claimer, form_new = null)
+	if(retired_by_checkpoint || checkpoint_rebuilding)
+		to_chat(claimer, span_warning("This vessel is unavailable."))
+		return FALSE
 	if(!abandoned)
 		return FALSE
 	if(!claimer?.mind)
 		return FALSE
+	if(length(ship_team?.members))
+		return FALSE
+	if(isnull(form_new))
+		form_new = choose_new_reputation_crew(claimer)
+		if(isnull(form_new) || QDELETED(src) || retired_by_checkpoint || checkpoint_rebuilding || !abandoned || length(ship_team?.members))
+			return FALSE
+	if(!ship_team)
+		ship_team = new /datum/team/voidcrew()
+		ship_team.name = name
+		ship_team.ship = src
+	if(!bind_reputation_crew(claimer.mind, form_new))
+		return FALSE
+	ship_metric_claimed_abandoned(src, claimer)
 
 	// Reset abandoned state, stopping the derelict-despawn clock
 	abandoned = FALSE
@@ -1386,16 +1458,10 @@
 	crewless_since = 0
 	joining_allowed = TRUE // Re-enable cryopod spawning
 
-	// Create new ship team or use existing (cleared) one
-	if(!ship_team)
-		ship_team = new /datum/team/voidcrew()
-		ship_team.name = name
-		ship_team.ship = src
-
 	// Add claimer to ship team. Every crew-adding path also clears the ckey through
 	// the join password gate - the claimer must never be locked out of the hull they
 	// now command if they die and respawn through the lobby.
-	ship_team.add_member(claimer.mind)
+	ship_team.join_member(claimer.mind)
 	if(claimer.ckey)
 		password_cleared_ckeys[claimer.ckey] = TRUE
 
@@ -1435,7 +1501,8 @@
 			return FALSE
 		message_admins("\[SHUTTLE]: [shuttle?.name] has been FORCE deleted!")
 		log_shuttle("[shuttle?.name] has been force deleted!")
-		shuttle?.jumpToNullSpace()
+		var/obj/docking_port/mobile/owned_shuttle = detach_shuttle()
+		owned_shuttle?.jumpToNullSpace()
 		qdel(src)
 		return TRUE
 
@@ -1465,7 +1532,8 @@
 	// A ship docked to us ship-to-ship parks its overmap token in our contents.
 	// Deleting the host would strand the guest inside a deleted loc.
 	for(var/obj/structure/overmap/ship/guest in src)
-		return FALSE
+		if(!QDELETED(guest))
+			return FALSE
 
 	log_shuttle("[name]: derelict despawned (abandoned [(world.time - abandoned_at) / 600] minutes ago).")
 	message_admins("\[SHUTTLE]: Derelict [name] has despawned. [ADMIN_COORDJMP(shuttle?.loc)]")
@@ -1477,13 +1545,13 @@
 	if(site)
 		if(istype(site, /obj/structure/overmap/ship))
 			var/obj/structure/overmap/ship/host = site
-			if(host.shuttle && host.shuttle != shuttle)
+			if(host.shuttle && shuttle && host.shuttle != shuttle)
 				host.shuttle.shuttle_areas -= shuttle.shuttle_areas
 			SEND_SIGNAL(host, COMSIG_VOIDCREW_SHIP_UNDOCKED_BY, src)
 		release_berth_flags(site)
 		site.on_ship_undock_complete(src) // frees hangar berths at outposts; no-op elsewhere
 		if(istype(site, /obj/structure/overmap/space_ruin))
-			addtimer(CALLBACK(site, TYPE_PROC_REF(/obj/structure/overmap/space_ruin, check_and_respawn)), 5 SECONDS)
+			addtimer(CALLBACK(site, TYPE_PROC_REF(/obj/structure/overmap/space_ruin, check_start_despawn)), 5 SECONDS)
 		else if(istype(site, /obj/structure/overmap/event/meteor))
 			addtimer(CALLBACK(site, TYPE_PROC_REF(/obj/structure/overmap/event/meteor, unload_level)), 5 SECONDS)
 		// Planets and empty-space placeholders (crash sites included) registered
@@ -1523,9 +1591,22 @@
 					continue
 				aboard.ghostize(FALSE) // a disconnected player's body still holds their key
 				qdel(aboard)
-		shuttle.intoTheSunset()
+		var/obj/docking_port/mobile/owned_shuttle = detach_shuttle()
+		owned_shuttle.intoTheSunset()
 	qdel(src)
 	return TRUE
+
+/// Planned hull removal must release both ownership links before the port's Destroy().
+/// Otherwise its unexpected-deletion stack trace aborts callers inside try/catch,
+/// leaving a hull-less overmap ship behind that continues to pin its landing site.
+/obj/structure/overmap/ship/proc/detach_shuttle()
+	roundend_note_departed_ship(src) // keeps its row in the round-end report, voidcrew/modules/roundend
+	ship_metric_removed(src) // the last moment the hull still has its metrics id
+	var/obj/docking_port/mobile/voidcrew/owned_shuttle = shuttle
+	shuttle = null
+	if(owned_shuttle?.current_ship == src)
+		owned_shuttle.current_ship = null
+	return owned_shuttle
 
 /**
  * The dynamic encounter this hull should be force-undocked from, or null if it should
@@ -1599,11 +1680,10 @@
  * 1. Physically aboard - get_event_crew(), any player at all, roster or not. Someone
  *    standing in the engine room is someone the hull is not empty of, and a boarder
  *    who has taken up residence is a crew as far as the teardown is concerned.
- * 2. On the hull's own z-level, and on this hull's roster. A landing party is not an
- *    abandoned crew: they walked out through their own airlock, they are alive, they
- *    are connected, and their ship is thirty tiles away. Aboard-only read that as
- *    derelict and handed their hull to whoever found it while they were standing on
- *    it - so the crewless clock now needs them to be gone, not merely outdoors.
+ * 2. On this hull's roster and still at its docked site, including the concourse,
+ *    elevator-connected hangars and other interior floors. Facilities with hangars
+ *    span several z-levels, and visiting their interior must not abandon the ship.
+ *    Outside hangar facilities, the hull's own z-level still counts for away teams.
  *
  * The roster scoping in 2 is load-bearing, not decoration. Ship z-levels are shared:
  * a flying hull sits on a transit level with every other hull in flight, and a berthed
@@ -1639,11 +1719,17 @@
 			continue
 		// A ghosted player's mind still points at the body they left, so DEAD covers
 		// the corpse and the client check covers everyone who logged off or aghosted.
-		if(body.stat == DEAD || !body.client)
+		if(body.stat == DEAD || !GET_CLIENT(body))
 			continue
 		// get_turf() again: a player inside a locker, a mech or a bodybag reads z 0 off
 		// the mob itself.
 		var/turf/body_turf = get_turf(body)
+		if(docked?.contains_site_turf(body_turf))
+			return TRUE
+		// Hangars from different facilities can occupy the same reservation level.
+		// Their elevator host, not their z, determines whether the crew is still here.
+		if(length(docked?.berths))
+			continue
 		if(body_turf?.z == hull_turf.z)
 			return TRUE
 	return FALSE
@@ -1750,8 +1836,8 @@
 	return TRUE
 
 /**
- * Minimalist ship notification - sends a styled chat message to all crew members.
- * Much less intrusive than ship_notify/priority_announce.
+ * Minimalist ship notification - sends a styled chat message to the crew members who
+ * are with the ship (see crewmate_near_ship()). Much less intrusive than priority_announce.
  *
  * Arguments:
  * * message - The notification message
@@ -1759,8 +1845,10 @@
  * * alert_level - SHIP_NOTIFY_NOTICE (blue), SHIP_NOTIFY_WARNING (orange), or SHIP_NOTIFY_DANGER (red)
  * * sound_file - Optional sound to play. If null, no sound is played.
  * * volume - Volume of the sound (0-100). Defaults to 100.
+ * * anywhere - Reach the whole crew wherever they are. For news relayed from somewhere
+ *   other than the ship, such as the crew's own outpost.
  */
-/obj/structure/overmap/ship/ship_notify(message, category = "ALERT", alert_level = SHIP_NOTIFY_NOTICE, sound_file = null, volume = 100)
+/obj/structure/overmap/ship/ship_notify(message, category = "ALERT", alert_level = SHIP_NOTIFY_NOTICE, sound_file = null, volume = 100, anywhere = FALSE)
 	var/formatted
 	switch(alert_level)
 		if(SHIP_NOTIFY_DANGER)
@@ -1774,6 +1862,8 @@
 		var/mob/crewmate = shipmate.current
 		if(!crewmate)
 			continue
+		if(!anywhere && !crewmate_near_ship(crewmate))
+			continue
 		to_chat(crewmate, formatted)
 		if(sound_file)
 			var/pref_volume = crewmate.client?.prefs.read_preference(/datum/preference/numeric/volume/sound_ship_ambience_volume)
@@ -1782,6 +1872,38 @@
 			var/sound/S = sound(sound_file)
 			S.volume = volume * (pref_volume / 100)
 			SEND_SOUND(crewmate, S)
+
+/**
+ * Whether a crewmate is with the ship, for its alerts: aboard it, or off it at the same
+ * place it is (the planet or ruin it is docked at, a spacewalk beside it, the ship it is
+ * docked with).
+ *
+ * The z-level alone is not enough. Ships share levels (docked together, parked at one
+ * planet, sitting in transit) and a packed level holds several unrelated sites, so a
+ * crewmate on a stranger's deck or at the encounter next door would still hear the
+ * docking chimes. Same scoping as the crew monitor (voidcrew/edits/machinery/crew_monitor.dm).
+ */
+/obj/structure/overmap/ship/proc/crewmate_near_ship(mob/crewmate)
+	var/turf/hull_turf = get_turf(shuttle)
+	if(!hull_turf)
+		return TRUE // No hull on the map to be near, so nobody can be away from it.
+	var/turf/crew_turf = get_turf(crewmate)
+	if(!crew_turf || crew_turf.z != hull_turf.z)
+		return FALSE
+	if(shuttle.is_in_shuttle_bounds(crew_turf))
+		return TRUE
+	// On another hull: only the one we are docked with (a boarding party) counts.
+	var/obj/docking_port/mobile/voidcrew/their_hull = voidcrew_crew_sensor_hull(crew_turf)
+	if(their_hull)
+		var/obj/structure/overmap/ship/their_ship = their_hull.current_ship
+		return !isnull(their_ship) && (docked == their_ship || their_ship.docked == src)
+	// Off every hull on our level: it has to be our site. Ground that resolves to no
+	// site (a hull built out past its footprint) gets the benefit of the doubt.
+	var/datum/our_site = map_region_for_turf(hull_turf)
+	var/datum/their_site = map_region_for_turf(crew_turf)
+	if(isnull(our_site) || isnull(their_site))
+		return TRUE
+	return our_site == their_site
 
 // ===== COMBAT TARGET API (see /obj/structure/overmap base hooks) =====
 
@@ -1841,12 +1963,15 @@
   * * user - Mob that started the action
   * * object - Overmap object to act on
   */
-/obj/structure/overmap/ship/proc/overmap_object_act(mob/user, obj/structure/overmap/object, obj/structure/overmap/ship/optional_partner)
+/obj/structure/overmap/ship/proc/overmap_object_act(mob/user, obj/structure/overmap/object, obj/structure/overmap/ship/optional_partner, dock_variant)
 	if(!is_still() || state != OVERMAP_SHIP_FLYING)
 		to_chat(user, "<span class='warning'>Ship must be still to interact!</span>")
 		return
 
-	INVOKE_ASYNC(object, TYPE_PROC_REF(/obj/structure/overmap, ship_act), user, src, optional_partner)
+	if(istype(object, /obj/structure/overmap/dynamic/player_outpost))
+		INVOKE_ASYNC(object, TYPE_PROC_REF(/obj/structure/overmap/dynamic/player_outpost, ship_act), user, src, optional_partner, dock_variant)
+	else
+		INVOKE_ASYNC(object, TYPE_PROC_REF(/obj/structure/overmap, ship_act), user, src, optional_partner)
 
 // ===== INTERDICTION PROCS =====
 
@@ -2228,6 +2353,7 @@
 	// broadcast and once plain from the echo. Only refusals get a return value now.
 	ship_notify("Initiating docking sequence. Docking in [DOCK_WARMUP_TIME / 10] seconds.", "DOCKING", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
 	dock_warmup_timer = addtimer(CALLBACK(src, PROC_REF(complete_dock_warmup), dock_to_use, WEAKREF(to_dock)), DOCK_WARMUP_TIME, TIMER_STOPPABLE)
+	start_landing_animation(to_dock, dock_to_use, DOCK_WARMUP_TIME) // voidcrew/modules/landing_animation
 	return null
 
 /**
@@ -2283,6 +2409,7 @@
 	// Start dock warmup
 	ship_notify("Destination loaded. Docking in [DOCK_WARMUP_TIME / 10] seconds.", "DOCKING", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
 	dock_warmup_timer = addtimer(CALLBACK(src, PROC_REF(complete_dock_warmup), dock_to_use, WEAKREF(source)), DOCK_WARMUP_TIME, TIMER_STOPPABLE)
+	start_landing_animation(source, dock_to_use, DOCK_WARMUP_TIME) // voidcrew/modules/landing_animation
 
 /**
  * Requests generation of an ungenerated site's interior WITHOUT holding the helm:
@@ -2357,7 +2484,14 @@
 		ship_notify("Chart complete: [site.get_site_label()]. Resuming docking approach.", "SURVEY", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
 		INVOKE_ASYNC(site, TYPE_PROC_REF(/obj/structure/overmap, ship_act), user, src)
 	else
-		ship_notify("Chart complete: [site.get_site_label()]. It will hold position - dock when ready.", "SURVEY", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
+		// "Dock when ready" is not open-ended any more: a charted interior nobody has
+		// landed on counts down and then drifts to another sector. Quote the window.
+		var/obj/structure/overmap/planet/charted = astype(site, /obj/structure/overmap/planet)
+		var/hold_remaining = charted?.get_interior_hold_remaining()
+		if(hold_remaining)
+			ship_notify("Chart complete: [site.get_site_label()]. It holds for [DisplayTimeText(hold_remaining)] - dock within that window or it drifts.", "SURVEY", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
+		else
+			ship_notify("Chart complete: [site.get_site_label()]. It will hold position - dock when ready.", "SURVEY", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
 
 /**
  * Signal handler - the site we were waiting on was deleted mid-survey.
@@ -2478,6 +2612,7 @@
 	state = OVERMAP_SHIP_UNDOCKING
 	ship_notify("Initiating undocking sequence. Undocking in [UNDOCK_WARMUP_TIME / 10] seconds.", "UNDOCKING", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
 	undock_warmup_timer = addtimer(CALLBACK(src, PROC_REF(complete_undock_warmup)), UNDOCK_WARMUP_TIME, TIMER_STOPPABLE)
+	start_launch_animation(UNDOCK_WARMUP_TIME) // voidcrew/modules/landing_animation
 	return null
 
 /**
@@ -2565,6 +2700,8 @@
 				// Start undock cooldown
 				COOLDOWN_START(src, undock_cooldown, UNDOCK_COOLDOWN_TIME)
 				SEND_SIGNAL(src, COMSIG_VOIDCREW_SHIP_DOCKED)
+				if(crash_dock_pending) // finish_crash_land() is waiting for this dock
+					on_crash_dock_complete()
 				// The counterpart to the "complete_dock UNDOCKING" line further down, whose
 				// absence is why a round-4 strand could not be diagnosed from the logs at all:
 				// 168 undock lines and not one for docking. The attempt count is the useful
@@ -2669,11 +2806,11 @@
 				else if(dock_index == 2)
 					ruin_place.second_dock_taken = FALSE
 				dock_index = 0
-				// Check if we should unload and respawn (small delay to ensure ship is fully moved)
-				addtimer(CALLBACK(ruin_place, TYPE_PROC_REF(/obj/structure/overmap/space_ruin, check_and_respawn)), 0.5 SECONDS)
+				// Start the cleanup grace after the departing ship has moved clear.
+				addtimer(CALLBACK(ruin_place, TYPE_PROC_REF(/obj/structure/overmap/space_ruin, check_start_despawn)), 3 SECONDS)
 
-			// Handle landable asteroid field (meteor storm) dock flags and cleanup - unlike
-			// space ruins, the event itself never respawns/relocates, only its reservation frees up
+			// Handle landable asteroid field (meteor storm) dock flags and cleanup. Once it
+			// is empty the field frees its slot and moves elsewhere in its band.
 			if(istype(old_docked_location, /obj/structure/overmap/event/meteor))
 				var/obj/structure/overmap/event/meteor/field_place = old_docked_location
 				if(dock_index == 1)
@@ -2688,6 +2825,7 @@
 			state = OVERMAP_SHIP_FLYING
 			undock_origin = null
 			SEND_SIGNAL(src, COMSIG_VOIDCREW_SHIP_UNDOCKED)
+			update_hover_view() // voidcrew/modules/landing_animation: the planet under a ship that undocked over one
 			// Force refresh close_overmap_objects for all ships on this turf
 			var/turf/our_turf = get_turf(src)
 			if(our_turf)
@@ -2971,7 +3109,11 @@
 /obj/structure/overmap/ship/proc/set_ship_name(new_name, mob/user, ignore_cooldown = FALSE)
 	if(!new_name)
 		return FALSE
+#ifdef ASTRAMILITARUM
+	new_name = reject_bad_text(ship_name_with_prefix(new_name, ship_prefix), MAX_NAME_LEN)
+#else
 	new_name = reject_bad_text(trim(new_name), MAX_NAME_LEN)
+#endif
 	if(!new_name)
 		if(user)
 			to_chat(user, span_warning("Invalid ship name."))
@@ -2984,21 +3126,7 @@
 		return FALSE
 
 	var/old_name = name
-	var/old_team_name = ship_team?.name
-	name = new_name
-	display_name = new_name
-	if(shuttle)
-		shuttle.name = new_name
-	if(ship_team)
-		ship_team.name = new_name
-		// Keep crew paychecks pointed at the renamed ship budget
-		for(var/datum/mind/crewmate as anything in ship_team.members)
-			if(crewmate.assigned_role?.paycheck_department == old_team_name)
-				crewmate.assigned_role.paycheck_department = new_name
-	if(ship_account)
-		SSeconomy.department_accounts -= list("[ship_account.account_holder]" = "[ship_account.account_holder] Budget")
-		ship_account.account_holder = new_name
-		SSeconomy.department_accounts += list("[new_name]" = "[new_name] Budget")
+	synchronize_ship_name(new_name)
 
 	if(!ignore_cooldown)
 		COOLDOWN_START(src, rename_cooldown, SHIP_RENAME_COOLDOWN)
@@ -3006,7 +3134,7 @@
 	// The first custom name is free and quiet; changing an established identity is
 	// broadcast galaxy-wide so a rename can't quietly shed a reputation.
 	if(renamed_once)
-		priority_announce("The vessel formerly registered as [old_name] has been renamed to [new_name].", "Galactic Registry")
+		priority_announce("The vessel formerly registered as [old_name] has been renamed to [new_name].", sender_override = "Galactic Registry")
 	renamed_once = TRUE
 
 	ship_notify("Vessel registry updated: [old_name] is now registered as [new_name].", "SHIP SYSTEMS", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
@@ -3014,6 +3142,22 @@
 		message_admins("[key_name_admin(user)] renamed vessel '[old_name]' to '[new_name]'")
 		log_shuttle("[key_name(user)] renamed ship [old_name] to [new_name]")
 	return TRUE
+
+/obj/structure/overmap/ship/proc/synchronize_ship_name(new_name)
+	var/old_team_name = ship_team?.name
+	name = new_name
+	display_name = new_name
+	if(shuttle)
+		shuttle.name = new_name
+	if(ship_team)
+		ship_team.name = new_name
+		for(var/datum/mind/crewmate as anything in ship_team.members)
+			if(crewmate.assigned_role?.paycheck_department == old_team_name)
+				crewmate.assigned_role.paycheck_department = new_name
+	if(ship_account)
+		SSeconomy.department_accounts -= list("[ship_account.account_holder]" = "[ship_account.account_holder] Budget")
+		ship_account.account_holder = new_name
+		SSeconomy.department_accounts += list("[new_name]" = "[new_name] Budget")
 
 /obj/structure/overmap/ship/proc/adjust_speed(n_x, n_y)
 	var/offset = 1
@@ -3210,6 +3354,9 @@
 		return null
 	for(var/obj/structure/overmap/object in tile)
 		if(object == src || !object.parallax_theme)
+			continue
+		// flying over a terrain planet, the crew see the planet itself under the hull (voidcrew/modules/landing_animation)
+		if(landing_animation_wanted(object))
 			continue
 		return object
 	return null
@@ -3663,25 +3810,85 @@
 	if(!ship_port_clear_to_berth(shuttle_b, "exit-to-exit with [shuttle_a]"))
 		return FALSE
 
-	// Centre of the ENCOUNTER'S OWN FOOTPRINT, not of the z-level. The old world.maxx/2
-	// pick predates bounds tracking entirely; on a packed level it lands squarely in the
-	// gutter between slots - indestructible cordon, so both hulls would be sealed in - or
-	// on a neighbouring encounter's ground. Two maximum-size hulls berthed exit-to-exit
-	// span ~112 turfs, which fits inside a MAP_SLOT_SIDE (123) square.
+	// The ENCOUNTER'S OWN FOOTPRINT, not the z-level: on a packed level the level's middle is the
+	// gutter between slots - indestructible cordon - or a neighbouring encounter's ground.
 	var/datum/map_footprint/footprint = empty_planet.footprint
-	var/turf/center_turf = footprint?.get_center_turf()
-	if(!center_turf)
-		center_turf = locate(round((zlevel.low_x + zlevel.high_x) / 2), round((zlevel.low_y + zlevel.high_y) / 2), zlevel.z_value)
-	if(!center_turf)
-		log_shuttle("WARNING: No centre turf for ship-to-ship docking on z[zlevel.z_value]")
+	var/site_low_x = isnull(footprint?.low_x) ? zlevel.low_x : footprint.low_x
+	var/site_low_y = isnull(footprint?.low_x) ? zlevel.low_y : footprint.low_y
+	var/site_high_x = isnull(footprint?.low_x) ? zlevel.high_x : footprint.high_x
+	var/site_high_y = isnull(footprint?.low_x) ? zlevel.high_y : footprint.high_y
+
+	// Lay the PAIR out in the middle of the site.
+	// The anchor used to be dropped on the site's centre and then re-oriented by
+	// adjust_dock_to_shuttle(), which keeps a corner of the reserve dock's big rectangle fixed
+	// and so slides the port up to ~45 turfs off centre. Only a small hull then fitted across
+	// from it, and every bigger pairing fell back to separate berths with no airlock contact.
+	// Instead: size both berths to their own hulls, lay them exit-to-exit, and shift the two
+	// together so their combined footprint sits in the middle. Two maximum hulls exit-to-exit
+	// span 113 turfs (56 + 1 + 56), inside the 123-turf MAP_SLOT_SIDE, so any two legal hulls fit.
+	var/old_a_width = dock_a.width
+	var/old_a_height = dock_a.height
+	var/old_a_dwidth = dock_a.dwidth
+	var/old_a_dheight = dock_a.dheight
+	var/old_b_width = dock_b.width
+	var/old_b_height = dock_b.height
+	var/old_b_dwidth = dock_b.dwidth
+	var/old_b_dheight = dock_b.dheight
+
+	// dock_a.dir points INTO the anchor hull, so the second berth is one turf the other way and
+	// faces back at it - the same layout position_dock_across_from() uses
+	var/dir_a = reserve_dock_facing_for(shuttle_a)
+	var/dir_b = REVERSE_DIR(dir_a)
+	size_berth_to_shuttle(dock_a, shuttle_a)
+	size_berth_to_shuttle(dock_b, shuttle_b)
+
+	var/a_x = round((site_low_x + site_high_x) / 2)
+	var/a_y = round((site_low_y + site_high_y) / 2)
+	var/turf/step_across = get_step(locate(a_x, a_y, zlevel.z_value), dir_b)
+	var/b_x = step_across ? step_across.x : a_x
+	var/b_y = step_across ? step_across.y : a_y
+
+	var/list/rect_a = dock_a.return_coords(a_x, a_y, dir_a)
+	var/list/rect_b = dock_b.return_coords(b_x, b_y, dir_b)
+	var/pair_low_x = min(rect_a[1], rect_a[3], rect_b[1], rect_b[3])
+	var/pair_high_x = max(rect_a[1], rect_a[3], rect_b[1], rect_b[3])
+	var/pair_low_y = min(rect_a[2], rect_a[4], rect_b[2], rect_b[4])
+	var/pair_high_y = max(rect_a[2], rect_a[4], rect_b[2], rect_b[4])
+	var/shift_x = round(((site_low_x + site_high_x) - (pair_low_x + pair_high_x)) / 2)
+	var/shift_y = round(((site_low_y + site_high_y) - (pair_low_y + pair_high_y)) / 2)
+	a_x += shift_x
+	b_x += shift_x
+	a_y += shift_y
+	b_y += shift_y
+
+	var/turf/berth_a = locate(a_x, a_y, zlevel.z_value)
+	var/turf/berth_b = locate(b_x, b_y, zlevel.z_value)
+	if(!berth_a || !berth_b || pair_low_x + shift_x < site_low_x || pair_high_x + shift_x > site_high_x \
+		|| pair_low_y + shift_y < site_low_y || pair_high_y + shift_y > site_high_y)
+		dock_a.width = old_a_width
+		dock_a.height = old_a_height
+		dock_a.dwidth = old_a_dwidth
+		dock_a.dheight = old_a_dheight
+		dock_b.width = old_b_width
+		dock_b.height = old_b_height
+		dock_b.dwidth = old_b_dwidth
+		dock_b.dheight = old_b_dheight
+		log_shuttle("WARNING: [shuttle_a] and [shuttle_b] don't fit exit-to-exit inside [empty_planet] ([pair_high_x - pair_low_x + 1]x[pair_high_y - pair_low_y + 1] turfs), using separate berths instead")
 		return FALSE
 
-	// Position dock_a at center, let adjust_dock_to_shuttle handle orientation
-	dock_a.forceMove(center_turf)
-	empty_planet.adjust_dock_to_shuttle(dock_a, shuttle_a)
+	dock_a.dir = dir_a
+	dock_a.forceMove(berth_a)
+	dock_b.dir = dir_b
+	dock_b.forceMove(berth_b)
+	return TRUE
 
-	// Put dock_b right across from it so the two shuttles end up exit-to-exit
-	return position_dock_across_from(empty_planet, dock_a, dock_b, shuttle_b)
+/// Sizes stationary `dock` to a square around `shuttle`'s hull, so it fits whichever way the dock faces
+/proc/size_berth_to_shuttle(obj/docking_port/stationary/dock, obj/docking_port/mobile/shuttle)
+	var/side = max(shuttle.width, shuttle.height)
+	dock.width = side
+	dock.height = side
+	dock.dwidth = round((side - shuttle.width) / 2) + shuttle.dwidth
+	dock.dheight = round((side - shuttle.height) / 2) + shuttle.dheight
 
 /**
   * Places a free stationary dock exit-to-exit against another dock, so a shuttle sent
@@ -4568,6 +4775,72 @@
 
 // ===== MISSION PROCS =====
 
+/// Disjoint ranges on a single roll, in tenths of a percent.
+/proc/mission_prize_outcome(zone, roll)
+	var/suit_chance = zone == ZONE_RED ? 200 : (zone == ZONE_YELLOW ? 40 : 30)
+	var/gadget_chance = zone == ZONE_RED ? 100 : (zone == ZONE_YELLOW ? 20 : 15)
+	if(roll <= suit_chance)
+		return "suit"
+	if(roll <= suit_chance + gadget_chance)
+		return "gadget"
+	return null
+
+/// Every eligible family uses the same caps, regardless of its completion surface.
+/proc/mission_prize_pool(family, category)
+	var/static/list/suits = list(
+		"kill" = list(/obj/item/mod/control/pre_equipped/traitor_elite),
+		"hunt" = list(/obj/item/mod/control/pre_equipped/safeguard),
+		"poacher" = list(/obj/item/mod/control/pre_equipped/empty/ninja),
+		"capture" = list(/obj/item/mod/control/pre_equipped/empty/ninja),
+		"waves" = list(/obj/item/mod/control/pre_equipped/magnate, /obj/item/mod/control/pre_equipped/safeguard),
+		"stake" = list(/obj/item/mod/control/pre_equipped/safeguard),
+		"lair" = list(/obj/item/mod/control/pre_equipped/traitor_elite, /obj/item/mod/control/pre_equipped/safeguard),
+	)
+	var/static/list/gadgets = list(
+		"kill" = list(/obj/item/gun/energy/laser/captain),
+		"hunt" = list(/obj/item/organ/cyberimp/cyberware/piledriver),
+		"poacher" = list(/obj/item/circuitboard/machine/ship_combat/cloak_device),
+		"capture" = list(/obj/item/gun/energy/laser/captain),
+		"waves" = list(/obj/item/gun/energy/laser/captain, /obj/item/organ/cyberimp/cyberware/piledriver, /obj/item/circuitboard/machine/ship_combat/cloak_device),
+		"stake" = list(/obj/item/gun/energy/laser/captain, /obj/item/organ/cyberimp/cyberware/piledriver, /obj/item/circuitboard/machine/ship_combat/cloak_device),
+		"lair" = list(/obj/item/gun/energy/laser/captain, /obj/item/organ/cyberimp/cyberware/piledriver, /obj/item/circuitboard/machine/ship_combat/cloak_device),
+	)
+	return category == "suit" ? suits[family] : (category == "gadget" ? gadgets[family] : null)
+
+/obj/structure/overmap/ship/proc/roll_mission_prize(zone)
+	return mission_prize_outcome(zone, rand(1, 1000))
+
+/// A capped result is spent without rerolling; claim before the constructor can yield.
+/obj/structure/overmap/ship/proc/award_guarded_prize(family, zone, atom/reward_anchor, source_type)
+	if(QDELETED(src) || !(zone in list(ZONE_GREEN, ZONE_YELLOW, ZONE_RED)))
+		return null
+	if(zone == ZONE_GREEN && (family == "stake" || family == "lair"))
+		return null
+	var/turf/spot = get_turf(reward_anchor)
+	if(!spot || !length(mission_prize_pool(family, "suit")))
+		return null
+	var/datum/voidcrew_crew_record/crew = get_crew_record()
+	if(!crew)
+		return null
+	var/category = roll_mission_prize(zone)
+	var/list/pool = mission_prize_pool(family, category)
+	if(!length(pool))
+		return null
+	if(category == "suit")
+		if(crew.mission_suit_paid)
+			return null
+		crew.mission_suit_paid = TRUE
+		mission_first_suit_seconds = metric_round_seconds()
+	else
+		if(crew.mission_gadget_paid)
+			return null
+		crew.mission_gadget_paid = TRUE
+	var/prize_type = pick(pool)
+	new prize_type(spot)
+	record_guarded_prize(src, family, category, zone, prize_type, source_type)
+	ship_notify("Requisition cleared.", "MISSION CONTROL", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
+	return prize_type
+
 /**
  * Accepts a mission, moving it from available to active.
  * * mission - The mission to accept
@@ -4582,6 +4855,12 @@
 		return "Your ship's active mission limit reached ([max_missions])."
 	if(mission.active)
 		return "Mission already accepted."
+	// Authoritative admission: callers cannot bypass this through a cached board.
+	// Z2 pins/retargets receipts; this validates the resolved work band, never the shop.
+	if(mission.target)
+		var/band = mission.target.get_zone_type()
+		if(!mission.target.is_valid() || band != mission.quote_zone || !get_crew_record()?.can_work_in_zone(band))
+			return "Authorization declined."
 	// Boards can hold more copies of a capped contract than the cap allows (the
 	// roll only counts live missions), so the cap has to hold here too or N ships
 	// run the same "limit 1" job at once.

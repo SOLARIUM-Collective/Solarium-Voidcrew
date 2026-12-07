@@ -1,9 +1,10 @@
-name: CI Suite
+name: CI Проверки
 
 on:
   pull_request:
     branches:
       - master
+      - stream_update
 
 concurrency:
   group: ci-${{ github.head_ref || github.run_id }}
@@ -11,20 +12,74 @@ concurrency:
 
 jobs:
   compile:
-    name: Compile
+    name: Компиляция
     runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          # The PR merge commit and its base, so the XSS check can see what the PR adds.
+          fetch-depth: 2
+
+      - name: Настройка Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Установка зависимости парсера карт
+        run: python -m pip install bidict==0.22.0
+
+      - name: Тест автоматических меток PR
+        run: python -m unittest tools.ci.test_pr_labels
+
+      - name: Тест проверки совместимости с Voidworks
+        run: python -m unittest tools.ci.test_voidworks_compat
+
+      - name: Проверка совместимости с Voidworks
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" --jq '.[].filename' | python -m tools.ci.check_voidworks_compat --github
+
+      - name: Тест проверки корабельных ассетов
+        run: python -m unittest tools.ci.test_ship_assets
+
+      - name: Проверка ссылок на корабельные ассеты
+        run: python -m tools.ci.check_ship_assets --github
+
+      - name: Тест проверки исследовательских серверов кораблей
+        run: python -m unittest tools.ci.test_ship_research_servers
+
+      - name: Проверка исследовательских серверов кораблей
+        run: python -m tools.ci.check_ship_research_servers --github
+
+      - name: Тест проверки актуальности превью кораблей
+        run: python -m unittest tools.ci.test_ship_previews
+
+      - name: Проверка соответствия превью кораблей их картам
+        run: python -m tools.ci.check_ship_previews --github
+
+      - name: Test gear rating check
+        run: python -m unittest tools.ci.test_gear_ratings tools.ci.test_gear_catalog
+
+      - name: Check gear ratings
+        run: python -m tools.ci.check_gear_ratings --github
+
+      - name: Test XSS check
+        run: python -m unittest tools.ci.test_xss
+
+      - name: Check new code for XSS
+        run: python -m tools.ci.check_xss --base HEAD^1 --github
 
       - name: Setup Bun
         uses: ./.github/actions/setup_bun
 
-      - name: Restore BYOND from Cache
+      - name: Восстановление BYOND из кэша
         uses: ./.github/actions/restore_or_install_byond
 
-      - name: Compile
+      - name: Компиляция
         run: |
           source $HOME/BYOND/byond/bin/byondsetup
           tools/build/build.sh --ci dm -DCIBUILDING -DCITESTING -DALL_MAPS

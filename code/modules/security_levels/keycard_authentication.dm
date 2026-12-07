@@ -150,7 +150,7 @@ GLOBAL_DATUM_INIT(keycard_events, /datum/events, new)
 	deadchat_broadcast(" confirmed [event] at [span_name("[A2.name]")].", span_name("[confirmer]"), confirmer, message_type=DEADCHAT_ANNOUNCEMENT)
 	switch(event)
 		if(KEYCARD_RED_ALERT)
-			SSsecurity_level.set_level(SEC_LEVEL_RED)
+			voidcrew_set_ship_security_level(src, SEC_LEVEL_RED) // VOIDCREW EDIT CHANGE: red alert on this ship only, nothing off a ship (voidcrew/modules/comms). Was SSsecurity_level.set_level(SEC_LEVEL_RED)
 		if(KEYCARD_EMERGENCY_MAINTENANCE_ACCESS)
 			make_maint_all_access()
 		if(KEYCARD_BSA_UNLOCK)
@@ -167,11 +167,13 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/keycard_auth/wall_mounted, 26)
 	find_and_hang_on_wall()
 
 GLOBAL_VAR_INIT(emergency_access, FALSE)
+// VOIDCREW EDIT START: comms scopes emergency maintenance access to the source ship.
 /proc/make_maint_all_access(atom/source)
 	var/obj/docking_port/mobile/ship = voidcrew_communications_ship(source)
 	if(ship)
 		ship.set_communications_emergency_access(TRUE)
 		return
+// VOIDCREW EDIT END
 	for(var/area/station/maintenance/area in GLOB.areas)
 		for (var/list/zlevel_turfs as anything in area.get_zlevel_turf_lists())
 			for(var/turf/area_turf as anything in zlevel_turfs)
@@ -183,11 +185,13 @@ GLOBAL_VAR_INIT(emergency_access, FALSE)
 	GLOB.emergency_access = TRUE
 	SSblackbox.record_feedback("nested tally", "keycard_auths", 1, list("emergency maintenance access", "enabled"))
 
+// VOIDCREW EDIT START: comms scopes emergency maintenance access to the source ship.
 /proc/revoke_maint_all_access(atom/source)
 	var/obj/docking_port/mobile/ship = voidcrew_communications_ship(source)
 	if(ship)
 		ship.set_communications_emergency_access(FALSE)
 		return
+// VOIDCREW EDIT END
 	for(var/area/station/maintenance/area in GLOB.areas)
 		for (var/list/zlevel_turfs as anything in area.get_zlevel_turf_lists())
 			for(var/turf/area_turf as anything in zlevel_turfs)

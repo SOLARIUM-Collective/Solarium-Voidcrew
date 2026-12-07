@@ -1,3 +1,4 @@
+#define NANITE_SYNC_REFUSED (1<<2)
 #define NANITE_DEFAULT_MAX_VOLUME 500
 
 /datum/component/nanites
@@ -32,10 +33,14 @@
 	var/next_sync = 0
 	///World time before which the "can't reach the cloud" warning stays quiet, so an unreachable cloud tells the host at most once every NANITE_CLOUD_WARNING_DELAY
 	var/next_cloud_warning = 0
+	/// Capacity refusals have a separate throttle from unreachable clouds.
+	var/next_update_warning = 0
 	///TRUE while the host still has to be told that the cloud took their programming over. Set whenever a cloud ID is assigned, cleared by the first sync that changes anything.
 	var/announce_cloud_takeover = FALSE
 	///All nanite programs in the user
 	var/list/datum/nanite_program/programs = list()
+	/// Suppress intermediate checks and brownouts while committing an already checked complete set.
+	var/programming_transaction = FALSE
 	///How many programs this user can have at once
 	var/max_programs = NANITE_PROGRAM_LIMIT
 
@@ -137,6 +142,7 @@
 /datum/component/nanites/Destroy()
 	STOP_PROCESSING(SSnanites, src)
 	QDEL_LIST(programs)
+	cyberware_reevaluate_brownout(host_mob)
 	if(host_mob)
 		set_nanite_bar(TRUE)
 		host_mob.hud_set_nanite_indicator()
@@ -151,6 +157,7 @@
 		adjust_nanites(null, amount) //just add to the nanite volume
 
 /datum/component/nanites/process()
+	capacity_changed()
 	if(!HAS_TRAIT(host_mob, TRAIT_STASIS))
 		adjust_nanites(null, regen_rate)
 		for(var/datum/nanite_program/NP as anything in programs)
@@ -179,18 +186,39 @@
  *
  * Returns a bitfield describing what actually changed, so callers can tell a sync that rewrote the
  * host's programming from the 30-second one that found everything already identical:
+ * * NANITE_SYNC_REFUSED - some new programs were left out because they didn't fit the host
  * * NANITE_SYNC_ADDED - programs were installed
  * * NANITE_SYNC_REPLACED - programming the host already had was deleted or overwritten with different settings
+ *
+ * Removals and settings changes never raise the host's load, so they always apply. New programs are
+ * then taken in the source's order, each one only if it still fits the program limit and the host's
+ * neural capacity on top of everything kept so far; the ones that don't fit are skipped.
  */
 /datum/component/nanites/proc/sync_programming(datum/component/nanites/source, full_overwrite = TRUE, copy_activation = FALSE)
 	. = NONE
 	var/list/programs_to_remove = programs.Copy()
 	var/list/programs_to_add = source.programs.Copy()
+	// Build the complete result before copying settings or deleting incumbents.
 	for(var/datum/nanite_program/NP as anything in programs)
 		for(var/datum/nanite_program/SNP as anything in programs_to_add)
 			if(NP.type == SNP.type)
 				programs_to_remove -= NP
 				programs_to_add -= SNP
+				break
+	var/list/result = programs.Copy()
+	if(full_overwrite)
+		result -= programs_to_remove
+	for(var/datum/nanite_program/SNP as anything in programs_to_add.Copy())
+		var/list/attempt = result + SNP
+		if(length(attempt) > max_programs || (SNP.capacity_cost() > 0 && !programs_fit_capacity(attempt)))
+			programs_to_add -= SNP
+			. |= NANITE_SYNC_REFUSED
+			continue
+		result = attempt
+	programming_transaction = TRUE
+	for(var/datum/nanite_program/NP as anything in programs)
+		for(var/datum/nanite_program/SNP as anything in source.programs)
+			if(NP.type == SNP.type)
 				if(SNP.programming_differs(NP, copy_activation))
 					. |= NANITE_SYNC_REPLACED
 				SNP.copy_programming(NP, copy_activation)
@@ -202,6 +230,31 @@
 	for(var/datum/nanite_program/SNP as anything in programs_to_add)
 		. |= NANITE_SYNC_ADDED
 		add_program(null, SNP.copy())
+	programming_transaction = FALSE
+	capacity_changed()
+
+/// Cloud backups have no body. Only a hosted complete result has a capacity ceiling.
+/datum/component/nanites/proc/programs_fit_capacity(list/result)
+	if(!iscarbon(host_mob))
+		return TRUE
+	var/load = get_chrome_load(host_mob)
+	for(var/datum/nanite_program/program in programs)
+		load -= program.capacity_cost()
+	for(var/datum/nanite_program/program in result)
+		load += program.capacity_cost()
+	return load <= get_chrome_capacity(host_mob)
+
+/datum/component/nanites/proc/capacity_changed()
+	if(!programming_transaction)
+		cyberware_reevaluate_brownout(host_mob)
+
+/// Only withdraw effects here; resuming uses normal processing and its fuel/condition checks.
+/datum/component/nanites/proc/settle_capacity(over)
+	if(programming_transaction)
+		return
+	for(var/datum/nanite_program/program in programs)
+		if(over && program.capacity_beneficial() && program.passive_enabled)
+			program.disable_passive_effect()
 
 /**
  * Tells the host one line about what their nanites are doing. Dropped entirely when there is no
@@ -224,10 +277,16 @@
 				if(cloud_copy)
 					var/sync_changes = sync_programming(cloud_copy)
 					next_cloud_warning = 0 //the cloud is back, so a future outage warns immediately
+					if(sync_changes & NANITE_SYNC_REFUSED)
+						if(world.time >= next_update_warning)
+							next_update_warning = world.time + NANITE_CLOUD_WARNING_DELAY
+							notify_host("Nanite update refused.", warning = TRUE)
+					else
+						next_update_warning = 0
 					//The cloud copy is authoritative, so the first sync after joining a cloud wipes
 					//whatever the host programmed locally. Say so once instead of letting it look
 					//like the programming vanished on its own.
-					if(announce_cloud_takeover && sync_changes)
+					if(announce_cloud_takeover && (sync_changes & (NANITE_SYNC_ADDED|NANITE_SYNC_REPLACED)))
 						announce_cloud_takeover = FALSE
 						if(sync_changes & NANITE_SYNC_REPLACED)
 							notify_host("Nanite programming synced from cloud backup #[cloud_id] (local changes replaced).")
@@ -246,16 +305,29 @@
 /datum/component/nanites/proc/add_program(datum/source, datum/nanite_program/new_program, datum/nanite_program/source_program)
 	SIGNAL_HANDLER
 
-	for(var/X in programs)
-		var/datum/nanite_program/NP = X
+	if(new_program in programs)
+		capacity_changed()
+		return COMPONENT_PROGRAM_INSTALLED
+	var/list/replaced = list()
+	for(var/datum/nanite_program/NP in programs)
 		if(NP.unique && NP.type == new_program.type)
-			qdel(NP)
-	if(programs.len >= max_programs)
+			replaced += NP
+	var/list/result = programs - replaced
+	result += new_program
+	if(length(result) > max_programs)
 		return COMPONENT_PROGRAM_NOT_INSTALLED
+	if(!programming_transaction && !installed_capacity_check(host_mob, list(new_program), replaced, silent = TRUE))
+		return COMPONENT_PROGRAM_NOT_INSTALLED
+	var/was_transaction = programming_transaction
+	programming_transaction = TRUE
+	for(var/datum/nanite_program/NP in replaced)
+		qdel(NP)
 	if(source_program)
 		source_program.copy_programming(new_program)
 	programs += new_program
 	new_program.on_add(src)
+	programming_transaction = was_transaction
+	capacity_changed()
 	return COMPONENT_PROGRAM_INSTALLED
 
 /datum/component/nanites/proc/consume_nanites(amount, force = FALSE)
@@ -362,7 +434,7 @@
 	var/list/all_access = list()
 	var/obj/locked_object = locked_thing
 	for(var/datum/nanite_program/access/access_program in programs)
-		if(access_program.activated)
+		if(access_program.activated && !access_program.force_disabled)
 			all_access += access_program.access
 
 	if(locked_object.check_access_list(all_access))
@@ -391,6 +463,7 @@
 		//A new cloud owes the host one takeover notice, and starts with a clean warning cooldown
 		announce_cloud_takeover = !!cloud_id
 		next_cloud_warning = 0
+		next_update_warning = 0
 	//Re-pair to the ship the host is standing on when the ID is assigned. Chambers can only
 	//set this on their occupant, so joining a ship's cloud requires being physically aboard it.
 	cloud_ship_ref = (cloud_id && host_mob) ? WEAKREF(get_service_site(host_mob)) : null
@@ -456,8 +529,37 @@
 			to_chat(user, span_alert("Diagnostics Disabled"))
 		else
 			for(var/datum/nanite_program/NP as anything in programs)
-				to_chat(user, span_info("<b>[NP.name]</b> | [NP.activated ? "Active" : "Inactive"]"))
+				to_chat(user, span_info("<b>[NP.name]</b> | [NP.force_disabled ? "Crashed" : (NP.activated ? "Active" : "Inactive")]"))
+			for(var/datum/nanite_program/missing as anything in get_missing_cloud_programs())
+				to_chat(user, span_info("<b>[missing.name]</b> | Not installed"))
 		return TRUE
+
+/**
+ * Programs on the host's cloud backup that the host isn't running, matched by type the same way a
+ * sync pairs them. Empty without a reachable cloud. [cloud] overrides the lookup.
+ */
+/datum/component/nanites/proc/get_missing_cloud_programs(datum/component/nanites/cloud)
+	. = list()
+	if(!cloud)
+		if(!cloud_id)
+			return
+		var/obj/structure/overmap/cloud_ship = cloud_ship_ref?.resolve()
+		if(!cloud_ship)
+			return
+		var/datum/nanite_cloud_backup/backup = SSnanites.get_cloud_backup(cloud_id, FALSE, cloud_ship)
+		cloud = backup?.nanites
+		if(!cloud)
+			return
+	var/list/unmatched = programs.Copy()
+	for(var/datum/nanite_program/cloud_program as anything in cloud.programs)
+		var/matched = FALSE
+		for(var/datum/nanite_program/host_program as anything in unmatched)
+			if(host_program.type == cloud_program.type)
+				unmatched -= host_program
+				matched = TRUE
+				break
+		if(!matched)
+			. += cloud_program
 
 /datum/component/nanites/proc/nanite_ui_data(datum/source, list/data, scan_level)
 	SIGNAL_HANDLER
@@ -478,9 +580,11 @@
 		mob_program["name"] = P.name
 		mob_program["desc"] = P.desc
 		mob_program["id"] = id
+		mob_program["load"] = P.capacity_cost()
 
 		if(scan_level >= 2)
 			mob_program["activated"] = P.activated
+			mob_program["crashed"] = P.force_disabled
 			mob_program["use_rate"] = P.use_rate
 			mob_program["can_trigger"] = P.can_trigger
 			mob_program["trigger_cost"] = P.trigger_cost
@@ -519,5 +623,11 @@
 		id++
 		mob_programs += list(mob_program)
 	data["mob_programs"] = mob_programs
+	var/list/missing_programs = list()
+	for(var/datum/nanite_program/missing as anything in get_missing_cloud_programs())
+		missing_programs += list(list("name" = missing.name, "load" = missing.capacity_cost()))
+	data["missing_programs"] = missing_programs
 
 #undef NANITE_DEFAULT_MAX_VOLUME
+
+#undef NANITE_SYNC_REFUSED

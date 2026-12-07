@@ -200,6 +200,15 @@
 	. = ..()
 	update_appearance()
 
+// SOLARIUM EDIT START: apply piloting proficiency to mech interaction.
+/obj/vehicle/sealed/mecha/proc/get_exit_delay(mob/user)
+#ifdef ASTRAMILITARUM
+	return astramilitarum_get_mecha_piloting_action_delay(user, exit_delay)
+#else
+	return exit_delay
+#endif
+// SOLARIUM EDIT END
+
 /obj/vehicle/sealed/mecha/container_resist_act(mob/living/user)
 	if(isAI(user))
 		var/mob/living/silicon/ai/AI = user
@@ -219,7 +228,9 @@
 			return
 	to_chat(user, span_notice("You begin the ejection procedure. Equipment is disabled during this process. Hold still to finish ejecting."))
 	is_currently_ejecting = TRUE
-	if(do_after(user, has_gravity() ? exit_delay : 0 , target = src))
+// SOLARIUM EDIT START: apply piloting proficiency to mech interaction.
+	if(do_after(user, has_gravity() ? get_exit_delay(user) : 0 , target = src))
+// SOLARIUM EDIT END
 		to_chat(user, span_notice("You exit the mech."))
 		if(cabin_sealed)
 			set_cabin_seal(user, FALSE)

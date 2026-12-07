@@ -2,6 +2,27 @@
 /// code/__DEFINES/research.dm: one experiment funds exactly one tier-5 node.
 #define RESEARCH_POINTS_PER_EXPERIMENT 200
 
+/// Both scanner callbacks and ordnance publications complete through this path.
+/datum/techweb/complete_experiment(datum/experiment/completed_experiment)
+	if(QDELETED(completed_experiment) || completed_experiments[completed_experiment.type] || !(completed_experiment in available_experiments))
+		return null
+	var/list/ledger = experiment_reward_ledger()
+	var/grant_claimed = ledger?[completed_experiment.type]
+	. = ..()
+	if(. && grant_claimed)
+		. += "\nResearch grant already claimed."
+
+/// Claim before granting either reward. Completion state and paid-node refunds remain web-local.
+/datum/techweb/proc/award_experiment_completion(datum/experiment/experiment)
+	var/list/ledger = experiment_reward_ledger()
+	if(isnull(ledger) || ledger[experiment.type])
+		return list()
+	ledger[experiment.type] = TRUE
+	var/list/reward = experiment.points_reward?.Copy() || list()
+	reward[TECHWEB_POINT_TYPE_GENERIC] += RESEARCH_POINTS_PER_EXPERIMENT
+	add_point_list(reward)
+	return reward
+
 /datum/experiment/finish_experiment(datum/component/experiment_handler/experiment_handler)
 	if(QDELETED(experiment_handler) || !experiment_handler.validate_research_site())
 		return FALSE
@@ -9,10 +30,9 @@
 	// A delayed signal must not finish work on a replacement link, or pay twice.
 	if(web.completed_experiments[type] || !(src in web.available_experiments))
 		return FALSE
+	var/metric_points_before = metric_web_points(web) // round metrics, voidcrew/modules/metrics/research_metrics.dm
 	. = ..()
-	web.add_point_list(list(
-		TECHWEB_POINT_TYPE_GENERIC = RESEARCH_POINTS_PER_EXPERIMENT),
-	)
+	record_experiment_completed(web, type, metric_web_points(web) - metric_points_before, experiment_handler.parent)
 	return TRUE
 
 /// Stop physical callbacks when a relay, disk or selected experiment is removed.
@@ -47,23 +67,20 @@
 
 /**
  * Ordnance experiments never pass through finish_experiment() - they are finished off from
- * /datum/techweb/add_scientific_paper(), which flips the experiment's completed flag and calls
- * complete_experiment() on us directly, so publishing a paper paid none of the flat experiment bonus above.
- *
- * Pay it here when (and only when) the publication is what actually completed the experiment. Papers that
- * complete nothing pay nothing: publishing a further tier of an already-completed experiment finds it in
- * completed_experiments, so add_experiment() refuses to re-add it and complete_experiment() is never reached.
+ * /datum/techweb/add_scientific_paper(), which calls complete_experiment() directly.
+ * Keep publication metrics here; both routes award points through the same completion hook.
  */
 /datum/techweb/add_scientific_paper(datum/scientific_paper/paper_to_add)
 	var/experiment_path = paper_to_add?.experiment_path
 	// Nothing to pay for if we can't tell which experiment this is, or it was already completed before this paper.
 	var/completed_before = isnull(experiment_path) || !isnull(completed_experiments[experiment_path])
+	var/metric_points_before = metric_web_points(src) // round metrics, voidcrew/modules/metrics/research_metrics.dm
 	. = ..()
 	if(!. || completed_before)
 		return
 	if(isnull(completed_experiments[experiment_path])) // paper published, but it didn't complete the experiment
 		return
-	add_point_list(list(TECHWEB_POINT_TYPE_GENERIC = RESEARCH_POINTS_PER_EXPERIMENT))
+	record_experiment_completed(src, experiment_path, metric_web_points(src) - metric_points_before)
 
 #undef RESEARCH_POINTS_PER_EXPERIMENT
 
@@ -148,8 +165,7 @@
 	if(linked_web)
 		examine_text += span_notice("It is linked to the R&D server network of [linked_web.organization].")
 		return
-	examine_text += span_warning("It has no R&D server link, so it cannot run experiments or bank any points.")
-	examine_text += span_notice("Copy a techweb from an R&D server with a [EXAMINE_HINT("multitool")], then use the multitool on this.")
+	examine_text += span_warning("It has no R&D server link.")
 
 /**
  * Handlers with no server link have no network to announce on. Without this they'd all match each
@@ -189,11 +205,22 @@
 	return TRUE
 
 /datum/component/experiment_handler/ignored_handheld_experiment_attempt(datum/source, atom/target, mob/user, list/modifiers)
-	SIGNAL_HANDLER
+	// VOIDCREW EDIT - SIGNAL_HANDLER is inherited from the initial definition.
 
 	if(isnull(linked_web) && !(config_flags & EXPERIMENT_CONFIG_SILENT_FAIL))
 		playsound(user, 'sound/machines/buzz/buzz-sigh.ogg', 25)
 		var/atom/scanner = parent
-		to_chat(user, span_warning("[scanner] has no R&D server link. Copy a techweb from an R&D server with a multitool, then use the multitool on [scanner]."))
+		to_chat(user, span_warning("[scanner] has no R&D server link."))
 		return
 	return ..()
+
+/**
+ * Voidcrew has multiple independent ships and research networks, so the upstream
+ * round-wide anomaly core production limit does not apply here.
+ *
+ * Keep the typepath sanity check, but remove the global per-round quota.
+ */
+/datum/controller/subsystem/research/is_core_available(core_type)
+	if (!ispath(core_type, /obj/item/assembly/signaler/anomaly))
+		return FALSE
+	return TRUE

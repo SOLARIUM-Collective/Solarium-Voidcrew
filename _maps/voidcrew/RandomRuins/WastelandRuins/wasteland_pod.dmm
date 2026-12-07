@@ -7,6 +7,12 @@
 /obj/effect/decal/cleanable/dirt,
 /turf/open/floor/pod/dark,
 /area/overmap_encounter/planetoid/wasteland)
+"c" = (
+/obj/structure/closet/secure_closet/miner/unlocked,
+/obj/item/melee/baseball_bat,
+/obj/item/ammo_box/magazine/m9mm,
+/turf/open/floor/pod/dark,
+/area/overmap_encounter/planetoid/wasteland)
 "f" = (
 /obj/structure/closet/crate/grave,
 /turf/open/misc/wasteland/lit,
@@ -42,12 +48,6 @@
 /obj/effect/decal/fakelattice,
 /turf/open/misc/dust/lit,
 /area/overmap_encounter/planetoid/wasteland)
-"u" = (
-/obj/structure/closet/secure_closet/miner/unlocked,
-/obj/item/gun/ballistic/automatic/wt550,
-/obj/item/ammo_box/magazine/m9mm,
-/turf/open/floor/pod/dark,
-/area/overmap_encounter/planetoid/wasteland)
 "v" = (
 /obj/effect/decal/cleanable/blood/splatter,
 /turf/open/misc/wasteland/lit,
@@ -81,7 +81,7 @@
 /area/overmap_encounter/planetoid/wasteland)
 "K" = (
 /obj/effect/decal/cleanable/dirt,
-/mob/living/simple_animal/hostile/asteroid/hermit/ranged/hunter,
+/obj/effect/spawner/human_npc/ruin/hermit/hunter,
 /turf/open/floor/pod/dark,
 /area/overmap_encounter/planetoid/wasteland)
 "M" = (
@@ -98,11 +98,6 @@
 "X" = (
 /obj/structure/table/reinforced,
 /obj/machinery/microwave,
-/turf/open/floor/pod/dark,
-/area/overmap_encounter/planetoid/wasteland)
-"Y" = (
-/obj/effect/decal/cleanable/dirt,
-/mob/living/simple_animal/hostile/asteroid/hermit/ranged/gunslinger,
 /turf/open/floor/pod/dark,
 /area/overmap_encounter/planetoid/wasteland)
 "Z" = (
@@ -127,7 +122,7 @@ a
 Q
 l
 I
-u
+c
 n
 X
 Q
@@ -157,7 +152,7 @@ a
 Q
 j
 w
-Y
+K
 w
 r
 Q

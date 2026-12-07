@@ -20,7 +20,7 @@
  * back to green (the weakest table), so a broken resolution can never flood
  * a ruin.
  *
- * The /boss variants are single-slot setpiece markers: green gets the
+ * The /boss variants are setpiece markers: green gets the
  * theme's lieutenant, red gets the real monster. "Real monster" tops out at
  * elite-tier ("harder versions of normal mobs"). Megafauna are BANNED from
  * the zone system, and from ruin maps outside the purpose-built boss-arena
@@ -44,22 +44,37 @@
 	var/list/mobs_yellow
 	var/list/mobs_red
 	/// Spawn count ranges per zone: list(min, max)
-	var/list/count_green = list(0, 1)
+	var/list/count_green = list(1, 2)
 	var/list/count_yellow = list(1, 2)
-	var/list/count_red = list(2, 3)
+	var/list/count_red = list(1, 2)
+	/// Explicit setpiece role; shared mob types must not infer it from their name.
+	var/npc_role = "auto"
 	/// How far spawns scatter from the marker
 	var/scatter_radius = 2
+	/// How a runtime wave gets on scene: ZONE_MOBS_ARRIVE_POD or ZONE_MOBS_ARRIVE_EMERGE
+	var/wave_arrival = ZONE_MOBS_ARRIVE_POD
+	/// Pod look for ZONE_MOBS_ARRIVE_POD waves
+	var/datum/pod_style/wave_pod_style = /datum/pod_style
+	/// Set for runtime waves: the pack shows up on screen instead of appearing in place
+	var/wave = FALSE
 
 /**
  * Runtime spawns (mission waves) can pass a count override:
  * new /obj/effect/zone_mobs/pirate(T, list(1, 2)) guarantees 1-2 spawns in
- * green/yellow and one extra in red, regardless of the theme's defaults.
+ * every band, regardless of the theme's defaults.
+ * Pass wave = TRUE when players may be watching: the pack drops in by pod or
+ * digs out of the ground (wave_arrival) instead of appearing next to them.
  */
-/obj/effect/zone_mobs/Initialize(mapload, list/count_override)
+/obj/effect/zone_mobs/Initialize(mapload, list/count_override, wave = FALSE)
+	src.wave = wave
+	if(wave)
+		scatter_radius = max(scatter_radius, ZONE_MOBS_WAVE_SCATTER)
+	if(npc_role == "auto" && npc_zone_boss_type(type))
+		npc_role = "boss"
 	if(islist(count_override) && length(count_override) >= 2)
 		count_green = count_override
 		count_yellow = count_override
-		count_red = list(count_override[1] + 1, count_override[2] + 1)
+		count_red = count_override
 	. = ..()
 	return INITIALIZE_HINT_LATELOAD
 
@@ -102,7 +117,13 @@
 		if(!mob_path)
 			continue
 		var/turf/spot = length(open_turfs) ? pick_n_take(open_turfs) : get_turf(src)
-		new mob_path(spot)
+		var/datum/npc_spawn_context/context = new(src, zone_type, npc_role)
+		if(!wave)
+			spawn_npc_in_zone_or_queue(mob_path, spot, context)
+		else if(wave_arrival == ZONE_MOBS_ARRIVE_EMERGE)
+			zone_mobs_emerge(mob_path, spot, context)
+		else
+			zone_mobs_pod_drop(mob_path, spot, context, wave_pod_style)
 
 /**
  * Open, unblocked turfs around the marker the pack can scatter onto.
@@ -110,7 +131,11 @@
 /obj/effect/zone_mobs/proc/get_scatter_turfs()
 	var/list/result = list()
 	for(var/turf/open/tile in RANGE_TURFS(scatter_radius, src))
-		if(tile.is_blocked_turf(exclude_mobs = TRUE))
+		// A wave never lands a pod or digs up under someone's feet
+		if(tile.is_blocked_turf(exclude_mobs = !wave))
+			continue
+		// Nor drops one into lava, water or a pit
+		if(wave && (islava(tile) || ischasm(tile) || istype(tile, /turf/open/water)))
 			continue
 		result += tile
 	return result

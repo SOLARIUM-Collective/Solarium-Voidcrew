@@ -120,7 +120,7 @@
 	if(!isturf(a.loc))
 		return
 
-	for(var/atom/movable/AM in range(radius_range, a))
+	for(var/atom/movable/AM in expand_slime_extract_piles(range(radius_range, a))) // VOIDCREW EDIT: floor piles remain crafting ingredients.
 		if((AM.flags_1 & HOLOGRAM_1) || (blacklist && (AM.type in blacklist)))
 			continue
 		if(isitem(AM))
@@ -143,6 +143,13 @@
 			if(isstack(item))
 				var/obj/item/stack/stack = item
 				.[CONTENTS_REAGENTS][item.type] += stack.amount
+			// SOLARIUM EDIT START: count individual rounds in ammunition stacks.
+#ifdef ASTRAMILITARUM
+			else if(isammocasing(item))
+				var/obj/item/ammo_casing/casing = item
+				.[CONTENTS_REAGENTS][item.type] += casing.amount
+#endif
+			// SOLARIUM EDIT END
 			else
 				.[CONTENTS_REAGENTS][item.type] += 1
 				if(is_reagent_container(item) && item.is_drainable() && length(item.reagents.reagent_list)) //some container that has some reagents inside it that can be drained
@@ -403,10 +410,23 @@
 				var/atom/movable/item = locate(path_key) in surroundings
 				if(isnull(item)) //This would only happen if the previous checks for contents and tools were flawed.
 					stack_trace("couldn't fulfill the required amount for [path_key]. Dangit")
+					break
 				if(QDELING(item))
+					surroundings -= item
 					continue
-				return_list += item
+				// SOLARIUM EDIT START: consume one round and keep the rest available for crafting.
+#ifdef ASTRAMILITARUM
+				if(isammocasing(item))
+					var/obj/item/ammo_casing/casing = item
+					if(casing.amount > 1)
+						item = casing.split_off(1)
+						if(isnull(item))
+							surroundings -= casing
+							continue
+#endif
+				// SOLARIUM EDIT END
 				surroundings -= item
+				return_list += item
 				amount--
 				if(!(path_key in recipe.requirements_mats_blacklist))
 					for(var/material in item.custom_materials)
@@ -419,10 +439,7 @@
 		return FALSE
 	if (recipe.category == CAT_CULT && !IS_CULTIST(user)) // Skip blood cult recipes if not cultist
 		return FALSE
-	//VOID EDIT - blueprint schematics: only visible while carrying the physical blueprint or holding a round-long neural imprint (voidcrew/modules/weapons_bench/blueprint.dm)
-	if(istype(recipe, /datum/crafting_recipe/blueprint) && !is_blueprint_recipe_available(recipe, user))
-		return FALSE
-	//VOID EDIT END
+	// VOIDCREW EDIT: obsolete blueprint-recipe visibility gate removed with the upstream weapons bench update.
 	return TRUE
 
 /datum/component/personal_crafting/proc/component_ui_interact(atom/movable/screen/craft/image, location, control, params, user)
@@ -710,7 +727,7 @@
 /datum/component/personal_crafting/machine/get_environment(atom/crafter, list/blacklist = null, radius_range = 1)
 	. = list()
 	var/turf/crafter_loc = get_turf(crafter)
-	for(var/atom/movable/content as anything in crafter_loc.contents)
+	for(var/atom/movable/content as anything in expand_slime_extract_piles(crafter_loc.contents)) // VOIDCREW EDIT: automated crafting can use piled extracts.
 		if((content.flags_1 & HOLOGRAM_1) || (blacklist && (content.type in blacklist)))
 			continue
 		if(isitem(content))

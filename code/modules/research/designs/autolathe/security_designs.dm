@@ -198,11 +198,12 @@
 	)
 	departmental_flags = DEPARTMENT_BITFLAG_SECURITY
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/design/c10mm
 	name = "Ammo Box (10mm) (Lethal)"
 	id = "c10mm"
 	build_type = AUTOLATHE
-	materials = list(/datum/material/iron = SHEET_MATERIAL_AMOUNT * 6)
+	materials = list(/datum/material/iron = SHEET_MATERIAL_AMOUNT * 6) // VOIDCREW EDIT: weapons_bench charges ammunition materials consistent with recycling.
 	build_path = /obj/item/ammo_box/c10mm
 	category = list(
 		RND_CATEGORY_HACKED,
@@ -210,11 +211,13 @@
 	)
 	departmental_flags = DEPARTMENT_BITFLAG_SECURITY
 
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/design/c45
 	name = "Ammo Box (.45) (Lethal)"
 	id = "c45"
 	build_type = AUTOLATHE
-	materials = list(/datum/material/iron = SHEET_MATERIAL_AMOUNT * 6)
+	materials = list(/datum/material/iron = SHEET_MATERIAL_AMOUNT * 6) // VOIDCREW EDIT: weapons_bench charges ammunition materials consistent with recycling.
 	build_path = /obj/item/ammo_box/c45
 	category = list(
 		RND_CATEGORY_HACKED,
@@ -222,11 +225,13 @@
 	)
 	departmental_flags = DEPARTMENT_BITFLAG_SECURITY
 
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/design/c9mm
 	name = "Ammo Box (9mm) (Lethal)"
 	id = "c9mm"
 	build_type = AUTOLATHE
-	materials = list(/datum/material/iron = SHEET_MATERIAL_AMOUNT * 6)
+	materials = list(/datum/material/iron = SHEET_MATERIAL_AMOUNT * 6) // VOIDCREW EDIT: weapons_bench charges ammunition materials consistent with recycling.
 	build_path = /obj/item/ammo_box/c9mm
 	category = list(
 		RND_CATEGORY_HACKED,
@@ -234,6 +239,7 @@
 	)
 	departmental_flags = DEPARTMENT_BITFLAG_SECURITY
 
+// VOIDCREW EDIT END
 /datum/design/telescreen_interrogation
 	name = "Interrogation Telescreen"
 	id = "telescreen_interrogation"

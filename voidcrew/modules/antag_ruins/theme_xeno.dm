@@ -193,7 +193,7 @@
 
 /datum/vestige_trial/warm_season/get_progress_text()
 	if(egg_structure && !QDELETED(egg_structure))
-		return "Gang [egg_structure.squads_landed] of four; [length(egg_structure.chewers)] cutters remain. Clear the gang, then touch the egg to call the next. Shell: [round(egg_structure.atom_integrity)]/[egg_structure.max_integrity]."
+		return "Gang [egg_structure.squads_landed] of four; [length(egg_structure.chewers)] cutters remain. Clear the gang, then touch the egg to call the next. Shell: [round(egg_structure.get_integrity())]/[egg_structure.max_integrity]."
 	if(egg_item && !QDELETED(egg_item))
 		return "Plant the egg on clear ground, weave resin, and touch the egg when ready."
 	return "The egg is gone. Replace your kit from the pact tracker to retry."
@@ -321,6 +321,7 @@
 
 /// The bound soul's warm season, if it still runs, resolved fresh every time, never stored (renounce-safe)
 /obj/structure/vestige_comb_egg/proc/get_bound_trial()
+	RETURN_TYPE(/datum/vestige_trial/warm_season)
 	var/datum/vestige_trial/warm_season/trial = bound_mind?.active_vestige_trial
 	if(istype(trial))
 		return trial
@@ -402,6 +403,7 @@
 
 /// Begins the season: the shell warms and the first work-gang is heralded
 /obj/structure/vestige_comb_egg/proc/begin_season(mob/living/user)
+	get_npc_spawn_context()
 	assault_underway = TRUE
 	START_PROCESSING(SSobj, src)
 	color = "#e0c47f" // the warmth takes
@@ -436,12 +438,15 @@
 		visible_message(span_warning("The approach has closed. Clear it and touch the shell to call the gang again."))
 		return
 	squad_lost = FALSE
+	get_npc_spawn_context()
 	var/list/gang_sizes = list(1, 2, 2, 3)
 	var/squad_size = gang_sizes[squads_landed + 1]
 	for(var/i in 1 to squad_size)
-		var/mob/living/basic/hivebot/vestige_comb_chewer/vermin = new(squad_perch)
+		var/datum/npc_spawn_context/context = new(src)
+		var/mob/living/basic/hivebot/vestige_comb_chewer/vermin = spawn_npc_in_zone(/mob/living/basic/hivebot/vestige_comb_chewer, squad_perch, context, FALSE)
 		do_sparks(3, TRUE, vermin)
 		enlist(vermin, egg_bound = TRUE)
+		context.finalize()
 	squads_landed++
 	visible_message(span_boldwarning("The salvage gang clatters from the announced approach, cutters spinning!"))
 	var/datum/vestige_trial/warm_season/trial = get_bound_trial()
@@ -643,7 +648,7 @@
 	var/datum/vestige_trial/warm_season/trial = user.mind?.active_vestige_trial
 	if(!istype(trial) || trial.spinneret != src || trial.egg_structure != egg || !user.Adjacent(egg))
 		return ITEM_INTERACT_BLOCKING
-	if(charges < 1 || egg.atom_integrity >= egg.max_integrity)
+	if(charges < 1 || egg.get_integrity() >= egg.max_integrity)
 		balloon_alert(user, "needs damaged shell and one length of resin!")
 		return ITEM_INTERACT_BLOCKING
 	balloon_alert(user, "mending shell...")

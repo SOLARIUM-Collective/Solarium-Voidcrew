@@ -66,9 +66,20 @@
 
 	if(!forced)
 		if(!check_teleport_valid(teleatom, destturf, channel, original_destination = destination))
-			if(ismob(teleatom))
+			// VOIDCREW EDIT CHANGE START: a zone crossing says why (voidcrew/modules/overmap, zone_teleport.dm)
+			if(teleport_crosses_zone(curturf, destturf))
+				zone_teleport_refused(teleatom)
+			else if(ismob(teleatom))
 				teleatom.balloon_alert(teleatom, "something holds you back!")
+			// VOIDCREW EDIT CHANGE END
 			return FALSE
+	// VOIDCREW EDIT ADDITION START: forced teleports skip check_teleport_valid(), but must still
+	// stay inside one overmap zone (voidcrew/modules/overmap, zone_teleport.dm), except the outpost
+	// network's own trips (voidcrew/modules/player_outposts/outpost_network.dm)
+	else if(teleport_crosses_zone(curturf, destturf) && !outpost_network_may_cross(teleatom, destturf, channel))
+		zone_teleport_refused(teleatom)
+		return FALSE
+	// VOIDCREW EDIT ADDITION END
 
 	if(SEND_SIGNAL(teleatom, COMSIG_MOVABLE_TELEPORTING, destination, channel))
 		return FALSE
@@ -200,7 +211,7 @@
 	for(var/turf/T as anything in RANGE_TURFS(precision,center))
 		if(T.is_transition_turf())
 			continue // Avoid picking these.
-		// VOIDCREW EDIT ADDITION: never offer the world border as a landing spot. Upstream
+		// VOIDCREW EDIT ADDITION START: never offer the world border as a landing spot. Upstream
 		// only ever reaches cordon through /area/misc/cordon, which the NOTELEPORT test
 		// below catches; packed lattice levels paint their band with a raw turf swap that
 		// leaves the AREA alone (place_cordon_turf() in voidcrew/datums/map_zones.dm), so
@@ -236,7 +247,7 @@
 	if(HAS_TRAIT(teleported_atom, TRAIT_NO_TELEPORT))
 		return FALSE
 
-	// VOIDCREW EDIT ADDITION: never land anybody inside the world border.
+	// VOIDCREW EDIT ADDITION START: never land anybody inside the world border.
 	//
 	// /turf/cordon is dense, opaque, airless and indestructible - ScrapeAway() returns
 	// itself, Melt() no-ops, explosions and acid do nothing - so a mob that arrives inside
@@ -272,7 +283,7 @@
 		&& SSmapping.get_reservation_from_turf(destination_turf) != SSmapping.get_reservation_from_turf(get_turf(original_destination)))
 		return FALSE
 
-	// VOIDCREW EDIT ADDITION: the same containment, on the slot lattice.
+	// VOIDCREW EDIT ADDITION START: the same containment, on the slot lattice.
 	// The reserved-level test above was the ONLY thing keeping an imprecise teleport inside
 	// the site it aimed at, and it only ever worked because ruins and asteroid fields lived
 	// on ZTRAIT_RESERVED levels. Packed sites do not - lattice levels are minted
@@ -303,7 +314,7 @@
 	if(((origin_area.area_flags & LOCAL_TELEPORT) || (destination_area.area_flags & LOCAL_TELEPORT)) && destination_area != origin_area)
 		return FALSE
 
-	// VOIDCREW EDIT ADDITION: bitrunning containment. The LOCAL_TELEPORT check above
+	// VOIDCREW EDIT ADDITION START: bitrunning containment. The LOCAL_TELEPORT check above
 	// only covers tiles a domain template painted an area onto - the untouched floor of
 	// the reservation is plain /area/space, which has no such flag. A quantum pad built
 	// on one of those tiles teleports real loot out of VR and past the byteforge, which
@@ -311,5 +322,21 @@
 	if(SSbitrunning.is_domain_turf(get_turf(teleported_atom)) != SSbitrunning.is_domain_turf(destination_turf))
 		return FALSE
 	// VOIDCREW EDIT END
+
+	// VOIDCREW EDIT ADDITION START - a player outpost's berths, ship bay, shipyard and ferry pen share
+	// its level but are reached only by the hangar lift (voidcrew/modules/player_outposts/outpost_level_layout.dm).
+	if(outpost_zone_teleport_refused(get_turf(teleported_atom), destination_turf, istype(original_destination) ? get_turf(original_destination) : null))
+		return FALSE
+	// VOIDCREW EDIT END
+
+	// VOIDCREW EDIT ADDITION START: teleports never cross an overmap zone boundary (voidcrew/modules/overmap, zone_teleport.dm)
+	if(teleport_crosses_zone(teleported_atom, destination_turf))
+		return FALSE
+	// VOIDCREW EDIT ADDITION END
+
+	// VOIDCREW EDIT ADDITION START: a ship's bluespace damper refuses teleports onto or off its hull (voidcrew/modules/teleport_blocker)
+	if(teleport_blocked_by_ship(teleported_atom, destination_turf, teleported_atom))
+		return FALSE
+	// VOIDCREW EDIT ADDITION END
 
 	return TRUE

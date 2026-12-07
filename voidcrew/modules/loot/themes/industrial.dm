@@ -8,7 +8,8 @@
 //    (see cave_entrance.dm): industrial plant equipment, uncommon-tier.
 //  - cyberware: shop-floor chrome, the kind a plant fits to keep a line
 //    running, omnitool fingers, then the coolant lattice for hot work and
-//    the myomer arms that pull a dead airlock open.
+//    the myomer arms that pull a dead airlock open. The cheap myomer pair
+//    is a yellow melee extra, the real Gorilla Arms a red one.
 // TODO: review/balance-pass all four tiers: first-draft weights and
 // contents, never playtested. Tune against outpost shop material prices and
 // the Boffin stall parts SKUs in theme_skus.
@@ -16,6 +17,23 @@
 
 /datum/loot_theme/industrial
 	name = "industrial"
+	gun_chance = LOOT_GUN_CHANCE_INDUSTRIAL
+	gun_pool = LOOT_GUN_POOL_ARMORY
+	gun_extras = list(
+		LOOT_WEAPON_YELLOW = list(
+			/obj/item/gun/ballistic/automatic/proto/unrestricted = 1,
+			/obj/item/gun/energy/ionrifle = 1,
+			/obj/item/gun/energy/ionrifle/carbine = 1,
+		),
+	)
+	melee_extras = list(
+		LOOT_WEAPON_YELLOW = list(
+			/obj/item/cyberware_pair_case/gorilla_arms/street = 1,
+		),
+		LOOT_WEAPON_RED = list(
+			/obj/item/cyberware_pair_case/gorilla_arms = 1,
+		),
+	)
 	guard_themes = list(/obj/effect/zone_mobs/robot, /obj/effect/zone_mobs/robot/boss)
 	theme_skus = list(
 		/datum/shop_sku/skunk/capacitor,
@@ -27,6 +45,10 @@
 		/datum/shop_sku/ripperdoc/fixers,
 		/datum/shop_sku/ripperdoc/coolant,
 		/datum/shop_sku/ripperdoc/gorilla,
+		/datum/shop_sku/ripperdoc/coolant_street,
+		/datum/shop_sku/ripperdoc/fixers_street,
+		/datum/shop_sku/ripperdoc/atlas_street,
+		/datum/shop_sku/ripperdoc/gorilla_street,
 	)
 	loot_common = list(
 		/obj/item/stack/sheet/iron/fifty = 10,
@@ -39,10 +61,13 @@
 		/obj/item/stock_parts/matter_bin/adv = 6,
 		/obj/item/storage/toolbox/mechanical = 5,
 		/obj/item/weldingtool/largetank = 5,
-		// the line's own prototype SMG, never finished, still fires
-		/obj/item/gun/ballistic/automatic/proto/unrestricted = 5,
 		/obj/item/stock_parts/power_store/cell/high = 4,
 		/obj/item/stack/sheet/plasteel/twenty = 4,
+		// gene injector loot (gene_injectors.dm)
+		/obj/item/dnainjector/loot/rock_eater = 3,
+		// line-worker chrome: a heat-sink lining and loose fingertip tools
+		/obj/item/organ/cyberimp/cyberware/coolant/street = 3,
+		/obj/item/organ/cyberimp/arm/toolkit/cyberware/fixers/street = 4,
 	)
 	loot_uncommon = list(
 		/obj/item/stack/sheet/mineral/titanium/fifty = 8,
@@ -54,9 +79,6 @@
 		/obj/item/stock_parts/matter_bin/super = 6,
 		/obj/item/stock_parts/power_store/cell/super = 5,
 		/obj/item/storage/part_replacer = 4,
-		// asset-denial kit, and the answer to this theme's own hivebot
-		// guards: ion weapons wreck automation
-		/obj/item/gun/energy/ionrifle/carbine = 6,
 		/obj/item/circuitboard/machine/autolathe = 4,
 		/obj/item/flamethrower/full = 3,
 		/obj/item/stack/sheet/mineral/gold/fifty = 3,
@@ -65,6 +87,11 @@
 		// the maintenance crew's chrome: driver, wrench and cutters folded
 		// into the knuckles, and faster hands behind them
 		/obj/item/organ/cyberimp/arm/toolkit/cyberware/fixers = 4,
+		// gene injector loot (gene_injectors.dm)
+		/obj/item/dnainjector/loot/heat_adaptation = 2,
+		/obj/item/dnainjector/loot/insulated = 3,
+		// a loader's strut frame
+		/obj/item/organ/cyberimp/cyberware/atlas/street = 3,
 	)
 	loot_prime = list(
 		/obj/item/stack/sheet/plasteel/fifty = 9,
@@ -75,14 +102,14 @@
 		/obj/item/stock_parts/matter_bin/bluespace = 6,
 		/obj/item/stack/sheet/mineral/diamond/five = 6,
 		/obj/item/stock_parts/power_store/cell/hyper = 5,
-		/obj/item/gun/energy/ionrifle = 6,
 		/obj/item/stack/sheet/bluespace_crystal = 4,
 		/obj/item/construction/rcd = 3,
 		/obj/item/stack/sheet/mineral/diamond/fifty = 2,
-		// hot-work and heavy-lift chrome: a body-wide coolant loop, and the
-		// cased myomer arm pair (both halves, one per arm)
+		// Hot-work chrome: a body-wide coolant loop.
 		/obj/item/organ/cyberimp/cyberware/coolant = 3,
-		/obj/item/cyberware_pair_case/gorilla_arms = 2,
+		// gene injector loot (gene_injectors.dm)
+		/obj/item/dnainjector/loot/thermal_adaptation = 2,
+		/obj/item/dnainjector/loot/shock_touch = 2,
 	)
 	// One-of-a-kind authored prizes, drawn as the fourth tier from any
 	// band (weight = how shallow the item used to sit: 3 was reachable
@@ -94,6 +121,9 @@
 		/obj/item/weldingtool/slagmaw = 2,
 		/obj/item/stamp/helios_pattern = 1,
 		/obj/item/stock_parts/power_store/cell/forge_heart = 1,
+		// gene injector loot (gene_injectors.dm)
+		/obj/item/dnainjector/loot/fire_immunity = 1,
+		/obj/item/dnainjector/loot/rock_absorber = 1,
 	)
 
 /obj/structure/closet/crate/zone_loot/industrial
@@ -123,9 +153,6 @@
 
 /obj/effect/zone_mobs/robot/boss
 	name = "zone mob spawner (robot boss)"
-	count_green = list(1, 1)
-	count_yellow = list(1, 1)
-	count_red = list(1, 2)
 	mobs_green = list(
 		/mob/living/basic/hivebot/strong = 1,
 	)

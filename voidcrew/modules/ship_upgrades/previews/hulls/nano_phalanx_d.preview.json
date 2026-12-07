@@ -1,0 +1,34 @@
+{
+ "hulls": {
+  "nano_phalanx_d": {
+   "height": 30,
+   "png": "ship_nano_phalanx_d.png",
+   "slots": {
+    "phalanx_armory": [
+     46,
+     7
+    ],
+    "phalanx_bay_north": [
+     18,
+     27
+    ],
+    "phalanx_bay_south": [
+     18,
+     2
+    ],
+    "phalanx_lab": [
+     21,
+     18
+    ],
+    "phalanx_medical": [
+     21,
+     11
+    ]
+   },
+   "src_md5": "5b06c76908f519a4d7e7cd0415e1c4d7",
+   "width": 56
+  }
+ },
+ "modules": {},
+ "tile_px": 32
+}

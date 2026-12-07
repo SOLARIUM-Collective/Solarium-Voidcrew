@@ -12,9 +12,11 @@
  * filter on the planet target), and the protected species, terrain and
  * evidence all come from a per-planet table.
  *
- * The squad is the fork's hermit family (simple_animal humanoids): scruffy
- * wild-country gunmen with working c38/c46x30mm casing fire, each renamed to
- * a generated poacher on spawn. Every death is attributed suppression-style
+ * The squad is the wasteland hermits as human NPCs
+ * (voidcrew/modules/human_npcs/ruins/ruin_npc_hermits.dm): scruffy wild-country
+ * gunmen with real .38 revolvers and WT-550s and their spare ammunition, each
+ * renamed to a generated poacher on spawn. They are queued and built a body a
+ * tick; on an ice planet they are dressed for the cold. Every death is attributed suppression-style
  * (last-attacker ckey or a living crew member in confirm range); unattributed
  * deaths still count - dead is dead, and the telemetry logs it - so the wipe
  * can never stall on a weather or wildlife kill.
@@ -33,17 +35,18 @@
  */
 /datum/mission/poacher_bust
 	name = "Poacher Bust"
+	guarded_prize_family = "poacher"
 	weight = 7
 	mission_limit = 1
 	duration = 40 MINUTES
-	voucher_count = 2
+	voucher_count = 0
 	quest_lost_policy = MISSION_QUEST_LOST_FAIL
 	gps_tag_prefix = "WARDN"
 	// Green-band pay between field_expedition and big_game_hunt: a squad
 	// fight plus a counted evidence haul, but no elite at the end of it.
 	// The zone table makes a Lawless-zone bust a serious payday.
-	value_min = 900
-	value_max = 1200
+	value_min = 600
+	value_max = 800
 
 	/// Per-planet bust tables, keyed by /datum/overmap/planet typepath: the
 	/// protected species (named for the planet's actual fauna), the hunting
@@ -122,16 +125,7 @@
 	return "bounty"
 
 /datum/mission/poacher_bust/setup_target()
-	// Only offer busts for planet types actually on the overmap this round
-	var/list/present_types = list()
-	for(var/obj/structure/overmap/planet/candidate as anything in GLOB.overmap_planets)
-		if(QDELETED(candidate))
-			continue
-		if(!istype(get_turf(candidate), /turf/open/overmap))
-			continue
-		if(!candidate.planet || !bust_tables[candidate.planet])
-			continue
-		present_types |= candidate.planet
+	var/list/present_types = get_work_biomes(bust_tables)
 	if(!length(present_types))
 		return FALSE
 	bust_planet_type = pick(present_types)
@@ -197,31 +191,30 @@
 
 /datum/mission/poacher_bust/build_objectives()
 	var/datum/mission_objective/goto_coords/approach = new
-	approach.arrival_message = "On station over the poaching grounds. Take a ground team down and sweep for [objective_name]'s camp."
+	approach.arrival_message = "On station over the poaching grounds."
 	add_objective(approach)
 
 	wipe = new
 	// The squad scales with the zone: green gets rifles and a knife, deeper
-	// zones add the trailboss's SMG and more guns. Exact subtypes only, the
-	// /survivor/random variant self-replaces on Initialize and would escape
-	// tracking.
+	// zones add the trailboss's SMG and more guns. Exact types only: a type
+	// that replaces itself on Initialize would escape tracking.
 	var/list/squad_types = list()
 	switch(difficulty)
 		if(MISSION_DIFFICULTY_MEDIUM)
-			squad_types += /mob/living/simple_animal/hostile/asteroid/hermit/ranged/gunslinger
-			squad_types += /mob/living/simple_animal/hostile/asteroid/hermit/ranged/hunter
-			squad_types += /mob/living/simple_animal/hostile/asteroid/hermit/ranged/hunter
-			squad_types += /mob/living/simple_animal/hostile/asteroid/hermit/survivor
+			squad_types += /mob/living/carbon/human/npc/ruin/hermit/gunslinger
+			squad_types += /mob/living/carbon/human/npc/ruin/hermit/hunter
+			squad_types += /mob/living/carbon/human/npc/ruin/hermit/hunter
+			squad_types += /mob/living/carbon/human/npc/ruin/hermit
 		if(MISSION_DIFFICULTY_HARD)
-			squad_types += /mob/living/simple_animal/hostile/asteroid/hermit/ranged/gunslinger
-			squad_types += /mob/living/simple_animal/hostile/asteroid/hermit/ranged/hunter
-			squad_types += /mob/living/simple_animal/hostile/asteroid/hermit/ranged/hunter
-			squad_types += /mob/living/simple_animal/hostile/asteroid/hermit/ranged/hunter
-			squad_types += /mob/living/simple_animal/hostile/asteroid/hermit/survivor
+			squad_types += /mob/living/carbon/human/npc/ruin/hermit/gunslinger
+			squad_types += /mob/living/carbon/human/npc/ruin/hermit/hunter
+			squad_types += /mob/living/carbon/human/npc/ruin/hermit/hunter
+			squad_types += /mob/living/carbon/human/npc/ruin/hermit/hunter
+			squad_types += /mob/living/carbon/human/npc/ruin/hermit
 		else
-			squad_types += /mob/living/simple_animal/hostile/asteroid/hermit/ranged/hunter
-			squad_types += /mob/living/simple_animal/hostile/asteroid/hermit/ranged/hunter
-			squad_types += /mob/living/simple_animal/hostile/asteroid/hermit/survivor
+			squad_types += /mob/living/carbon/human/npc/ruin/hermit/hunter
+			squad_types += /mob/living/carbon/human/npc/ruin/hermit/hunter
+			squad_types += /mob/living/carbon/human/npc/ruin/hermit
 	wipe.squad_types = squad_types
 	wipe.squad_names = squad_names
 	wipe.evidence_names = bust_row["evidence"]
@@ -238,11 +231,7 @@
 	var/datum/mission_target/planet/planet_target = target
 	var/planet_name = istype(planet_target) ? (planet_target.planet?.name || "the planet") : "the planet"
 	name = "Poacher Bust: [objective_name]"
-	desc = "[flavor_line] \
-		Warden's warrant: [objective_name] are running an illegal [protected_species] harvest from a camp in the [bust_row["ground"]] of [planet_name] at ([target.target_x], [target.target_y]) in the [target_zone_name]. \
-		Kill the whole squad to unlock their trophy cache, then return all [evidence_count] pieces of tagged evidence to the mission pad, one at a time. Destroying any evidence voids the contract. \
-		Payment includes [voucher_count] trade voucher[voucher_count > 1 ? "s" : ""]. \
-		Tap a GPS unit on the mission board to follow the case beacon ([gps_tag])."
+	desc = "Wanted dead: [objective_name], poaching [protected_species] on [planet_name] at ([target.target_x], [target.target_y]) in the [target_zone_name]. Recover [evidence_count] pieces of evidence."
 
 /datum/mission/poacher_bust/waypoint_label()
 	return "Bust: [objective_name]"
@@ -276,6 +265,8 @@
 	var/list/squad_names
 	/// Live squad members still being tracked
 	var/list/mob/living/squad = list()
+	/// Queued orders for human NPC poachers not built yet (voidcrew/modules/human_npcs/)
+	var/list/datum/human_npc_order/pending_poachers = list()
 	/// Total squad size at spawn / members down so far
 	var/squad_size = 0
 	var/squad_down = 0
@@ -313,28 +304,39 @@
 	squad_size = 0
 	cache = null
 
-/// Stops tracking every remaining squad member (mission over / reset)
+/// Stops tracking every remaining squad member (mission over / reset), and cancels the ones still queued
 /datum/mission_objective/field/wipe_camp/proc/release_squad()
 	for(var/mob/living/poacher as anything in squad)
 		UnregisterSignal(poacher, list(COMSIG_LIVING_DEATH, COMSIG_QDELETING))
 	squad.Cut()
+	for(var/datum/human_npc_order/order as anything in pending_poachers)
+		qdel(order)
+	pending_poachers.Cut()
 
 /datum/mission_objective/field/wipe_camp/spawn_field_objects(turf/camp_turf)
-	// The squad, scattered around the campsite
+	// The squad, scattered around the campsite. Human poachers are queued and join
+	// the squad as they are built; the head count includes them from the start.
 	for(var/i in 1 to length(squad_types))
 		var/poacher_type = squad_types[i]
-		var/mob/living/simple_animal/poacher = new poacher_type(get_nearby_open_turf(camp_turf, 3))
-		if(i <= length(squad_names))
-			poacher.name = squad_names[i]
+		var/poacher_name = i <= length(squad_names) ? squad_names[i] : null
+		var/turf/poacher_spot = get_nearby_open_turf(camp_turf, 3)
+		if(ispath(poacher_type, /mob/living/carbon/human/npc))
+			// Their outfits keep an ice-planet camp from freezing (human_npc_outfits.dm site layers).
+			var/datum/npc_spawn_context/context = new(mission?.target || src, mission?.target?.get_zone_type(), "auto", source_turf = poacher_spot)
+			pending_poachers += spawn_human_npc(poacher_type, poacher_spot, CALLBACK(src, PROC_REF(on_human_poacher_built)), name = poacher_name, context = context)
+			continue
+		var/mob/living/simple_animal/poacher = spawn_field_npc(poacher_type, poacher_spot, finalize = FALSE)
+		if(poacher_name)
+			poacher.name = poacher_name
 		poacher.desc += " The kit is professional: snare wire, skinning knives, and the brand of [mission.objective_name] burned into the stock."
 		// Outfitted expedition: cold-weather gear keeps an ice-planet camp
 		// from freezing to death before the crew arrives
 		poacher.minbodytemp = 0
-		protect_field_mob(poacher)
-		RegisterSignal(poacher, COMSIG_LIVING_DEATH, PROC_REF(on_poacher_death))
-		RegisterSignal(poacher, COMSIG_QDELETING, PROC_REF(on_poacher_removed))
-		squad += poacher
-	squad_size = length(squad)
+		poacher.npc_spawn_context.finalize()
+		enlist_poacher(poacher)
+	squad_size = length(squad) + length(pending_poachers)
+	if(length(pending_poachers))
+		addtimer(CALLBACK(src, PROC_REF(check_pending_poachers)), HUMAN_NPC_ZONE_WAIT + 10 SECONDS)
 
 	// Camp dressing: fire, crude cover, bedrolls. The dense prelit bonfire
 	// can't be pathed into, so the squad won't cook itself.
@@ -353,7 +355,8 @@
 			var/obj/item/pet_carrier/cage = new(get_nearby_open_turf(camp_turf, 2))
 			cage.name = "live-catch cage"
 			cage.desc = "A warden-banned live trap, still occupied. The lock is a simple latch."
-			var/mob/living/critter = new critter_type(cage)
+			var/datum/npc_spawn_context/context = new(mission?.target || src, mission?.target?.get_zone_type(), "exempt", source_turf = camp_turf)
+			var/mob/living/critter = spawn_npc_in_zone(critter_type, cage, context)
 			cage.add_occupant(critter)
 			cage.open = FALSE
 			cage.locked = TRUE
@@ -375,6 +378,41 @@
 			mission.register_quest_atom(piece)
 
 	notify_crew("[mission.objective_name] camp sighted - [squad_size] armed poachers holding a sealed trophy cache. The case beacon marks the cache ([mission.gps_tag]).", type = SHIP_NOTIFY_WARNING, sound = 'voidcrew/sound/notify2.ogg')
+
+/// Tracks a squad member: spared by the planet's fauna sweep, counted when it dies.
+/datum/mission_objective/field/wipe_camp/proc/enlist_poacher(mob/living/poacher)
+	protect_field_mob(poacher)
+	RegisterSignal(poacher, COMSIG_LIVING_DEATH, PROC_REF(on_poacher_death))
+	RegisterSignal(poacher, COMSIG_QDELETING, PROC_REF(on_poacher_removed))
+	squad += poacher
+
+/// A queued human poacher was built: it joins the squad.
+/datum/mission_objective/field/wipe_camp/proc/on_human_poacher_built(mob/living/carbon/human/npc/poacher)
+	for(var/datum/human_npc_order/order as anything in pending_poachers)
+		if(order.spawned_ref?.resolve() == poacher)
+			pending_poachers -= order
+			break
+	if(!active || !mission || mission.failed || mission.completed)
+		return
+	enlist_poacher(poacher)
+
+/**
+ * A queued poacher that was never built (its spot became unusable) leaves the head count, so the wipe
+ * can still finish. Orders still waiting are looked at again later.
+ */
+/datum/mission_objective/field/wipe_camp/proc/check_pending_poachers()
+	if(!active || !mission || mission.failed || mission.completed)
+		return
+	for(var/datum/human_npc_order/order as anything in pending_poachers.Copy())
+		if(QDELETED(order) || (order.done && !order.spawned_ref?.resolve()))
+			pending_poachers -= order
+			squad_size--
+	if(length(pending_poachers))
+		addtimer(CALLBACK(src, PROC_REF(check_pending_poachers)), 10 SECONDS)
+		return
+	if(squad_size > 0 && squad_down >= squad_size)
+		unlock_cache()
+		complete()
 
 /**
  * A named poacher died: always counts toward the wipe (attribution only
@@ -454,7 +492,7 @@
 		cache.locked = FALSE
 		cache.update_appearance()
 		cache.visible_message(span_notice("[cache]'s mag-seal releases with a hiss."))
-	notify_crew("Camp cleared - all [squad_size] poachers accounted for. Warden override sent: the trophy cache is unlocked. Recover the evidence and return it to the mission pad.")
+	notify_crew("Camp cleared. Trophy cache unlocked.")
 
 /datum/mission_objective/field/wipe_camp/get_progress_string()
 	if(!spawned)
@@ -536,7 +574,7 @@
  */
 /obj/item/mission_recovery/poacher_evidence
 	name = "tagged evidence"
-	desc = "A confiscated poaching trophy under a warden-service evidence tag. Destroying it kills the case - the mission pad will accept it."
+	desc = "A confiscated poaching trophy under a warden-service evidence tag."
 	icon_state = "recovery"
 	w_class = WEIGHT_CLASS_NORMAL
 
@@ -550,7 +588,7 @@
  */
 /obj/structure/closet/crate/secure/poacher_cache
 	name = "sealed trophy cache"
-	desc = "A battered cargo crate under a poacher outfit's mag-seal. The warden service can override the lock once the camp is confirmed clear."
+	desc = "A battered cargo crate under a poacher outfit's mag-seal."
 
 /obj/structure/closet/crate/secure/poacher_cache/togglelock(mob/living/user, silent)
 	if(locked)

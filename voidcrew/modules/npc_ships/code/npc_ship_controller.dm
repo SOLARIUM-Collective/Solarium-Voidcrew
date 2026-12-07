@@ -26,6 +26,16 @@
 
 	/// Delayed boarding actions belonging to the current encounter.
 	var/list/boarding_timers = list()
+	/// Captured once per target engagement, retained through combat escalation.
+	var/datum/npc_spawn_context/boarding_context
+	var/boarding_budget = 0
+	var/boarding_committed = 0
+	var/boarding_pending = 0
+	var/boarding_boss_sent = FALSE
+	/// Human boarders (and a human boss) of this encounter still waiting in the spawn queue
+	var/list/datum/human_npc_order/boarding_orders = list()
+	/// Of those, the ones the scripted wave sent: the wave isn't over while any of them is still coming
+	var/list/datum/human_npc_order/wave_orders = list()
 
 /datum/ai_controller/npc_ship/New(atom/new_pawn)
 	// Initialize combat blackboard
@@ -65,6 +75,8 @@
 /// Override to avoid ai_movement access (we set ai_movement = null for ships)
 /// Replicates parent logic without the ai_movement.moving_controllers check
 /datum/ai_controller/npc_ship/UnpossessPawn(destroy)
+	// VOIDCREW EDIT - the parent dereferences ai_movement, which ships intentionally leave null.
+	SHOULD_CALL_PARENT(FALSE)
 	if(isnull(pawn))
 		return
 
@@ -95,6 +107,7 @@
 /// Override to avoid ai_movement access in parent Destroy
 /datum/ai_controller/npc_ship/Destroy(force)
 	cleanup_boarding_signals()
+	cancel_boarding_orders()
 	UnpossessPawn(FALSE)
 	if(ai_status)
 		GLOB.ai_controllers_by_status[ai_status] -= src
@@ -127,6 +140,8 @@
  * Override to avoid mob-specific signal registrations.
  */
 /datum/ai_controller/npc_ship/PossessPawn(atom/new_pawn)
+	// VOIDCREW EDIT - the parent registers mob-only signals; ships reimplement below.
+	SHOULD_CALL_PARENT(FALSE)
 	if(pawn)
 		UnpossessPawn(FALSE)
 
@@ -202,6 +217,7 @@
  */
 /datum/ai_controller/npc_ship/proc/on_being_targeted_by_player(datum/source, obj/structure/overmap/ship/aggressor)
 	SIGNAL_HANDLER
+	npc_metric_player_aggression(get_ship(), aggressor, "targeting")
 	var/obj/structure/overmap/ship/our_target = get_target()
 	var/combat_state = get_combat_state()
 
@@ -227,6 +243,7 @@
  */
 /datum/ai_controller/npc_ship/proc/on_weapons_locked_by_player(datum/source, obj/structure/overmap/ship/aggressor)
 	SIGNAL_HANDLER
+	npc_metric_player_aggression(get_ship(), aggressor, "weapons_lock")
 	var/obj/structure/overmap/ship/our_target = get_target()
 	var/combat_state = get_combat_state()
 
@@ -341,6 +358,7 @@
 	if(old_state != new_state)
 		var/obj/structure/overmap/ship/npc/state_ship = get_ship()
 		log_shuttle("NPC_SHIP: [state_ship?.name || "unknown vessel"] combat state: [old_state || "none"] -> [new_state]")
+		npc_metric_combat_state(src, old_state, new_state)
 
 	// Track when a retreat began; retreat_escape gives up after NPC_RETREAT_TIME_LIMIT
 	if(old_state == NPC_COMBAT_RETREATING && new_state != NPC_COMBAT_RETREATING)
@@ -429,6 +447,14 @@
 	// Crew-wipe findings are about one hull. Don't carry "I've seen them alive" or a
 	// half-elapsed wipe timer over onto whoever we point at next.
 	if(old_target != target)
+		cleanup_boarding_signals()
+		// Boarders not yet built for the old target are never sent
+		cancel_boarding_orders()
+		boarding_context = null
+		boarding_budget = 0
+		boarding_committed = 0
+		boarding_pending = 0
+		boarding_boss_sent = FALSE
 		clear_blackboard_key(BB_NPC_TARGET_CREW_SEEN)
 		clear_blackboard_key(BB_NPC_CREW_WIPE_SINCE)
 
@@ -440,6 +466,7 @@
 
 	if(target)
 		set_blackboard_key(BB_NPC_TARGET, target)
+		capture_boarding_encounter(target)
 		// Mark this target as engaged by us (only one pirate can engage at a time)
 		// Don't overwrite if another active pirate already has this target claimed
 		if(our_ship)
@@ -494,6 +521,11 @@
 	// our own state is enough to know the ring is ours to stop.
 	if(target && !QDELETED(target) && get_combat_state() == NPC_COMBAT_HAILING)
 		target.stop_hail_ringing()
+
+	// Same for the financial-scan loop: scan_wealth only stops it on completion, so
+	// a scan abandoned here left it playing aboard the target with no scan running.
+	if(target && !QDELETED(target) && get_combat_state() == NPC_COMBAT_SCANNING)
+		stop_scan_sound(target)
 
 	// Barter mode is a property of one encounter, not of us - don't carry an empty
 	// wallet finding over onto whoever we target next.
@@ -603,6 +635,7 @@
  * be parked a tile or two outside the band.
  */
 /datum/ai_controller/npc_ship/proc/get_raid_zone(obj/structure/overmap/ship/target)
+	RETURN_TYPE(/datum/overmap_zone)
 	if(QDELETED(target))
 		target = get_target()
 	if(QDELETED(target))
@@ -611,11 +644,10 @@
 
 /**
  * TRUE if the target we are raiding is in the lawless (red) band.
- * Red runs the full wave gauntlet plus a boss; everywhere else gets the
- * lighter single-wave raid.
+ * Red adds one boss to the single ordinary boarding budget.
  */
 /datum/ai_controller/npc_ship/proc/is_red_zone_raid()
-	return get_raid_zone()?.zone_type == ZONE_RED
+	return (boarding_context ? boarding_context.zone_type : get_raid_zone()?.zone_type) == ZONE_RED
 
 /**
  * TRUE if the thing waiting at the end of this hail is the data siphon rather
@@ -653,7 +685,7 @@
  * fighting in.
  */
 /datum/ai_controller/npc_ship/proc/get_boarding_wave_count()
-	return is_red_zone_raid() ? NPC_BOARDING_WAVE_COUNT : NPC_BOARDING_WAVE_COUNT_YELLOW
+	return NPC_BOARDING_WAVE_COUNT
 
 /**
  * End a yellow-zone raid. The single wave has been repelled, so the pirate
@@ -669,7 +701,7 @@
 	var/obj/structure/overmap/ship/target = get_target()
 
 	if(target && !QDELETED(target))
-		target.ship_notify("Boarding party eliminated! [ship?.name || "The attacker"] is breaking off.", "COMBAT", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
+		target.ship_notify("[ship?.name || "The attacker"] is breaking off.", "COMBAT", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
 	ship?.ship_notify("Boarding party lost. Disengaging.", "COMMS", SHIP_NOTIFY_WARNING, 'voidcrew/sound/notify2.ogg', 50)
 
 	clear_target()
@@ -689,8 +721,8 @@
 		return FALSE
 
 	// Count and store player crew count for wave scaling
-	var/crew_count = count_player_crew(target)
-	set_blackboard_key(BB_NPC_BOARDING_INITIAL_CREW_COUNT, crew_count)
+	capture_boarding_encounter(target)
+	set_blackboard_key(BB_NPC_BOARDING_INITIAL_CREW_COUNT, boarding_budget)
 
 	// Start tracking player crew deaths
 	start_tracking_player_crew(target)
@@ -766,24 +798,15 @@
 		return
 
 	// Announce boarding phase start
-	ship.ship_notify("Boarding operation initiated. Wave 1 deploying.", "COMBAT", SHIP_NOTIFY_WARNING, 'voidcrew/sound/alert2.ogg', 25)
+	ship.ship_notify("Boarding operation initiated.", "COMBAT", SHIP_NOTIFY_WARNING, 'voidcrew/sound/alert2.ogg', 25)
 	target.ship_notify("[ship.name] is deploying boarding parties! Prepare to repel boarders!", "COMBAT", SHIP_NOTIFY_DANGER)
-	target.ship_notify("First wave incoming in 30 seconds!", "COMBAT", SHIP_NOTIFY_WARNING, 'voidcrew/sound/notify.ogg', 50)
+	target.ship_notify("Boarding pods inbound!", "COMBAT", SHIP_NOTIFY_WARNING, 'voidcrew/sound/notify.ogg', 50)
 
 /**
- * Count living humanoid crew on the target ship.
- * Used for wave scaling.
+ * Count living connected carbon and silicon crew on the target ship.
  */
 /datum/ai_controller/npc_ship/proc/count_player_crew(obj/structure/overmap/ship/target)
-	if(!target?.shuttle?.shuttle_areas)
-		return 0
-
-	var/count = 0
-	for(var/area/shuttle_area as anything in target.shuttle.shuttle_areas)
-		for(var/mob/living/carbon/human/H in shuttle_area)
-			if(H.stat != DEAD)
-				count++
-	return count
+	return max(0, count_living_crew(target))
 
 /**
  * Launch a boarding wave of the specified number.
@@ -803,27 +826,9 @@
 	if(!ship || !target || QDELETED(target))
 		return FALSE
 
-	// Get wave size range from ship config
-	var/list/wave_sizes = ship.boarding_wave_sizes
-	if(!wave_sizes || wave_number > length(wave_sizes))
+	if(wave_number != 1)
 		return FALSE
-
-	var/list/wave_range = wave_sizes[wave_number]
-	var/base_min = wave_range[1]
-	var/base_max = wave_range[2]
-
-	// Scale wave size based on initial crew count
-	var/initial_crew = blackboard[BB_NPC_BOARDING_INITIAL_CREW_COUNT] || 1
-	var/scale_factor = get_crew_scale_factor(initial_crew)
-
-	var/scaled_min = round(base_min * scale_factor)
-	var/scaled_max = round(base_max * scale_factor)
-
-	// Ensure at least 1 boarder
-	scaled_min = max(1, scaled_min)
-	scaled_max = max(scaled_min, scaled_max)
-
-	var/boarder_count = rand(scaled_min, scaled_max)
+	var/boarder_count = max(0, boarding_budget - boarding_committed)
 
 	// Get mob types to spawn (use boarding pod types or crew types)
 	var/list/mob_types = ship.boarding_pod_mob_types
@@ -842,51 +847,71 @@
 	GLOB.boarding_spawn_index = 0
 	GLOB.boarding_spawn_total = boarder_count
 
-	// Spawn the boarders via drop pods
+	// Spawn the boarders via drop pods. Human boarders are built through the spawn queue first, so they
+	// join the wave (track_wave_boarder()) as each one goes in its pod.
 	var/list/wave_boarders = list()
+	blackboard[BB_NPC_BOARDING_WAVE_BOARDERS] = wave_boarders
+	wave_orders.Cut()
+	var/launched = 0
 	for(var/i in 1 to boarder_count)
 		if(!length(valid_turfs))
 			break
 		var/turf/spawn_loc = pick(valid_turfs)
 		var/mob_type = pick(mob_types)
 
-		// Create boarding pod with the mob inside - returns the boarder for tracking
-		var/mob/living/boarder = create_boarding_pod(spawn_loc, target, ship, mob_type)
-
-		if(boarder)
-			// Track this boarder and register death signal
-			wave_boarders += boarder
-			RegisterSignal(boarder, COMSIG_LIVING_DEATH, PROC_REF(on_boarder_death))
+		var/sent = create_boarding_pod(spawn_loc, target, ship, mob_type, on_boarder = CALLBACK(src, PROC_REF(track_wave_boarder), wave_boarders))
+		if(istype(sent, /datum/human_npc_order))
+			wave_orders += sent
+		if(sent)
+			launched++
 
 	// Note: Patrol setup is handled by the boarding pod's open_pod() proc
-	log_shuttle("PATROL: Wave [wave_number] launched [length(wave_boarders)] boarders via drop pods")
-
-	// Store the wave boarders for tracking
-	blackboard[BB_NPC_BOARDING_WAVE_BOARDERS] = wave_boarders
+	log_shuttle("PATROL: Wave [wave_number] launched [launched] boarders via drop pods")
 
 	// Track wave start time and target position (for time limit and movement detection)
 	set_blackboard_key(BB_NPC_BOARDING_WAVE_START_TIME, world.time)
-	blackboard[BB_NPC_BOARDING_TARGET_POS] = list(target.x, target.y)
+	// Blackboard deletion walks nested lists as associations; numeric coordinates
+	// cannot be keys into a two-element positional list.
+	blackboard[BB_NPC_BOARDING_TARGET_POS] = list("x" = target.x, "y" = target.y)
 
 	// Notify target ship
-	target.ship_notify("Wave [wave_number]: [length(wave_boarders)] hostiles have boarded!", "SECURITY", SHIP_NOTIFY_DANGER, 'voidcrew/sound/warn3.ogg', 25)
+	target.ship_notify("Hostiles have boarded!", "SECURITY", SHIP_NOTIFY_DANGER, 'voidcrew/sound/warn3.ogg', 25)
+	npc_metric_boarding_wave(src, wave_number, launched)
 
 	return TRUE
 
-/**
- * Get crew scaling factor based on player crew count.
- * Returns multiplier for wave sizes.
- */
-/datum/ai_controller/npc_ship/proc/get_crew_scale_factor(crew_count)
-	switch(crew_count)
-		if(0 to 2)
-			return 0.75  // Solo/duo - smaller waves
-		if(3 to 4)
-			return 1.0   // Standard crew - normal waves
-		if(5 to 6)
-			return 1.25  // Larger crew - bigger waves
-		else
-			return 1.5   // Full crew - maximum waves
+/// A wave boarder is in its pod: it counts toward `wave` (the list it was sent with) until it is out of
+/// the fight. Dead, in crit or cuffed is out (owner ruling OC-7).
+/datum/ai_controller/npc_ship/proc/track_wave_boarder(list/wave, mob/living/boarder)
+	prune_boarding_orders()
+	if(QDELETED(boarder) || wave != blackboard[BB_NPC_BOARDING_WAVE_BOARDERS])
+		return
+	wave += boarder
+	RegisterSignal(boarder, COMSIG_LIVING_DEATH, PROC_REF(on_boarder_death))
+	if(ishumannpc(boarder))
+		RegisterSignals(boarder, list(COMSIG_HUMAN_NPC_DOWNED, SIGNAL_ADDTRAIT(TRAIT_RESTRAINED)), PROC_REF(on_boarder_out_of_fight))
+
+/// Remembers a human boarder still waiting to be built, so the encounter can call it off.
+/datum/ai_controller/npc_ship/proc/track_boarding_order(datum/human_npc_order/order)
+	if(!QDELETED(order) && !order.done)
+		boarding_orders += order
+
+/// Drops orders that have been built or cancelled.
+/datum/ai_controller/npc_ship/proc/prune_boarding_orders()
+	for(var/datum/human_npc_order/order as anything in boarding_orders.Copy())
+		if(QDELETED(order) || order.done)
+			boarding_orders -= order
+	for(var/datum/human_npc_order/order as anything in wave_orders.Copy())
+		if(QDELETED(order) || order.done)
+			wave_orders -= order
+
+/// Calls off every boarder of this encounter that hasn't been built yet.
+/datum/ai_controller/npc_ship/proc/cancel_boarding_orders()
+	for(var/datum/human_npc_order/order as anything in boarding_orders)
+		if(!QDELETED(order))
+			qdel(order)
+	boarding_orders.Cut()
+	wave_orders.Cut()
 
 /**
  * Find valid turfs on the target ship for spawning boarders.
@@ -907,7 +932,8 @@
 				continue
 			var/blocked = FALSE
 			for(var/obj/O in T)
-				if(O.density)
+				// Border windows and windoors leave room for a pod to land on the tile.
+				if(O.density && !(O.flags_1 & ON_BORDER_1))
 					blocked = TRUE
 					break
 			if(blocked)
@@ -922,7 +948,7 @@
  */
 /datum/ai_controller/npc_ship/proc/on_boarder_death(mob/living/victim, gibbed)
 	SIGNAL_HANDLER
-	UnregisterSignal(victim, COMSIG_LIVING_DEATH)
+	UnregisterSignal(victim, list(COMSIG_LIVING_DEATH, COMSIG_HUMAN_NPC_DOWNED, SIGNAL_ADDTRAIT(TRAIT_RESTRAINED)))
 
 	var/list/wave_boarders = blackboard[BB_NPC_BOARDING_WAVE_BOARDERS]
 	if(wave_boarders)
@@ -931,21 +957,31 @@
 	// Check if all boarders are dead
 	INVOKE_ASYNC(src, PROC_REF(check_wave_complete))
 
+/// A human boarder went into crit or was cuffed: out of the fight, so the wave may be over.
+/datum/ai_controller/npc_ship/proc/on_boarder_out_of_fight(mob/living/source)
+	SIGNAL_HANDLER
+	INVOKE_ASYNC(src, PROC_REF(check_wave_complete))
+
 /**
- * Check if the current wave is complete (all boarders dead).
+ * Check if the current wave is complete: every boarder is out of the fight (dead, in crit or cuffed,
+ * owner ruling OC-7) and none is still waiting to be built.
  */
 /datum/ai_controller/npc_ship/proc/check_wave_complete()
 	// Guard against multiple calls - only process if we're in BOARDING state
 	var/combat_state = get_combat_state()
-	if(combat_state != NPC_COMBAT_BOARDING && combat_state != NPC_COMBAT_BOSS_PHASE)
+	if(combat_state != NPC_COMBAT_BOARDING || !validate_boarding_target())
 		return
+
+	prune_boarding_orders()
+	if(length(wave_orders))
+		return // Boarders still on their way
 
 	var/list/wave_boarders = blackboard[BB_NPC_BOARDING_WAVE_BOARDERS]
 
-	// Count living boarders
+	// Count boarders still fighting
 	var/living_count = 0
 	for(var/mob/living/boarder as anything in wave_boarders)
-		if(!QDELETED(boarder) && boarder.stat != DEAD)
+		if(!human_npc_out_of_fight(boarder))
 			living_count++
 
 	if(living_count > 0)
@@ -956,6 +992,7 @@
 
 	var/current_wave = blackboard[BB_NPC_BOARDING_WAVE] || 1
 	SEND_SIGNAL(src, COMSIG_BOARDING_WAVE_COMPLETE, current_wave)
+	npc_metric_wave_ended(src, current_wave, "cleared")
 
 	// Check if this was the final wave
 	if(current_wave < get_boarding_wave_count())
@@ -998,7 +1035,7 @@
 
 	// Notify about cooldown
 	var/next_wave = completed_wave + 1
-	target.ship_notify("Wave [completed_wave] repelled! Next wave in 30 seconds...", "COMBAT", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
+	target.ship_notify("Boarders repelled!", "COMBAT", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
 
 	// Schedule next wave
 	boarding_timers += addtimer(CALLBACK(src, PROC_REF(end_wave_cooldown), next_wave), NPC_BOARDING_WAVE_COOLDOWN, TIMER_STOPPABLE)
@@ -1032,7 +1069,7 @@
 	var/obj/structure/overmap/ship/npc/pirate/ship = get_ship()
 	var/obj/structure/overmap/ship/target = get_target()
 
-	if(!ship || !target)
+	if(!ship || !target || boarding_boss_sent || !is_red_zone_raid())
 		return
 
 	// Enter cooldown state (reuse boarding cooldown state)
@@ -1051,7 +1088,7 @@
 			target.ship_notify("[ship.name]: \"[taunt]\"", "COMMS", SHIP_NOTIFY_DANGER, 'voidcrew/sound/alert3.ogg', 25)
 
 	// Announce boss incoming
-	target.ship_notify("All waves repelled! Enemy commander boarding in 30 seconds...", "COMBAT", SHIP_NOTIFY_WARNING, 'voidcrew/sound/notify.ogg', 50)
+	target.ship_notify("Enemy commander inbound!", "COMBAT", SHIP_NOTIFY_WARNING, 'voidcrew/sound/notify.ogg', 50)
 
 	// Schedule boss spawn
 	boarding_timers += addtimer(CALLBACK(src, PROC_REF(spawn_boarding_boss)), NPC_BOARDING_WAVE_COOLDOWN, TIMER_STOPPABLE)
@@ -1088,23 +1125,32 @@
 	if(!boss_type)
 		return
 
-	// Create boss boarding pod - returns the boss for tracking
-	// Pod handles parent_ship, AI controller swap, and patrol assignment
-	var/mob/living/basic/trooper/pirate/faction/boss/boss = create_boss_boarding_pod(spawn_loc, target, ship, boss_type)
-	if(boss)
-		set_blackboard_key(BB_NPC_BOARDING_BOSS, boss)
-		RegisterSignal(boss, COMSIG_LIVING_DEATH, PROC_REF(on_boss_death))
+	// Create boss boarding pod. The pod gives the boss its parent_ship; track_boss() follows it from
+	// the moment it is in its pod (a human boss is built through the spawn queue first).
+	create_boss_boarding_pod(spawn_loc, target, ship, boss_type, CALLBACK(src, PROC_REF(track_boss)))
 
 	// Announce boss arrival
 	target.ship_notify("WARNING: Enemy Commander incoming via drop pod!", "SECURITY", SHIP_NOTIFY_DANGER, 'voidcrew/sound/warn3.ogg', 25)
 
+/// The boss is in its pod: watched until it is out of the fight.
+/datum/ai_controller/npc_ship/proc/track_boss(mob/living/boss)
+	prune_boarding_orders()
+	if(QDELETED(boss))
+		return
+	set_blackboard_key(BB_NPC_BOARDING_BOSS, boss)
+	RegisterSignal(boss, COMSIG_LIVING_DEATH, PROC_REF(on_boss_death))
+	// A human boss in crit or cuffed is beaten as surely as a dead one (owner ruling OC-7)
+	if(ishumannpc(boss))
+		RegisterSignals(boss, list(COMSIG_HUMAN_NPC_DOWNED, SIGNAL_ADDTRAIT(TRAIT_RESTRAINED)), PROC_REF(on_boss_death))
+	npc_metric_boss_deployed(src, boss)
+
 /**
- * Signal handler for when the boss is killed.
+ * Signal handler for when the boss is killed, or a human boss is downed or cuffed.
  * This disables the pirate ship and allows players to board it.
  */
 /datum/ai_controller/npc_ship/proc/on_boss_death(mob/living/victim, gibbed)
 	SIGNAL_HANDLER
-	UnregisterSignal(victim, COMSIG_LIVING_DEATH)
+	UnregisterSignal(victim, list(COMSIG_LIVING_DEATH, COMSIG_HUMAN_NPC_DOWNED, SIGNAL_ADDTRAIT(TRAIT_RESTRAINED)))
 
 	INVOKE_ASYNC(src, PROC_REF(handle_boss_killed))
 
@@ -1212,7 +1258,7 @@
 	// walking every turf of every shuttle area - this runs on a 5 second poll per pirate.
 	var/count = 0
 	for(var/mob/living/crew in GLOB.player_list)
-		if(crew.stat == DEAD)
+		if(crew.stat == DEAD || !crew.client)
 			continue
 		if(!iscarbon(crew) && !issilicon(crew))
 			continue
@@ -1347,6 +1393,10 @@
 	for(var/timer_id in boarding_timers)
 		deltimer(timer_id)
 	boarding_timers.Cut()
+	boarding_committed -= boarding_pending
+	boarding_pending = 0
+	// Boarders still being built land as part of the raid, outside any wave
+	wave_orders.Cut()
 
 	// Unregister from player crew deaths
 	var/list/tracked_crew = blackboard[BB_NPC_BOARDING_PLAYER_CREW]
@@ -1359,11 +1409,11 @@
 	var/list/wave_boarders = blackboard[BB_NPC_BOARDING_WAVE_BOARDERS]
 	for(var/mob/living/boarder as anything in wave_boarders)
 		if(!QDELETED(boarder))
-			UnregisterSignal(boarder, COMSIG_LIVING_DEATH)
+			UnregisterSignal(boarder, list(COMSIG_LIVING_DEATH, COMSIG_HUMAN_NPC_DOWNED, SIGNAL_ADDTRAIT(TRAIT_RESTRAINED)))
 
 	var/mob/living/boss = blackboard[BB_NPC_BOARDING_BOSS]
 	if(!QDELETED(boss))
-		UnregisterSignal(boss, COMSIG_LIVING_DEATH)
+		UnregisterSignal(boss, list(COMSIG_LIVING_DEATH, COMSIG_HUMAN_NPC_DOWNED, SIGNAL_ADDTRAIT(TRAIT_RESTRAINED)))
 
 	// Clear boarding blackboard keys
 	clear_blackboard_key(BB_NPC_BOARDING_WAVE)
@@ -1398,50 +1448,37 @@
 	set_combat_state(NPC_COMBAT_ENGAGING)
 
 /**
- * Handle wave timeout - advance to next wave instead of escalating to combat.
- * Only escalate to ship combat if ALL waves time out (none defeated).
+ * Finish the ordinary wave on timeout, with the same band transition as clearance.
  */
 /datum/ai_controller/npc_ship/proc/handle_wave_timeout()
+	if(get_combat_state() != NPC_COMBAT_BOARDING || !validate_boarding_target())
+		return
 	var/obj/structure/overmap/ship/npc/pirate/ship = get_ship()
 	var/obj/structure/overmap/ship/target = get_target()
 	var/current_wave = blackboard[BB_NPC_BOARDING_WAVE] || 1
 
 	if(!ship || !target)
 		return
+	npc_metric_wave_ended(src, current_wave, "timed_out")
 
-	// Clean up current wave boarders
+	// Clean up current wave boarders; any still on their way land as part of the raid, outside the wave
 	var/list/wave_boarders = blackboard[BB_NPC_BOARDING_WAVE_BOARDERS]
 	if(wave_boarders)
 		for(var/mob/living/boarder as anything in wave_boarders)
 			if(!QDELETED(boarder))
-				UnregisterSignal(boarder, COMSIG_LIVING_DEATH)
+				UnregisterSignal(boarder, list(COMSIG_LIVING_DEATH, COMSIG_HUMAN_NPC_DOWNED, SIGNAL_ADDTRAIT(TRAIT_RESTRAINED)))
 	clear_blackboard_key(BB_NPC_BOARDING_WAVE_BOARDERS)
+	wave_orders.Cut()
 
-	// Check if this was the final wave
-	if(current_wave >= NPC_BOARDING_WAVE_COUNT)
-		// All waves timed out - escalate to boss phase
-		ship.ship_notify("Time's up! Sending in the heavy hitter!", "COMBAT", SHIP_NOTIFY_WARNING, 'voidcrew/sound/alert2.ogg', 25)
-		target.ship_notify("[ship.name]: \"You've stalled long enough. Meet our enforcer.\"", "COMMS", SHIP_NOTIFY_DANGER, 'voidcrew/sound/alert3.ogg', 25)
+	if(is_red_zone_raid())
 		start_boss_cooldown()
-		return
-
-	// Advance to next wave
-	var/next_wave = current_wave + 1
-	ship.ship_notify("Wave [current_wave] timed out. Sending wave [next_wave]!", "COMBAT", SHIP_NOTIFY_WARNING)
-	target.ship_notify("[ship.name]: \"Your stalling won't save you. More incoming!\"", "COMMS", SHIP_NOTIFY_WARNING)
-
-	// Start cooldown for next wave
-	set_combat_state(NPC_COMBAT_BOARDING_COOLDOWN)
-	var/cooldown_end = world.time + NPC_BOARDING_WAVE_COOLDOWN
-	set_blackboard_key(BB_NPC_BOARDING_COOLDOWN_END, cooldown_end)
-	set_blackboard_key(BB_NPC_BOARDING_WAVE_START_TIME, null)
-
-	// Schedule next wave
-	boarding_timers += addtimer(CALLBACK(src, PROC_REF(end_wave_cooldown), next_wave), NPC_BOARDING_WAVE_COOLDOWN, TIMER_STOPPABLE)
+	else
+		end_yellow_raid()
 
 /**
- * Check if any boarders have fallen into space and clean them up.
- * This prevents boarders from being "stuck" floating in space after being spaced.
+ * Boarders that have fallen into space are off the ship and out of this wave. Nothing kills them: space
+ * does that to an unsuited body, and a suited one drifts until its crew gives it up (pirate_crew.dm,
+ * check_adrift()). A wave whose last boarders were spaced is over.
  */
 /datum/ai_controller/npc_ship/proc/check_boarders_in_space()
 	var/list/wave_boarders = blackboard[BB_NPC_BOARDING_WAVE_BOARDERS]
@@ -1450,18 +1487,46 @@
 
 	var/list/spaced_boarders = list()
 	for(var/mob/living/boarder as anything in wave_boarders)
-		if(QDELETED(boarder))
+		if(QDELETED(boarder) || boarder.stat == DEAD)
 			continue
-		var/turf/boarder_turf = get_turf(boarder)
-		if(!boarder_turf)
-			continue
-		// Check if boarder is in space (not on a ship)
-		if(isspaceturf(boarder_turf) || istype(get_area(boarder_turf), /area/space))
+		if(pirate_crew_member_adrift(boarder))
 			spaced_boarders += boarder
 
-	// Kill spaced boarders (they suffocate in space anyway)
+	if(!length(spaced_boarders))
+		return
 	for(var/mob/living/spaced as anything in spaced_boarders)
-		if(!QDELETED(spaced) && spaced.stat != DEAD)
-			spaced.death()
-			wave_boarders -= spaced
-			UnregisterSignal(spaced, COMSIG_LIVING_DEATH)
+		wave_boarders -= spaced
+		UnregisterSignal(spaced, list(COMSIG_LIVING_DEATH, COMSIG_HUMAN_NPC_DOWNED, SIGNAL_ADDTRAIT(TRAIT_RESTRAINED)))
+	check_wave_complete()
+
+/// Snapshot the target band and connected crew exactly once, including combat-only raids.
+/datum/ai_controller/npc_ship/proc/capture_boarding_encounter(obj/structure/overmap/ship/target)
+	if(boarding_context || QDELETED(target))
+		return
+	boarding_context = new(target, get_raid_zone(target)?.zone_type || ZONE_GREEN, "ordinary")
+	boarding_budget = max(1, count_player_crew(target))
+
+/datum/ai_controller/npc_ship/proc/reserve_boarders(obj/structure/overmap/ship/target, requested)
+	capture_boarding_encounter(target)
+	var/reserved = min(max(0, requested), max(0, boarding_budget - boarding_committed))
+	boarding_committed += reserved
+	return reserved
+
+/// Timer callbacks must still belong to this encounter after docking or target changes.
+/// Returns the boarder, or the order of a human one still being built.
+/datum/ai_controller/npc_ship/proc/deploy_combat_boarder(turf/spot, obj/structure/overmap/ship/target, mob_type, datum/npc_spawn_context/encounter)
+	if(get_target() != target || boarding_context != encounter)
+		return
+	boarding_pending--
+	return create_boarding_pod(spot, target, get_ship(), mob_type, encounter, TRUE)
+
+/datum/ai_controller/npc_ship/proc/deploy_combat_boss(obj/structure/overmap/ship/target)
+	if(!is_red_zone_raid() || boarding_boss_sent || boarding_pending || boarding_committed < boarding_budget)
+		return FALSE
+	var/obj/structure/overmap/ship/npc/pirate/ship = get_ship()
+	var/list/spots = get_target_spawn_turfs(target)
+	if(!istype(ship) || !ship.boss_type || !length(spots))
+		return FALSE
+	if(!create_boss_boarding_pod(pick(spots), target, ship, ship.boss_type, CALLBACK(src, PROC_REF(track_boss))))
+		return FALSE
+	return TRUE

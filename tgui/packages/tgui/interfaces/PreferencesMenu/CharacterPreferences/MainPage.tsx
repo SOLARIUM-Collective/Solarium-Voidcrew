@@ -1,3 +1,5 @@
+// VOIDCREW EDIT: SOLARIUM - optional constructor layout is owned by the asset submodule.
+import { CategoryPreferences } from 'solarium_erp/constructor';
 import { sortBy } from 'es-toolkit';
 import { filter, map } from 'es-toolkit/compat';
 import { type ReactNode, useState } from 'react';
@@ -14,7 +16,7 @@ import {
 import { classes } from 'tgui-core/react';
 import { createSearch } from 'tgui-core/string';
 
-import { CharacterPreview } from '../../common/CharacterPreview';
+import { PreferencePreview } from './PreferencePreview';
 import { RandomizationButton } from '../components/RandomizationButton';
 import { features } from '../preferences/features';
 import {
@@ -300,7 +302,7 @@ function MainFeature(props: MainFeatureProps) {
         <Box
           className={classes([
             'preferences32x32',
-            catalog.icons![currentValue],
+            catalog.icons?.[currentValue],
             'centered-image',
           ])}
           style={{
@@ -392,6 +394,7 @@ export function PreferenceList(props: PreferenceListProps) {
                 tooltip={feature.description}
                 // The character preview is a native BYOND map control, which always
                 // paints over the browser - a centered tooltip spills left under it.
+                // VOIDCREW EDIT: preferences keeps feature tooltips clear of the native character preview.
                 tooltipPosition="bottom-start"
                 verticalAlign="middle"
               >
@@ -468,8 +471,11 @@ export function MainPage(props: MainPageProps) {
   const currentSpeciesData =
     serverData?.species[data.character_preferences.misc.species];
 
+  // VOIDCREW EDIT: SOLARIUM - constructor categories use preference records.
   const contextualPreferences =
-    data.character_preferences.secondary_features || [];
+    data.character_preferences.secondary_features || {};
+
+
 
   const mainFeatures = [
     ...Object.entries(data.character_preferences.clothing ?? {}),
@@ -498,6 +504,8 @@ export function MainPage(props: MainPageProps) {
     // server doesn't know whether the random toggle is on.
     delete nonContextualPreferences.random_name;
   }
+
+
 
   return (
     <>
@@ -549,9 +557,10 @@ export function MainPage(props: MainPageProps) {
             </Stack.Item>
 
             <Stack.Item grow>
-              <CharacterPreview
+              <PreferencePreview
                 height="100%"
-                id={data.character_preview_view}
+                image={data.character_preview_image}
+                size={160}
               />
             </Stack.Item>
 
@@ -599,26 +608,15 @@ export function MainPage(props: MainPageProps) {
           </Stack>
         </Stack.Item>
 
-        <Stack.Item grow basis={0}>
+        <Stack.Item grow basis={0} ml="4px">
           <Stack vertical fill>
-            <PreferenceList
-              randomizations={getRandomization(
-                contextualPreferences,
-                serverData,
-                randomBodyEnabled,
-              )}
-              preferences={contextualPreferences}
-              maxHeight="auto"
-            />
-
-            <PreferenceList
-              randomizations={getRandomization(
-                nonContextualPreferences,
-                serverData,
-                randomBodyEnabled,
-              )}
-              preferences={nonContextualPreferences}
-              maxHeight="auto"
+            {/* VOIDCREW EDIT: SOLARIUM - fallback retains the public preference layout. */}
+            <CategoryPreferences
+              characterPreferences={data.character_preferences}
+              contextualPreferences={contextualPreferences}
+              nonContextualPreferences={nonContextualPreferences}
+              serverData={serverData}
+              randomBodyEnabled={randomBodyEnabled}
             />
           </Stack>
         </Stack.Item>
@@ -626,3 +624,4 @@ export function MainPage(props: MainPageProps) {
     </>
   );
 }
+// VOIDCREW EDIT: end of the optional Solarium constructor layout.

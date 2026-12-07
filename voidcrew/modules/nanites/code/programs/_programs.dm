@@ -1,3 +1,36 @@
+// Exact types are resolved before category defaults, independently of table order.
+GLOBAL_LIST_INIT(nanite_program_capacity_costs, list(
+	/datum/nanite_program/regenerative_advanced = 6,
+	/datum/nanite_program/defib = 6,
+	/datum/nanite_program/regenerative = 3,
+	/datum/nanite_program/repairing = 3,
+	/datum/nanite_program/hardening = 3,
+	/datum/nanite_program/refractive = 3,
+	/datum/nanite_program/nervous = 3,
+	/datum/nanite_program/adrenaline = 3,
+	/datum/nanite_program/purging = 2,
+	/datum/nanite_program/purging_advanced = 2,
+	/datum/nanite_program/brain_heal_advanced = 2,
+	/datum/nanite_program/coagulating = 2,
+	/datum/nanite_program/access = 2,
+	/datum/nanite_program/viral = 2,
+	/datum/nanite_program/emp = 2,
+	/datum/nanite_program/spreading = 2,
+	/datum/nanite_program/brain_heal = 1,
+	/datum/nanite_program/blood_restoring = 1,
+	/datum/nanite_program/temperature = 1,
+	/datum/nanite_program/conductive = 1,
+	/datum/nanite_program/mindshield = 1,
+	/datum/nanite_program/self_scan = 1,
+	/datum/nanite_program/stealth = 1,
+	/datum/nanite_program/metabolic_synthesis = 1,
+	/datum/nanite_program/mitosis = 1,
+	/datum/nanite_program/nanite_sting = 1,
+	/datum/nanite_program/protocol = 1,
+	/datum/nanite_program/sensor = 0,
+	/datum/nanite_program = 0,
+))
+
 /datum/nanite_program
 	var/name = "Generic Nanite Program"
 	var/desc = "Warn a coder if you can read this."
@@ -26,6 +59,8 @@
 
 	///What this can turn into if it glitches.
 	var/list/rogue_types = list(/datum/nanite_program/glitch)
+	///If TRUE, a software error has forced the program off regardless of its activation status. Cleared by the next cloud sync.
+	var/force_disabled = FALSE
 
 	//The following vars are customizable
 	///If FALSE, the program won't process, disables passive effects, can't trigger and doesn't consume nanites
@@ -72,6 +107,7 @@
 
 /datum/nanite_program/Destroy()
 	extra_settings = null
+	clear_rules()
 	if(host_mob)
 		if(activated)
 			deactivate()
@@ -80,7 +116,35 @@
 		on_mob_remove()
 	if(nanites)
 		nanites.programs -= src
+		nanites.capacity_changed()
+	nanites = null
+	host_mob = null
 	return ..()
+
+/// Deletes every rule. Rules hold their program, so they must go before it does.
+/datum/nanite_program/proc/clear_rules()
+	var/list/old_rules = rules
+	rules = list()
+	QDEL_LIST(old_rules)
+
+/datum/nanite_program/proc/capacity_cost()
+	return nanite_program_type_capacity_cost(type)
+
+/// Neural load of a program type, for catalogs that list programs nobody is running yet.
+/proc/nanite_program_type_capacity_cost(program_type)
+	// Walk the type tree, so a specific zero also overrides a costed category.
+	while(ispath(program_type, /datum/nanite_program))
+		if(program_type in GLOB.nanite_program_capacity_costs)
+			return GLOB.nanite_program_capacity_costs[program_type]
+		program_type = type2parent(program_type)
+	return 0
+
+/// Paid support programs pause on overload. Hostile payloads retain their effects.
+/datum/nanite_program/proc/capacity_beneficial()
+	return capacity_cost() > 0 && !istype(src, /datum/nanite_program/viral) && !istype(src, /datum/nanite_program/emp) && !istype(src, /datum/nanite_program/spreading) && !istype(src, /datum/nanite_program/nanite_sting)
+
+/datum/nanite_program/proc/capacity_blocked()
+	return capacity_beneficial() && iscarbon(host_mob) && get_chrome_load(host_mob) > get_chrome_capacity(host_mob)
 
 /datum/nanite_program/proc/copy()
 	var/datum/nanite_program/new_program = new type()
@@ -100,7 +164,9 @@
 	target.kill_code = kill_code
 	target.trigger_code = trigger_code
 
-	target.rules = list()
+	target.force_disabled = force_disabled //cloud syncs copy a healthy program over this, which is what clears the error
+
+	target.clear_rules()
 	for(var/datum/nanite_rule/rule as anything in rules)
 		rule.copy_to(target)
 	target.all_rules_required = all_rules_required
@@ -209,6 +275,10 @@
 		timer_restart_next = world.time + timer_restart
 
 /datum/nanite_program/proc/on_process()
+	if(capacity_blocked())
+		if(passive_enabled)
+			disable_passive_effect()
+		return
 	if(!activated)
 		if(timer_restart_next && world.time > timer_restart_next)
 			activate()
@@ -230,7 +300,7 @@
 		timer_trigger_delay_next = 0
 		return
 
-	if(check_conditions() && consume_nanites(use_rate))
+	if(!force_disabled && check_conditions() && consume_nanites(use_rate))
 		if(!passive_enabled)
 			enable_passive_effect()
 		active_effect()
@@ -265,14 +335,18 @@
 
 //Checks conditions then fires the nanite trigger effect
 /datum/nanite_program/proc/trigger(delayed = FALSE, comm_message)
+	if(capacity_blocked())
+		return
 	if(!can_trigger)
 		return
-	if(!activated)
+	if(!activated || force_disabled)
 		return
 	if(timer_trigger_delay && !delayed)
 		timer_trigger_delay_next = world.time + timer_trigger_delay
 		return
 	if(world.time < next_trigger)
+		return
+	if(!check_conditions())
 		return
 	if(!consume_nanites(trigger_cost))
 		return
@@ -322,8 +396,8 @@
 			trigger_code = 0
 			nanites?.notify_host("Your [name] nanite program hits a software error and loses its signal codes.", warning = TRUE)
 		if(3)
-			toggle() //enable/disable
-			nanites?.notify_host("Your [name] nanite program hits a software error and switches [activated ? "on" : "off"].", warning = TRUE)
+			force_disabled = TRUE
+			nanites?.notify_host("Your [name] nanite program hits a software error and shuts down until it is next synced from the cloud.", warning = TRUE)
 		if(4)
 			if(can_trigger)
 				trigger()
@@ -357,7 +431,7 @@
 /datum/nanite_program/protocol/check_conditions()
 	. = ..()
 	for(var/datum/nanite_program/protocol/protocol as anything in nanites.protocols)
-		if(protocol != src && protocol.activated && protocol.protocol_class == protocol_class)
+		if(protocol != src && protocol.activated && !protocol.force_disabled && protocol.protocol_class == protocol_class)
 			return FALSE
 	return TRUE
 

@@ -31,7 +31,9 @@
 
 ///Set level of a specific skill
 /datum/mind/proc/set_level(skill, newlevel, silent = FALSE)
-	var/oldlevel = get_skill_level(skill)
+// SOLARIUM EDIT START: integrate capped class bonuses and optional XP progression.
+	var/oldlevel = known_skills[skill][SKILL_LVL]
+// SOLARIUM EDIT END
 	var/difference = SKILL_EXP_LIST[newlevel] - SKILL_EXP_LIST[oldlevel]
 	adjust_experience(skill, difference, silent)
 
@@ -48,10 +50,25 @@
 ///Gets the skill's singleton and returns the result of its get_skill_modifier
 /datum/mind/proc/get_skill_modifier(skill, modifier)
 	var/datum/skill/S = GetSkillRef(skill)
-	return S.get_skill_modifier(modifier, known_skills[skill][SKILL_LVL])
+// SOLARIUM EDIT START: integrate capped class bonuses and optional XP progression.
+	return S.get_skill_modifier(modifier, get_skill_level(skill))
+// SOLARIUM EDIT END
 
 ///Gets the player's current level number from the relevant skill
 /datum/mind/proc/get_skill_level(skill)
+// SOLARIUM EDIT START: integrate capped class bonuses and optional XP progression.
+#ifdef ASTRAMILITARUM
+	var/bonus = 0
+	var/list/class_bonuses = astramilitarum_skill_bonuses
+	if(class_bonuses)
+		bonus += class_bonuses[skill] || 0
+	var/list/captain_bonuses = astramilitarum_captain_skill_bonuses
+	if(captain_bonuses)
+		bonus += captain_bonuses[skill] || 0
+	if(bonus)
+		return min(known_skills[skill][SKILL_LVL] + bonus, SKILL_LEVEL_MAX)
+#endif
+// SOLARIUM EDIT END
 	return known_skills[skill][SKILL_LVL]
 
 ///Gets the player's current exp from the relevant skill
@@ -65,14 +82,22 @@
 /datum/mind/proc/print_levels(user)
 	var/list/shown_skills = list()
 	for(var/i in known_skills)
-		if(known_skills[i][SKILL_LVL] > SKILL_LEVEL_NONE) //Do we actually have a level in this?
+// SOLARIUM EDIT START: integrate capped class bonuses and optional XP progression.
+		if(get_skill_level(i) > SKILL_LEVEL_NONE) //Do we actually have a level in this?
+// SOLARIUM EDIT END
 			shown_skills += i
 	if(!length(shown_skills))
-		to_chat(user, span_notice("You don't seem to have any particularly outstanding skills."))
+// SOLARIUM EDIT START: integrate capped class bonuses and optional XP progression.
+		to_chat(user, span_notice("Похоже, у вас нет особенно выдающихся навыков."))
+// SOLARIUM EDIT END
 		return
-	var/msg = "[span_info("<EM>Your skills</EM>")]\n<span class='notice'>"
+// SOLARIUM EDIT START: integrate capped class bonuses and optional XP progression.
+	var/msg = "[span_info("<EM>Ваши навыки</EM>")]\n<span class='notice'>"
+// SOLARIUM EDIT END
 	for(var/i in shown_skills)
 		var/datum/skill/the_skill = i
-		msg += "[initial(the_skill.name)] - [get_skill_level_name(the_skill)]\n"
+// SOLARIUM EDIT START: integrate capped class bonuses and optional XP progression.
+		msg += "[initial(the_skill.name)] — [get_skill_level_name(the_skill)]\n"
+// SOLARIUM EDIT END
 	msg += "</span>"
 	to_chat(user, boxed_message(msg))

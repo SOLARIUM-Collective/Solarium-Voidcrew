@@ -1,3 +1,4 @@
+// VOIDCREW EDIT START - Use a readable fallback for missing reaction temperatures.
 import {
   AnimatedNumber,
   Box,
@@ -307,6 +308,7 @@ export const ChemHeater = (props) => {
                       format={(value) => `${toFixed(value)} K`}
                     />
                   )) ||
+                    // VOIDCREW EDIT: chemistry uses a client-compatible fallback glyph.
                     '-'}
                 </Box>
               </Table.Cell>
@@ -358,3 +360,4 @@ export const ChemHeater = (props) => {
     </Window>
   );
 };
+// VOIDCREW EDIT END

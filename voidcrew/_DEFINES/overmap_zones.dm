@@ -40,9 +40,9 @@
 #define ZONE_TRANSITION_TIME (10 SECONDS)
 
 /// Zone distribution ratios (distance from center, as percentage of max radius)
-/// Inner ring: 0% to 33% = closest to sun (most dangerous due to sun + lawless zone)
-/// Middle ring: 33% to 66%
-/// Outer ring: 66% to 100%
+/// Inner ring: 0% to 33% = green (neutral, player ships start here)
+/// Middle ring: 33% to 66% = yellow (contested)
+/// Outer ring: 66% and beyond = red (lawless)
 #define ZONE_INNER_RING_RATIO 0.33
 #define ZONE_MIDDLE_RING_RATIO 0.66
 // Outer is implicitly 1.0
@@ -110,15 +110,16 @@
  * planet - roughly 60 permanent hostiles on top of the 15 SSplanet_mobs allows.
  */
 #define ZONE_PLANET_SPAWNER_BUDGET_GREEN 3
-#define ZONE_PLANET_SPAWNER_BUDGET_YELLOW 5
-#define ZONE_PLANET_SPAWNER_BUDGET_RED 8
+#define ZONE_PLANET_SPAWNER_BUDGET_YELLOW 3
+#define ZONE_PLANET_SPAWNER_BUDGET_RED 3
 
 /// Minimum tiles between two structure spawners on a planet. Keeps the budget spread out
 /// instead of letting the whole allowance land in one corner of the map.
 #define ZONE_PLANET_SPAWNER_SPACING 24
 
 /**
- * How many anomalies a planet may seed, per zone.
+ * Natural anomalies seeded per planet, by zone. Purchased charts add their own anomaly
+ * separately when the buying ship arrives.
  *
  * Anomalies used to be a ship-scoped dynamic event, which made them something that
  * happened TO a crew in their own corridors with nowhere to stand back to. On a planet
@@ -126,22 +127,15 @@
  * open ground, and the crew chose to walk over there. Approaching one is a decision, and
  * a crew carrying a neutralizer (Anomaly Research, tier 3) gets a core out of it.
  *
- * Green stays empty for the same reason it seeds no megafauna: it is where a crew takes
- * its first landing.
+ * Deeper bands have more sites to investigate.
  */
-#define ZONE_PLANET_ANOMALY_BUDGET_GREEN 0
+#define ZONE_PLANET_ANOMALY_BUDGET_GREEN 1
 #define ZONE_PLANET_ANOMALY_BUDGET_YELLOW 2
 #define ZONE_PLANET_ANOMALY_BUDGET_RED 3
 
-/// Minimum tiles between two planet anomalies, so a budget of 3 is three separate finds
-/// rather than one lethal clearing.
+/// Minimum tiles between two natural planet anomalies.
 #define ZONE_PLANET_ANOMALY_SPACING 20
 
-/// Cap on random turf draws while placing the anomaly budget. A planet whose open ground
-/// is nearly all taken simply seeds fewer than its budget rather than spinning.
+/// Random draws before scanning the remaining ground for safe anomaly sites.
 #define PLANET_ANOMALY_PLACEMENT_ATTEMPTS 400
-
-/// Multiplier on ore mined per planet rock wall (mineralAmt), per zone, green stays baseline (x1). Applied in /turf/closed/mineral/proc/zone_scaled_ore_amount()
-#define ZONE_PLANET_ORE_MULT_YELLOW 1.5
-#define ZONE_PLANET_ORE_MULT_RED 2
 

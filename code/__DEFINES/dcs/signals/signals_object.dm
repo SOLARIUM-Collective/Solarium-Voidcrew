@@ -214,10 +214,6 @@
 /// from [/obj/item/stack/proc/can_merge]: (obj/item/stack/merge_with, in_hand)
 #define COMSIG_STACK_CAN_MERGE "stack_can_merge"
 	#define CANCEL_STACK_MERGE (1<<0)
-/// Sent to the destination of a proposed stack merge: (obj/item/stack/source_stack, inhand)
-#define COMSIG_STACK_CAN_RECEIVE_MERGE "stack_can_receive_merge"
-/// Sent before a split source can be deleted: (obj/item/stack/new_stack)
-#define COMSIG_STACK_SPLIT "stack_split"
 
 ///from /obj/item/book/bible/interact_with_atom(): (mob/user)
 #define COMSIG_BIBLE_SMACKED "bible_smacked"
@@ -352,6 +348,10 @@
 #define COMSIG_MOB_FIRED_GUN "mob_fired_gun"
 	#define MIN_BONUS_SPREAD_INDEX 1
 	#define MAX_BONUS_SPREAD_INDEX 2
+///called when a gun starts a magazine reload: (obj/item/gun/gun)
+// SOLARIUM EDIT START: notify the module when magazine reloading starts.
+#define COMSIG_MOB_GUN_RELOAD_START "mob_gun_reload_start"
+// SOLARIUM EDIT END
 ///called in /obj/item/gun/process_fire (user, target, params, zone_override)
 #define COMSIG_GUN_FIRED "gun_fired"
 ///called in /obj/item/gun/process_chamber (src)

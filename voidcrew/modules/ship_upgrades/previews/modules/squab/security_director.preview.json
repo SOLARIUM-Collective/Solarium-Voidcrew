@@ -1,0 +1,16 @@
+{
+ "hulls": {},
+ "modules": {
+  "squab/security_director.dmm": {
+   "connector": [
+    1,
+    1
+   ],
+   "height": 2,
+   "png": "squab_security_director.png",
+   "src_md5": "4440328b675331a7eef10d962b0fef57",
+   "width": 3
+  }
+ },
+ "tile_px": 32
+}

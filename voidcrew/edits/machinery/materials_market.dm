@@ -1,5 +1,5 @@
 /**
- * VOIDCREW EDIT: the Galactic Materials Market, aboard a ship.
+ * Voidcrew: the Galactic Materials Market, aboard a ship.
  *
  * The stock machine is a fixture of a station cargo department: it quotes against
  * ACCOUNT_CAR or the buyer's own ID, gates the budget on ACCESS_CARGO, and files its
@@ -46,6 +46,7 @@
  * console re-points linked_console at itself, so a single-console hull always agrees.
  */
 /obj/machinery/materials_market/proc/find_ship_cargo_console()
+	RETURN_TYPE(/obj/machinery/computer/voidcrew_cargo)
 	var/obj/machinery/computer/voidcrew_cargo/cached = cached_cargo_console?.resolve()
 	if(cached && same_service_site(src, cached) && (world.time - cached_console_time) < MARKET_CONSOLE_CACHE_TIME)
 		return cached

@@ -250,6 +250,7 @@
 		return TRUE
 
 ///Seals or unseals the given part.
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /obj/item/mod/control/proc/seal_part(obj/item/clothing/part, is_sealed)
 	var/datum/mod_part/part_datum = get_part_datum(part)
 	part_datum.sealed = is_sealed
@@ -273,7 +274,7 @@
 	wearer.update_clothing(part.slot_flags | slot_flags)
 	wearer.update_obscured_slots(part.visor_flags_inv)
 	if((part.clothing_flags & (MASKINTERNALS|HEADINTERNALS)) && wearer.invalid_internals())
-		wearer.cutoff_internals("MOD part [part.type] [is_sealed ? "sealed" : "unsealed"]")
+		wearer.cutoff_internals("MOD part [part.type] [is_sealed ? "sealed" : "unsealed"]") // VOIDCREW EDIT: shuttle internals diagnostics: identify the disconnect call site (voidcrew/edits/modules/mob/living/carbon/inventory.dm)
 	SEND_SIGNAL(src, COMSIG_MOD_PART_SEALED, part_datum)
 	if(is_sealed)
 		if (!active)
@@ -294,6 +295,7 @@
 			module.deactivate(display_message = FALSE)
 
 /// Finishes the suit's activation
+// VOIDCREW EDIT END
 /obj/item/mod/control/proc/control_activation(is_on)
 	var/datum/mod_part/part_datum = get_part_datum(src)
 	part_datum.sealed = is_on

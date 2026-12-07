@@ -130,13 +130,6 @@
 /obj/machinery/cryopod,
 /turf/open/floor/mineral/plastitanium/red,
 /area/shuttle/voidcrew/goon/commons/c)
-"iR" = (
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/purple/hidden,
-/turf/open/floor/mineral/plastitanium/red,
-/area/shuttle/voidcrew/goon/commons/c)
 "iY" = (
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/goon/bridge/c)
@@ -185,21 +178,6 @@
 /obj/effect/spawner/structure/window/reinforced/plasma/plastitanium,
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/goon/engineering/c)
-"kc" = (
-/obj/machinery/light/red,
-/obj/structure/cable,
-/obj/machinery/power/apc/auto_name/directional/south,
-/obj/structure/closet/syndicate{
-	name = "weapons locker";
-	desc = "Bolted down over the old shower drain."
-	},
-/obj/item/ammo_box/magazine/m10mm,
-/obj/item/ammo_box/magazine/m10mm,
-/obj/item/clothing/suit/armor/vest,
-/obj/item/clothing/gloves/combat,
-/obj/item/knife/combat/survival,
-/turf/open/floor/mineral/plastitanium,
-/area/shuttle/voidcrew/goon/medbay/c)
 "lT" = (
 /obj/machinery/power/shuttle_engine/ship/fueled/plasma{
 	dir = 4
@@ -231,16 +209,6 @@
 	},
 /turf/open/floor/mineral/plastitanium,
 /area/shuttle/voidcrew/goon/engineering/c)
-"om" = (
-/obj/machinery/door/airlock/hatch{
-	name = "Engine Room"
-	},
-/obj/structure/cable,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/purple/hidden,
-/turf/open/floor/mineral/plastitanium,
-/area/shuttle/voidcrew/goon/engineering/c)
 "pz" = (
 /obj/structure/fans/tiny,
 /obj/machinery/button/door{
@@ -261,9 +229,6 @@
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 8
 	},
-/turf/open/floor/mineral/plastitanium/red,
-/area/shuttle/voidcrew/goon/commons/c)
-"qO" = (
 /turf/open/floor/mineral/plastitanium/red,
 /area/shuttle/voidcrew/goon/commons/c)
 "ri" = (
@@ -340,6 +305,21 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/mineral/plastitanium,
 /area/shuttle/voidcrew/goon/bridge/c)
+"xT" = (
+/obj/machinery/light/red,
+/obj/structure/cable,
+/obj/machinery/power/apc/auto_name/directional/south,
+/obj/structure/closet/syndicate{
+	name = "weapons locker";
+	desc = "Bolted down over the old shower drain."
+	},
+/obj/item/ammo_box/magazine/m10mm,
+/obj/item/ammo_box/magazine/m10mm,
+/obj/item/clothing/suit/armor/vest,
+/obj/item/clothing/gloves/combat,
+/obj/item/knife/combat/survival,
+/turf/open/floor/mineral/plastitanium,
+/area/shuttle/voidcrew/goon/medbay/c)
 "yC" = (
 /obj/machinery/atmospherics/components/unary/outlet_injector/on/layer2,
 /turf/open/floor/plating,
@@ -391,6 +371,11 @@
 	},
 /turf/open/floor/mineral/plastitanium,
 /area/shuttle/voidcrew/goon/engineering/c)
+"Fs" = (
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4,
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2,
+/turf/open/floor/plating,
+/area/shuttle/voidcrew/goon/medbay/c)
 "FJ" = (
 /obj/machinery/camera/autoname/directional/west,
 /obj/effect/turf_decal/stripes/white/line{
@@ -411,6 +396,10 @@
 	},
 /turf/closed/wall/mineral/plastitanium,
 /area/shuttle/voidcrew/goon/bridge/c)
+"GY" = (
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2,
+/turf/open/floor/plating,
+/area/shuttle/voidcrew/goon/engineering/c)
 "Hc" = (
 /obj/machinery/door/airlock/hatch{
 	name = "Port Compartment"
@@ -432,6 +421,12 @@
 /obj/structure/sign/warning/explosives/alt/directional/west,
 /turf/open/floor/mineral/plastitanium,
 /area/shuttle/voidcrew/goon/engineering/c)
+"Ii" = (
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 8
+	},
+/turf/open/floor/plating,
+/area/shuttle/voidcrew/goon/commons/c)
 "Ik" = (
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
@@ -459,16 +454,6 @@
 	},
 /turf/open/floor/mineral/plastitanium/red,
 /area/shuttle/voidcrew/goon/commons/c)
-"Lt" = (
-/obj/machinery/door/airlock/hatch{
-	name = "Port Compartment"
-	},
-/obj/structure/cable,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/purple/hidden,
-/turf/open/floor/mineral/plastitanium,
-/area/shuttle/voidcrew/goon/medbay/c)
 "LL" = (
 /obj/effect/spawner/structure/window/reinforced/plasma/plastitanium,
 /turf/open/floor/plating,
@@ -550,15 +535,6 @@
 "Pm" = (
 /turf/closed/wall/mineral/plastitanium,
 /area/shuttle/voidcrew/goon/engineering/c)
-"PU" = (
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 8
-	},
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/purple/hidden,
-/turf/open/floor/plating,
-/area/shuttle/voidcrew/goon/engineering/c)
 "PX" = (
 /obj/effect/turf_decal/stripes/white/line{
 	dir = 4
@@ -571,19 +547,6 @@
 "Rg" = (
 /turf/closed/wall/mineral/plastitanium,
 /area/shuttle/voidcrew/goon/commons/c)
-"Ru" = (
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 8
-	},
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 8
-	},
-/obj/structure/cable,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/purple/hidden,
-/turf/open/floor/plating,
-/area/shuttle/voidcrew/goon/medbay/c)
 "Si" = (
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/goon/commons/c)
@@ -658,15 +621,6 @@
 	},
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/goon/commons/c)
-"Xi" = (
-/obj/machinery/door/airlock/hatch{
-	name = "Cockpit"
-	},
-/obj/structure/cable,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/turf/open/floor/mineral/plastitanium,
-/area/shuttle/voidcrew/goon/bridge/c)
 "Ye" = (
 /obj/machinery/door/airlock/hatch{
 	name = "Engine Room"
@@ -761,8 +715,8 @@ DI
 Og
 DI
 jM
-bq
-PU
+GY
+Ik
 Sm
 Pm
 IZ
@@ -770,9 +724,9 @@ IZ
 (7,1,1) = {"
 IZ
 VO
-DI
-Ru
-kc
+Fs
+Og
+xT
 Pm
 bq
 NQ
@@ -810,7 +764,7 @@ MU
 YR
 My
 bf
-iR
+VU
 VU
 BH
 VU
@@ -823,7 +777,7 @@ MU
 wp
 Rg
 Si
-Si
+Ii
 Pj
 jA
 Si

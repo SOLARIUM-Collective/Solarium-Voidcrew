@@ -71,12 +71,12 @@ HUMANS_NEED_SURNAMES
 
 
 ## ALERT LEVELS ###
-ALERT_GREEN All threats to the station have passed. Security may not have weapons visible, privacy laws are once again fully enforced.
-ALERT_BLUE_UPTO The station has received reliable information about possible hostile activity on the station. Security staff may have weapons visible, random searches are permitted.
-ALERT_BLUE_DOWNTO The immediate threat has passed. Security may no longer have weapons drawn at all times, but may continue to have them visible. Random searches are still allowed.
-ALERT_RED_UPTO There is an immediate serious threat to the station. Security may have weapons unholstered at all times. Random searches are allowed and advised. Additionally, access requirements on some doors have been lifted.
-ALERT_RED_DOWNTO The station's destruction has been averted. There is still however an immediate serious threat to the station. Security may have weapons unholstered at all times, random searches are allowed and advised.
-ALERT_DELTA Destruction of the station is imminent. All crew are instructed to obey all instructions given by heads of staff. Any violations of these orders can be punished by death. This is not a drill.
+ALERT_GREEN The captain has stood the crew down. Weapons away.
+ALERT_BLUE_UPTO The captain has raised the alert. Crew are to stay armed and alert.
+ALERT_BLUE_DOWNTO The worst has passed. Crew are to stay armed and alert.
+ALERT_RED_UPTO All hands to stations. The ship is under threat. Weapons out.
+ALERT_RED_DOWNTO The ship is out of immediate danger. Stay at your stations with weapons ready.
+ALERT_DELTA The ship is about to be lost. Follow your officers' orders. This is not a drill.
 
 ## The total weight of station goals possible for a round (allows multiple goals)
 STATION_GOAL_BUDGET 1
@@ -359,31 +359,36 @@ SILICON_MAX_LAW_AMOUNT 12
 ## See code/__DEFINES/DNA.dm for more options than the ones below.
 
 ## You probably want humans on your space station, but technically speaking you can turn them off without any ill effect
+## VOIDCREW EDIT START: SOLARIUM - enable the available base species.
 ROUNDSTART_RACES human
 
 ## Races that are strictly worse than humans that could probably be turned on without balance concerns
 ROUNDSTART_RACES felinid
 ROUNDSTART_RACES lizard
-#ROUNDSTART_RACES fly
+ROUNDSTART_RACES fly
 ROUNDSTART_RACES moth
 ROUNDSTART_RACES plasmaman
-#ROUNDSTART_RACES shadow
+ROUNDSTART_RACES shadow
 
 ## Races that are better than humans in some ways, but worse in others
 ROUNDSTART_RACES ethereal
-#ROUNDSTART_RACES jelly
-#ROUNDSTART_RACES abductor
-#ROUNDSTART_RACES snail
+ROUNDSTART_RACES jelly
+ROUNDSTART_RACES abductor
+ROUNDSTART_RACES snail
 
 ## Races that are straight upgrades. If these are on expect powergamers to always pick them
-#ROUNDSTART_RACES skeleton
-#ROUNDSTART_RACES zombie
-#ROUNDSTART_RACES pod
-#ROUNDSTART_RACES ghost
+ROUNDSTART_RACES skeleton
+ROUNDSTART_RACES zombie
+ROUNDSTART_RACES pod
+ROUNDSTART_RACES spirit
 
 ## Races that are radical departures to what a species is, so while they technically can be roundstart - it's probably not wise
-#ROUNDSTART_RACES android
-#ROUNDSTART_RACES golem
+ROUNDSTART_RACES android
+ROUNDSTART_RACES golem
+
+## Additional base species. ERP species defaults live in Astramilitarum/code/ERP.
+ROUNDSTART_RACES mush
+## VOIDCREW EDIT END: SOLARIUM
 
 ##-------------------------------------------------------------------------------------------
 
@@ -598,3 +603,31 @@ SPY_HARD_REWARD_TC_THRESHOLD 15
 #TRANSLATE_HTTP_TOKEN yourkeyhere
 ## Per-request timeout in seconds.
 #TRANSLATE_HTTP_TIMEOUT_SECONDS 5
+## Repeat for each English word that translated output must not contain.
+## Keep the real list in private server configuration, outside version control.
+#TRANSLATE_OUTPUT_BLOCKED_WORD exampletoken
+
+## ERP port: additional roundstart species
+ROUNDSTART_RACES teshari
+ROUNDSTART_RACES vulpkanin
+ROUNDSTART_RACES tajaran
+ROUNDSTART_RACES unathi
+ROUNDSTART_RACES skrell
+ROUNDSTART_RACES akula
+ROUNDSTART_RACES aquatic
+ROUNDSTART_RACES dwarf
+ROUNDSTART_RACES insect
+ROUNDSTART_RACES mammal
+ROUNDSTART_RACES serpentid
+ROUNDSTART_RACES vox
+ROUNDSTART_RACES vox_primalis
+ROUNDSTART_RACES xeno
+ROUNDSTART_RACES synth
+ROUNDSTART_RACES lycan
+ROUNDSTART_RACES protean
+ROUNDSTART_RACES ghoul
+ROUNDSTART_RACES shadekin
+ROUNDSTART_RACES arachnid
+ROUNDSTART_RACES humanoid
+ROUNDSTART_RACES mutant
+ROUNDSTART_RACES mush

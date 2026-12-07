@@ -22,6 +22,7 @@
 /// Assuming there is nothing in the way, the chance will determine what the chance is to get irradiated from half of max_range.
 /// Example: If chance is equal to 30%, and max_range is equal to 8,
 /// then the chance for a thing to get irradiated is 30% if they are 4 turfs away from the pulse source.
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /proc/radiation_pulse(
 	atom/source,
 	max_range,
@@ -32,11 +33,14 @@
 	if(!SSradiation.can_fire)
 		return
 
+	// VOIDCREW EDIT START: Skip radiation sources that cannot resolve a weak reference during deletion.
 	var/datum/weakref/source_ref = WEAKREF(source)
 	if(isnull(source_ref)) // null or mid-qdel source: WEAKREF() returns null and the pulse could never resolve
 		return
+	// VOIDCREW EDIT END
 
 	var/datum/radiation_pulse_information/pulse_information = new
+	// VOIDCREW EDIT: Skip radiation sources that cannot resolve a weak reference during deletion.
 	pulse_information.source_ref = source_ref
 	pulse_information.max_range = max_range
 	pulse_information.threshold = threshold
@@ -48,6 +52,7 @@
 
 	return TRUE
 
+// VOIDCREW EDIT END
 /datum/radiation_pulse_information
 	var/datum/weakref/source_ref
 	var/max_range

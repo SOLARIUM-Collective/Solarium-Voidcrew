@@ -77,7 +77,9 @@
 /obj/machinery/atmospherics/pipe/return_air()
 	if(air_temporary)
 		return air_temporary
-	return parent.air
+	// VOIDCREW EDIT: a template's meters start processing as they initialize, before
+	// setup_template_machinery() has built the pipelines they watch - no network yet, no air
+	return parent?.air
 
 /obj/machinery/atmospherics/pipe/return_analyzable_air()
 	if(air_temporary)
@@ -113,6 +115,7 @@
 	// but SSair.networks points at them), so each stale entry was a permanent
 	// GC-blocking ref: round 4 spent ~275 s hard-deleting pipes pinned this way.
 	if(old_pipenet && old_pipenet != new_pipenet)
+		// VOIDCREW EDIT: Remove pipes from their previous network when rebuilding live site pipelines.
 		old_pipenet.members -= src
 
 	parent = new_pipenet

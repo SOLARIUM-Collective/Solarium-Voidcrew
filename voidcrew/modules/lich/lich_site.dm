@@ -216,6 +216,7 @@ GLOBAL_DATUM(lich_lair, /obj/structure/overmap/space_ruin/lich_lair)
 	if(spent)
 		return
 	spent = TRUE
+	SEND_SIGNAL(src, COMSIG_BOUNTY_LICH_SLAIN, slain) // BOUNTY: his kill bounty drops its trophy at the corpse (bounty_lair.dm)
 
 	if(beacon_timer)
 		deltimer(beacon_timer)
@@ -330,7 +331,8 @@ GLOBAL_DATUM(lich_lair, /obj/structure/overmap/space_ruin/lich_lair)
 	if(!found_lich && !spent)
 		var/turf/spawn_turf = boss_spawn_turf || get_random_layer_turf(/area/ruin/space/has_grav/powered/lich_lair/sanctum)
 		if(spawn_turf)
-			found_lich = new /mob/living/basic/lich(spawn_turf)
+			var/datum/npc_spawn_context/context = new(src, role = "boss")
+			found_lich = spawn_npc_in_zone(/mob/living/basic/lich, spawn_turf, context)
 			log_mapping("LICH: template placed no lich. Spawned one at ([spawn_turf.x], [spawn_turf.y]).")
 		else
 			log_mapping("LICH: no lich, no boss_spawn landmark and no sanctum turf. The raid has no boss.")
@@ -349,6 +351,8 @@ GLOBAL_DATUM(lich_lair, /obj/structure/overmap/space_ruin/lich_lair)
 /obj/structure/overmap/space_ruin/lich_lair/proc/bind_lich(mob/living/boss)
 	if(QDELETED(boss))
 		return
+	if(!boss.npc_spawn_context)
+		boss.finalize_npc_zone(new /datum/npc_spawn_context(src, role = "boss"))
 	lich_ref = WEAKREF(boss)
 	RegisterSignal(boss, COMSIG_LIVING_DEATH, PROC_REF(on_boss_death), override = TRUE)
 
@@ -388,8 +392,11 @@ GLOBAL_DATUM(lich_lair, /obj/structure/overmap/space_ruin/lich_lair)
 			.++
 
 // ===== PERSISTENCE OVERRIDES =====
-// See the file header. Both of these tear the interior down in the base
-// class; here they are deliberate no-ops so the raid survives a party wipe.
+// Keep the raid state across party wipes: neither arm automatic cleanup nor
+// let the ordinary ruin teardown paths release its interior.
+
+/obj/structure/overmap/space_ruin/lich_lair/check_start_despawn()
+	return
 
 /// No-op: the lair is never emptied, recycled or replaced. Once it loads it is
 /// held for the rest of the round, damage and corpses and all.
@@ -439,7 +446,7 @@ GLOBAL_DATUM(lich_lair, /obj/structure/overmap/space_ruin/lich_lair)
 /**
  * Places The Verdigris on an unused overmap square and starts its status
  * beacon. Mid-to-dangerous space by preference: a raid boss has no business
- * parked in the safe outer ring. Shared by the scheduler and the admin verb.
+ * parked in the safe inner ring. Shared by the scheduler and the admin verb.
  * Returns the site, or null if it could not be placed.
  */
 /proc/surface_lich_lair()
@@ -469,6 +476,7 @@ GLOBAL_DATUM(lich_lair, /obj/structure/overmap/space_ruin/lich_lair)
 	SSovermap.lich_lair_spawned = TRUE
 	site.set_ruin_template(template)
 	site.start_event()
+	bounty_post_lich(site) // BOUNTY: a kill-only Most Wanted on him (bounty_lair.dm)
 	log_mapping("SSovermap: The Verdigris surfaced on the overmap.")
 	return site
 

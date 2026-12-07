@@ -12,13 +12,11 @@
  *   and grower's supply, Pike owns tackle and the rods. Pike's stall stocks
  *   nothing a stock ship autolathe prints for free, that ruled out the
  *   aquarium kit and fish case.
- * - Fern's hand tools ARE autolathe designs, and they're priced like it: pocket
- *   change, sold for the crew that wants a garden running before they've built
- *   a lathe or walked back to one. Her tray board is the real sale, it sits
- *   behind the hydroponics techweb node, so a ship with no R&D bay has no other
- *   way to add a tray.
+ * - Fern stocks seeds and supplies rather than printable hand tools. Her
+ *   tray board is the fabrication-gated infrastructure for adding a garden.
  * - Fern's produce and graft buybacks pay pocket change on purpose: it's the
- *   "sell your harvest at the waystation" fantasy, not an economy. Her graft
+ *   "sell your harvest at the waystation" fantasy, not an economy. Only her
+ *   prize-plant rows (mutation-chain crops over a potency bar) pay real money. Her graft
  *   ledger refuses plain repeated-harvest cuttings so a tray of wheat can't be
  *   farmed into credits; see the matches() override below.
  * - Pike never buys what his own pond stocks at meaningful prices; the
@@ -78,13 +76,6 @@
 		/datum/shop_sku/potting/robust_harvest,
 		/datum/shop_sku/potting/left4zed,
 		/datum/shop_sku/potting/overalls,
-		// Grower's Supply: hand tools
-		/datum/shop_sku/potting/cultivator,
-		/datum/shop_sku/potting/spade,
-		/datum/shop_sku/potting/hatchet,
-		/datum/shop_sku/potting/secateurs,
-		/datum/shop_sku/potting/watering_can,
-		/datum/shop_sku/potting/plant_analyzer,
 		// Grower's Supply: the tray itself
 		/datum/shop_sku/potting/tray_board,
 		// The Apiary
@@ -106,7 +97,15 @@
 		/datum/shop_sku/potting/rare/gaia,
 		/datum/shop_sku/potting/rare/mystery_seeds,
 	)
+	// Prize plants sit ahead of the farm stand so a counter quote prices them right
 	buyback_types = list(
+		/datum/shop_buyback/potting/prize/gatfruit,
+		/datum/shop_buyback/potting/prize/omega_weed,
+		/datum/shop_buyback/potting/prize/bluespace_tomato,
+		/datum/shop_buyback/potting/prize/holymelon,
+		/datum/shop_buyback/potting/prize/golden_apple,
+		/datum/shop_buyback/potting/prize/bluespace_banana,
+		/datum/shop_buyback/potting/prize/glowcap,
 		/datum/shop_buyback/potting/graft,
 		/datum/shop_buyback/potting/ash_flora,
 		/datum/shop_buyback/potting/produce,
@@ -129,7 +128,6 @@
 			"The bees know the way to the pond and back. Nobody taught them. I don't ask.",
 			"Bring me grafts with something actually in them. A cutting off a wheat stalk is just a cutting.",
 			"Tray boards are on the shelf behind me. Two bins, a servo, a sheet of glass, and you've got a garden.",
-			"Take the tools while you're here. They're cheap, and I'd rather you weren't pulling weeds with your hands.",
 			"Ash flora seeds off the burning worlds. I pay proper credits. They grow ANYWHERE. It's terrifying. I love them.",
 			"Pike keeps saying fish fertilizer would double my yield. Pike is banned from the conservatory.",
 		),
@@ -247,64 +245,8 @@
 	stock_min = 1
 	stock_max = 3
 
-// ----- Hand tools -----
-// Every one of these is a service autolathe design, so a ship with a working
-// lathe can print the set for scrap. Priced accordingly: this is the rack you
-// grab on the way out rather than a supply line.
-
-/datum/shop_sku/potting/cultivator
-	category = "Grower's Supply"
-	desc = "A hand rake for turning weeds out of a tray. Fern sells them by the bundle and still finds people pulling weeds by hand."
-	item_path = /obj/item/cultivator
-	price_credits = 30
-	stock_min = 4
-	stock_max = 8
-
-/datum/shop_sku/potting/spade
-	category = "Grower's Supply"
-	desc = "For digging a plant out of a tray without killing it, and for repotting whatever you dug up."
-	item_path = /obj/item/shovel/spade
-	price_credits = 30
-	stock_min = 4
-	stock_max = 8
-
-/datum/shop_sku/potting/hatchet
-	category = "Grower's Supply"
-	desc = "Chops down a tower cap, splits logs, and harvests anything too woody for bare hands. Fern would like it noted that it is a gardening tool."
-	item_path = /obj/item/hatchet
-	price_credits = 50
-	stock_min = 3
-	stock_max = 6
-
-/datum/shop_sku/potting/secateurs
-	category = "Grower's Supply"
-	desc = "Pruning shears sharp enough to take a clean graft off a stem. The cutting keeps whatever trait the parent was carrying."
-	item_path = /obj/item/secateurs
-	price_credits = 50
-	stock_min = 3
-	stock_max = 6
-
-/datum/shop_sku/potting/watering_can
-	category = "Grower's Supply"
-	desc = "Holds enough water for a row of trays. Fill it at any sink, or at Pike's pond if you want to hear his opinion about it."
-	item_path = /obj/item/reagent_containers/cup/watering_can
-	price_credits = 40
-	stock_min = 3
-	stock_max = 6
-
-/datum/shop_sku/potting/plant_analyzer
-	category = "Grower's Supply"
-	desc = "Reads a plant's stats and traits, and a tray's water, nutrients and pest level. Growing without one works, but you're guessing."
-	item_path = /obj/item/plant_analyzer
-	price_credits = 60
-	stock_min = 3
-	stock_max = 6
-
 // ----- The tray itself -----
-// Unlike the hand tools this one is genuinely gated: the design sits behind the
-// hydroponics techweb node, so it's the only tray a ship without an R&D bay can
-// get hold of. Priced so two boards plus the tools still cost more loose than
-// the botany starter pack in shop_catalog_job_packs.dm.
+// Infrastructure for crews adding a garden without an existing research bay.
 
 /datum/shop_sku/potting/tray_board
 	category = "Grower's Supply"
@@ -430,22 +372,113 @@
 	demand_min = 5
 	demand_max = 10
 
+// A prize plant good enough for Fern's own ledger never goes on the farm stand.
+// One below her bar does, at farm-stand rates.
+/datum/shop_buyback/potting/produce/matches(obj/item/offered)
+	if(!..())
+		return FALSE
+	return !claimed_by_buyback_family(offered, /datum/shop_buyback/potting/prize)
+
+// ===== FERN'S PRIZE PLANTS =====
+// Mutation-chain crops, bought one at a time. Once a crew has the seed it can
+// grow these forever, so the cap is demand (1-3, and the voucher rows never
+// refill), and the bar is seed potency: a fresh mutation comes out weak, and
+// only a few generations of real breeding clears min_potency. Anything under
+// the bar still sells on the farm stand. Seed sources checked: none of these
+// seeds is on a vendor, a cargo pack or a trader shelf. Gatfruit seeds only
+// spawn as loot; omega weed is a 1-in-5 mutation off contraband cannabis;
+// bluespace tomato is two mutations deep off a stock tomato. The credit rows
+// are one mutation off seeds anyone can buy.
+
+/datum/shop_buyback/potting/prize
+	category = "Prize Plants"
+	item_path = null
+	demand_min = 1
+	demand_max = 3
+	/// Lowest seed potency Fern will take for this entry
+	var/min_potency = 30
+
+/datum/shop_buyback/potting/prize/matches(obj/item/offered)
+	if(!..())
+		return FALSE
+	var/obj/item/food/grown/crop = offered
+	return crop.seed?.potency >= min_potency
+
+/datum/shop_buyback/potting/prize/get_denial_reason(mob/living/user)
+	. = ..()
+	if(!. || demand <= 0 || count_carried_units(user) >= 1)
+		return
+	for(var/obj/item/food/grown/crop in user.get_all_contents())
+		if(istype(crop, item_path) && !is_trader_good(crop))
+			return "Not that one. Grow me a stronger one."
+
+/datum/shop_buyback/potting/prize/gatfruit
+	name = "gatfruit"
+	desc = "Fruit that grows bullets. Fern keeps hers in a locked drawer."
+	item_path = /obj/item/food/grown/gatfruit
+	pay_vouchers = 2
+	min_potency = 50
+	demand_min = 1
+	demand_max = 1
+
+/datum/shop_buyback/potting/prize/omega_weed
+	name = "omega weed"
+	desc = "Top-shelf omega weed. Fern says it's for a study."
+	item_path = /obj/item/food/grown/cannabis/ultimate
+	pay_vouchers = 1
+	min_potency = 50
+	demand_min = 1
+	demand_max = 2
+
+/datum/shop_buyback/potting/prize/bluespace_tomato
+	name = "bluespace tomato"
+	desc = "A tomato that isn't entirely in one place. Fern wants a strong one."
+	item_path = /obj/item/food/grown/tomato/blue/bluespace
+	pay_vouchers = 1
+	min_potency = 50
+	demand_min = 1
+	demand_max = 2
+
+/datum/shop_buyback/potting/prize/holymelon
+	name = "holy melon"
+	desc = "A melon full of holy water. The chaplain on the next ring orders them by the crate."
+	item_path = /obj/item/food/grown/holymelon
+	pay_credits = 200
+
+/datum/shop_buyback/potting/prize/golden_apple
+	name = "golden apple"
+	desc = "An apple with real gold in it. Fern doesn't eat them."
+	item_path = /obj/item/food/grown/apple/gold
+	pay_credits = 200
+
+/datum/shop_buyback/potting/prize/bluespace_banana
+	name = "bluespace banana"
+	desc = "A banana that slips through space. Fern handles them with tongs."
+	item_path = /obj/item/food/grown/banana/bluespace
+	pay_credits = 150
+
+/datum/shop_buyback/potting/prize/glowcap
+	name = "glowcap"
+	desc = "A mushroom that glows and holds a charge. Halcyon's night lights run on them."
+	item_path = /obj/item/food/grown/mushroom/glowshroom/glowcap
+	pay_credits = 150
+
 // =========================================================================
 // PIKE'S BAIT & TACKLE: Pike, resident angler
 // =========================================================================
 
 /**
- * Pike: overalls, rubber boots and a puffer vest. A man who expects to be
- * standing in water at some point today, indoors or not. The hat is the
- * genuine article and he will tell you so; the rod never leaves his hand.
- * Deliberately not in Fern's waders, since they share a corridor.
+ * Pike: overalls, rubber boots, a puffer vest and a flat cap. A man who expects to
+ * be standing in water at some point today, indoors or not; the rod never leaves
+ * his hand. Deliberately not in Fern's waders, since they share a corridor. (The
+ * legendary fishing hat he sells drops off anyone short of a master angler.)
  */
 /datum/outfit/bait_shop_pike
 	name = "Resident angler"
 	uniform = /obj/item/clothing/under/misc/overalls
 	suit = /obj/item/clothing/suit/jacket/puffer/vest
 	gloves = /obj/item/clothing/gloves/fishing
-	head = /obj/item/clothing/head/soft/fishing_hat
+	head = /obj/item/clothing/head/flatcap
 	shoes = /obj/item/clothing/shoes/galoshes
 	r_hand = /obj/item/fishing_rod
 
@@ -486,13 +519,18 @@
 		/datum/shop_sku/bait/rotating/carp_plushie,
 		/datum/shop_sku/bait/rotating/stocked_aquarium,
 	)
-	rare_pool = list(
-		/datum/shop_sku/bait/rare/tech_rod,
-	)
 	buyback_types = list(
-		/datum/shop_buyback/bait/pike,
+		/datum/shop_buyback/bait/mastodon,
+		/datum/shop_buyback/bait/nessie,
+		/datum/shop_buyback/bait/moonfish,
+		/datum/shop_buyback/bait/chainsawfish,
+		/datum/shop_buyback/bait/armored_pike,
 		/datum/shop_buyback/bait/donkfish,
-		/datum/shop_buyback/bait/goldfish,
+		/datum/shop_buyback/bait/swordfish,
+		/datum/shop_buyback/bait/pike,
+		/datum/shop_buyback/bait/lavaloop,
+		/datum/shop_buyback/bait/starfish,
+		/datum/shop_buyback/bait/fritterish,
 	)
 	trader_lines = list(
 		TRADER_LINE_SALE = list(
@@ -560,14 +598,14 @@
 	category = "Bait & Tackle"
 	item_path = /obj/item/storage/box/fishing_lures
 	desc = "One of every artificial lure, instruction sheet still in the lid. Nothing eats them, so a set lasts, but each one only interests a particular sort of fish and every one of them has to be spun while you wait."
-	price_credits = 425
+	price_credits = 420
 	stock_min = 1
 	stock_max = 2
 
 /datum/shop_sku/bait/tackle_box
 	category = "Bait & Tackle"
 	item_path = /obj/item/storage/toolbox/fishing
-	price_credits = 250
+	price_credits = 100
 	stock_min = 1
 	stock_max = 2
 
@@ -647,24 +685,68 @@
 	item_path = /obj/structure/aquarium/prefilled
 	price_credits = 600
 
-// ===== RARE SHOWCASE =====
-
-/datum/shop_sku/bait/rare/tech_rod
-	category = "Rods & Reels"
-	desc = "A self-reeling smart rod. Pike calls it cheating and stocks it anyway, because cheating sells."
-	item_path = /obj/item/fishing_rod/tech
-	price_vouchers = 1
-	price_credits = 600
-
 // ===== PIKE'S TROPHY LEDGER (buybacks) =====
-// The weird stuff only. Barnaby handles the by-the-fin chowder trade.
+// The weird stuff only. Barnaby's chowder pot takes every other fish, and
+// steps aside for anything on this list (see fresh_catch/matches()), so the
+// two ledgers never overlap.
+//
+// Where they come from: the fishing portal (printable from roundstart) opens
+// ocean and hyperspace water after fish-scanning experiments and syndicate
+// water when emagged, so swordfish, moonfish, starfish, donk-fish,
+// chainsawfish and armored pike are all ship-farmable, and fish breed in an
+// aquarium. Those pay credits. The two voucher rows can't be pulled from a
+// portal: nessie comes out of a deep fryer about once every 22 minutes on a
+// hard catch, and the mastodon out of an oil well in a ruin, or a big-fish
+// breeding project. Rift fish (chrystarfish aside) only come out of heretic
+// influences, which Voidcrew never spawns, so they aren't listed.
 
-/datum/shop_buyback/bait/pike
-	name = "pike (the fish)"
-	desc = "He wants one for the wall. He is aware of the name situation. Do not bring up the name situation."
+/datum/shop_buyback/bait/mastodon
+	name = "unmarine mastodon"
+	desc = "The big one. Pike has cleared a whole wall for it."
 	category = "Trophy Wall"
-	item_path = /obj/item/fish/pike
-	pay_credits = 300
+	item_path = /obj/item/fish/mastodon
+	pay_vouchers = 2
+	demand_min = 1
+	demand_max = 1
+
+/datum/shop_buyback/bait/nessie
+	name = "nessie-fish"
+	desc = "Pulled out of a deep fryer, they say. Pike has stopped asking how."
+	category = "Trophy Wall"
+	item_path = /obj/item/fish/fryish/nessie
+	pay_vouchers = 1
+	demand_min = 1
+	demand_max = 2
+
+/datum/shop_buyback/bait/moonfish
+	name = "zagoskian moonfish"
+	desc = "A full-grown moonfish. The dwarf ones go in the chowder."
+	category = "Trophy Wall"
+	item_path = /obj/item/fish/moonfish
+	pay_credits = 400
+	demand_min = 1
+	demand_max = 2
+
+/datum/shop_buyback/bait/moonfish/matches(obj/item/offered)
+	if(!..())
+		return FALSE
+	return !istype(offered, /obj/item/fish/moonfish/dwarf)
+
+/datum/shop_buyback/bait/chainsawfish
+	name = "chainsawfish"
+	desc = "Pike mounts them with the motor still in. He has the scars to prove it."
+	category = "Trophy Wall"
+	item_path = /obj/item/fish/chainsawfish
+	pay_credits = 400
+	demand_min = 1
+	demand_max = 2
+
+/datum/shop_buyback/bait/armored_pike
+	name = "armored pike"
+	desc = "A pike with plating. Pike takes it personally, in a good way."
+	category = "Trophy Wall"
+	item_path = /obj/item/fish/pike/armored
+	pay_credits = 400
 	demand_min = 1
 	demand_max = 2
 
@@ -677,11 +759,54 @@
 	demand_min = 1
 	demand_max = 2
 
-/datum/shop_buyback/bait/goldfish
-	name = "goldfish"
-	desc = "Pity rates. Everyone's first catch deserves a buyer, and Pike remembers his."
+/datum/shop_buyback/bait/swordfish
+	name = "swordfish"
+	desc = "Deep water, long bill, bad attitude. Pike wants it for over the door."
 	category = "Trophy Wall"
-	item_path = /obj/item/fish/goldfish
-	pay_credits = 25
-	demand_min = 3
-	demand_max = 5
+	item_path = /obj/item/fish/swordfish
+	pay_credits = 300
+	demand_min = 1
+	demand_max = 3
+
+/datum/shop_buyback/bait/pike
+	name = "pike (the fish)"
+	desc = "He wants one for the wall. He is aware of the name situation. Do not bring up the name situation."
+	category = "Trophy Wall"
+	item_path = /obj/item/fish/pike
+	pay_credits = 300
+	demand_min = 1
+	demand_max = 2
+
+// The armored kind has its own row
+/datum/shop_buyback/bait/pike/matches(obj/item/offered)
+	if(!..())
+		return FALSE
+	return !istype(offered, /obj/item/fish/pike/armored)
+
+/datum/shop_buyback/bait/lavaloop
+	name = "lavaloop"
+	desc = "A fish that swims in lava. Pike keeps it in a steel bucket on a hot plate."
+	category = "Trophy Wall"
+	item_path = /obj/item/fish/lavaloop
+	pay_credits = 250
+	demand_min = 1
+	demand_max = 3
+
+/datum/shop_buyback/bait/starfish
+	name = "cosmostarfish"
+	desc = "Fished out of open space. Pike checks it twice for a pulse."
+	category = "Trophy Wall"
+	item_path = /obj/item/fish/starfish
+	pay_credits = 200
+	demand_min = 1
+	demand_max = 3
+
+/datum/shop_buyback/bait/fritterish
+	name = "fritterish"
+	desc = "Grown up from a fryer catch. It still smells of oil."
+	category = "Trophy Wall"
+	item_path = /obj/item/fish/fryish/fritterish
+	pay_credits = 200
+	demand_min = 1
+	demand_max = 2
+

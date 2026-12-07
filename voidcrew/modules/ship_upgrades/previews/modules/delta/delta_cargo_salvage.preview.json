@@ -1,0 +1,48 @@
+{
+ "hulls": {},
+ "modules": {
+  "delta/delta_cargo_salvage.dmm": {
+   "connector": [
+    1,
+    1
+   ],
+   "height": 5,
+   "png": "delta_delta_cargo_salvage.png",
+   "src_md5": "53de32c3bff84d0d748e5116775130cc",
+   "themes": {
+    "cult": {
+     "connector": [
+      1,
+      1
+     ],
+     "height": 5,
+     "png": "delta_delta_cargo_salvage_cult.png",
+     "src_md5": "d51e84ea50034ebac19a4387f9c8c728",
+     "width": 7
+    },
+    "lightship": {
+     "connector": [
+      1,
+      1
+     ],
+     "height": 5,
+     "png": "delta_delta_cargo_salvage_lightship.png",
+     "src_md5": "8738078061302130f28414fc574db76f",
+     "width": 7
+    },
+    "syndicate": {
+     "connector": [
+      1,
+      1
+     ],
+     "height": 5,
+     "png": "delta_delta_cargo_salvage_syndicate.png",
+     "src_md5": "1fe2ffe862d93b7ec801eede632adb29",
+     "width": 7
+    }
+   },
+   "width": 7
+  }
+ },
+ "tile_px": 32
+}

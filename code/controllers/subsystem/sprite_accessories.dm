@@ -63,6 +63,12 @@ SUBSYSTEM_DEF(accessories) // just 'accessories' for brevity
 	setup_lists()
 	init_hair_gradients()
 	init_hair_masks()
+// SOLARIUM EDIT START: ERP integration is optional; preserve standalone builds.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	// ERP port: builds sprite_accessories[feature_key][name] used by mutant bodypart overlays and customization prefs
+	make_sprite_accessory_references()
+#endif
+// SOLARIUM EDIT END
 
 /// Sets up all of the lists for later utilization in the round and building sprites.
 /// In an ideal world we could tack everything that just needed `DEFAULT_SPRITE_LIST` into static variables on the top, but due to the initialization order

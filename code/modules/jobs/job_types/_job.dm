@@ -504,13 +504,14 @@
 
 
 /// Spawns the mob to be played as, taking into account preferences and the desired spawn point.
+// VOIDCREW EDIT START - PR #425: Support cyborg and AI ship crew.
 /datum/job/proc/get_spawn_mob(client/player_client, atom/spawn_point)
 	var/mob/living/spawn_instance
 	if(ispath(spawn_type, /mob/living/silicon/ai))
 		// This is unfortunately necessary because of snowflake AI init code. To be refactored.
 		spawn_instance = new spawn_type(get_turf(spawn_point), null, player_client.mob)
 	else
-		spawn_instance = new spawn_type(player_client.mob.loc)
+		spawn_instance = new spawn_type(ship_role == "cyborg" ? get_turf(spawn_point) : player_client.mob.loc) // VOIDCREW EDIT: cryo spawns ship cyborg roles at the reserved hull spawn point.
 		spawn_point.JoinPlayerHere(spawn_instance, TRUE)
 	spawn_instance.apply_prefs_job(player_client, src)
 	if(!player_client)
@@ -520,6 +521,7 @@
 
 
 /// Applies the preference options to the spawning mob, taking the job into account. Assumes the client has the proper mind.
+// VOIDCREW EDIT END
 /mob/living/proc/apply_prefs_job(client/player_client, datum/job/job)
 
 

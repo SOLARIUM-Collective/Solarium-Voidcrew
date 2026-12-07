@@ -48,7 +48,8 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 	var/list/fail_reasons
 
 	/// Do not instantiate if type matches this
-	var/abstract_type = /datum/unit_test
+	// VOIDCREW EDIT: SOLARIUM - inherit the shared datum marker.
+	abstract_type = /datum/unit_test
 
 	/// List of atoms that we don't want to ever initialize in an agnostic context, like for Create and Destroy. Stored on the base datum for usability in other relevant tests that need this data.
 	var/static/list/uncreatables = null
@@ -373,6 +374,7 @@ GLOBAL_VAR_INIT(focused_tests, focused_tests())
 			focused_tests += test_to_run
 	if(length(focused_tests))
 		tests_to_run = focused_tests
+	tests_to_run = voidcrew_select_unit_tests(tests_to_run) // VOIDCREW EDIT ADDITION - runtime selection for parallel test worlds
 
 	sortTim(tests_to_run, GLOBAL_PROC_REF(cmp_unit_test_priority))
 

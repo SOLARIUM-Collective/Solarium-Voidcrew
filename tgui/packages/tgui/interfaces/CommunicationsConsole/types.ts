@@ -1,3 +1,4 @@
+// VOIDCREW EDIT START - Ship communications do not offer nuclear-code requests.
 import type { BooleanLike } from 'tgui-core/react';
 
 export enum ShuttleState {
@@ -45,6 +46,7 @@ export type CommsConsoleData = {
   canMakeAnnouncement: BooleanLike;
   canMessageAssociates: BooleanLike;
   canRecallShuttles: BooleanLike;
+  // VOIDCREW EDIT REMOVAL: comms omits the station nuclear-code request field.
   canRequestSafeCode: BooleanLike;
   canSendToSectors: BooleanLike;
   canSetAlertLevel: string;
@@ -71,3 +73,4 @@ export type CommsConsoleData = {
   maxMessageLength: number;
   maxStatusLineLength: number;
 };
+// VOIDCREW EDIT END

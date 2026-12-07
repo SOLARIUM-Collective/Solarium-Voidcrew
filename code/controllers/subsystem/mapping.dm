@@ -61,16 +61,6 @@ SUBSYSTEM_DEF(mapping)
 	var/list/used_turfs = list() //list of turf = datum/turf_reservation
 	/// List of lists of turfs to reserve
 	var/list/lists_to_reserve = list()
-	// VOIDCREW EDIT ADDITION: one-shot latch for the dead-area recovery in fire() below.
-	/// Whether we have already reported a reservation turf found sitting in a destroyed area.
-	var/warned_about_dead_reservation_area = FALSE
-	// VOIDCREW EDIT ADDITION: released reservation turfs whose starlight has been switched
-	/// off and which still have to be taken out of GLOB.starlight. Assoc turf -> TRUE so the
-	/// compaction below is a membership test rather than a search. See release_reservation_starlight().
-	var/list/starlight_release_queue
-	// VOIDCREW EDIT ADDITION: world.time the next used_turfs orphan sweep may run at.
-	/// Rate limit for reconcile_used_turfs(), which walks all of used_turfs.
-	var/next_used_turf_reconcile = 0
 
 	var/list/reservation_ready = list()
 	var/clearing_reserved_turfs = FALSE
@@ -110,6 +100,7 @@ SUBSYSTEM_DEF(mapping)
 	current_map = load_map_config(error_if_missing = FALSE)
 #endif
 
+// VOIDCREW EDIT START - PR #406: Stop minting unused roundstart space levels and log every z-level mint.
 /datum/controller/subsystem/mapping/Initialize()
 	if(initialized)
 		return SS_INIT_SUCCESS
@@ -143,11 +134,11 @@ SUBSYSTEM_DEF(mapping)
 #ifndef LOWMEMORYMODE
 	// Create space ruin levels
 	while (space_levels_so_far < current_map.space_ruin_levels)
-		add_new_zlevel("Ruin Area [space_levels_so_far+1]", ZTRAITS_SPACE)
+		add_new_zlevel("Ruin Area [space_levels_so_far+1]", ZTRAITS_SPACE, mint_reason = "roundstart space ruin level (current_map.space_ruin_levels = [current_map.space_ruin_levels])")
 		++space_levels_so_far
 	// Create empty space levels
 	while (space_levels_so_far < current_map.space_empty_levels + current_map.space_ruin_levels)
-		empty_space = add_new_zlevel("Empty Area [space_levels_so_far+1]", list(ZTRAIT_LINKAGE = CROSSLINKED))
+		empty_space = add_new_zlevel("Empty Area [space_levels_so_far+1]", list(ZTRAIT_LINKAGE = CROSSLINKED), mint_reason = "roundstart empty space level (current_map.space_empty_levels = [current_map.space_empty_levels])")
 		++space_levels_so_far
 
 	// Pick a random away mission.
@@ -169,7 +160,7 @@ SUBSYSTEM_DEF(mapping)
 	// now that the terrain is generated, including rivers, we can safely populate it with objects and mobs
 	run_map_terrain_population()
 	// Add the first transit level
-	var/datum/space_level/base_transit = add_reservation_zlevel()
+	var/datum/space_level/base_transit = add_reservation_zlevel(mint_reason = "roundstart transit level")
 	require_area_resort()
 	// Set up Z-level transitions.
 	setup_map_transitions()
@@ -179,6 +170,7 @@ SUBSYSTEM_DEF(mapping)
 
 	return SS_INIT_SUCCESS
 
+// VOIDCREW EDIT END
 /datum/controller/subsystem/mapping/fire(resumed)
 	// Cache for sonic speed
 	var/list/unused_turfs = src.unused_turfs
@@ -202,6 +194,7 @@ SUBSYSTEM_DEF(mapping)
 			var/turf/reserving_turf = packet[packetlen]
 			reserving_turf.empty(RESERVED_TURF_TYPE, RESERVED_TURF_TYPE, null, TRUE)
 			LAZYINITLIST(unused_turfs["[reserving_turf.z]"])
+			// VOIDCREW EDIT: Use turf-keyed reservation membership so handing back large sites avoids quadratic list scans.
 			unused_turfs["[reserving_turf.z]"][reserving_turf] = TRUE
 			var/area/old_area = reserving_turf.loc
 			// VOIDCREW EDIT ADDITION START - never wedge the reservation queue on a dead area.
@@ -224,7 +217,7 @@ SUBSYSTEM_DEF(mapping)
 			reserving_turf.turf_flags = UNUSED_RESERVATION_TURF
 			// reservation turfs are not allowed to interact with atmos at all
 			reserving_turf.blocks_air = TRUE
-			// VOIDCREW EDIT ADDITION - darken a released reservation turf.
+			// VOIDCREW EDIT ADDITION START - darken a released reservation turf.
 			//
 			// A reservation is filled with space, content is stamped or carved into it, and the
 			// space turfs bordering that content light themselves through enable_starlight().
@@ -264,48 +257,6 @@ SUBSYSTEM_DEF(mapping)
 	// VOIDCREW EDIT ADDITION: only once the drain is idle, and rate limited inside.
 	reconcile_used_turfs()
 
-/**
- * VOIDCREW ADDITION: takes the turfs darkened by the reservation drain out of
- * GLOB.starlight, in one linear pass over the list rather than one linear scan per turf.
- *
- * `GLOB.starlight -= turf` inside the drain loop is the obvious spelling and it is
- * quadratic: the loop runs once per released turf and the list can hold as many entries
- * again, which on a large release is a multi-second world freeze. Rebuilding the list once
- * against an assoc membership set is O(len(GLOB.starlight)) no matter how many turfs were
- * released, and the drain only pays it once per REBUILD_STARLIGHT_AFTER turfs plus once at
- * the end of each fire.
- *
- * Leaving the entries in place instead is not an option: enable_starlight() only appends
- * when `!light_on`, so a member whose light we switched off would be appended a SECOND
- * time the next time that ground is lit, and BYOND's Remove() only ever drops one of them.
- * That trades a bounded datum leak for an unbounded list leak.
- *
- * A turf that was re-lit between being queued and being flushed is kept: the queue is a
- * request to drop the entry, `light_on` is the ground truth about whether it still belongs.
- */
-/// Turfs the reservation drain may darken before the GLOB.starlight compaction is worth a pass.
-#define REBUILD_STARLIGHT_AFTER 1000
-
-/datum/controller/subsystem/mapping/proc/release_reservation_starlight(force = FALSE)
-	var/list/released = starlight_release_queue
-	if(!length(released))
-		return
-	if(!force && length(released) < REBUILD_STARLIGHT_AFTER)
-		return
-	starlight_release_queue = null
-
-	var/list/kept = list()
-	for(var/turf/open/space/lit as anything in GLOB.starlight)
-		// `as anything`, so this also drops the nulls a hard delete leaves in place and
-		// anything a raw turf swap retargeted into something that is no longer space.
-		if(isnull(lit))
-			continue
-		if(released[lit] && !lit.light_on)
-			continue
-		kept += lit
-	GLOB.starlight = kept
-
-#undef REBUILD_STARLIGHT_AFTER
 
 /datum/controller/subsystem/mapping/proc/calculate_default_z_level_gravities()
 	for(var/z_level in 1 to length(z_list))
@@ -474,6 +425,7 @@ Used by the AI doomsday and the self-destruct nuke.
 	loaded_lazy_templates = SSmapping.loaded_lazy_templates
 
 #define INIT_ANNOUNCE(X) to_chat(world, span_boldannounce("[X]"), MESSAGE_TYPE_DEBUG); log_world(X)
+// VOIDCREW EDIT START - PR #406: Stop minting unused roundstart space levels and log every z-level mint.
 /datum/controller/subsystem/mapping/proc/LoadGroup(list/errorList, name, path, files, list/traits, list/default_traits, silent = FALSE, height_autosetup = TRUE)
 	. = list()
 	var/start_time = REALTIMEOFDAY
@@ -518,7 +470,7 @@ Used by the AI doomsday and the self-destruct nuke.
 	var/start_z = world.maxz + 1
 	var/i = 0
 	for (var/level in traits)
-		add_new_zlevel("[name][i ? " [i + 1]" : ""]", level, contain_turfs = FALSE)
+		add_new_zlevel("[name][i ? " [i + 1]" : ""]", level, contain_turfs = FALSE, mint_reason = "roundstart map group '[name]'")
 		++i
 
 	// load the maps
@@ -533,6 +485,7 @@ Used by the AI doomsday and the self-destruct nuke.
 		INIT_ANNOUNCE("Loaded [name] in [(REALTIMEOFDAY - start_time)/10]s!")
 	return parsed_maps
 
+// VOIDCREW EDIT END
 /datum/controller/subsystem/mapping/proc/loadWorld()
 	//if any of these fail, something has gone horribly, HORRIBLY, wrong
 	var/list/FailedZs = list()
@@ -682,8 +635,10 @@ ADMIN_VERB(load_away_mission, R_FUN, "Load Away Mission", "Load a specific away 
 	// nothing. An away mission is a deliberate admin act, so this asks rather than refuses -
 	// but the cost is permanent, BYOND never frees a z-level. See effective_z_ceiling().
 	if(!SSmapping.z_headroom(1))
+		// VOIDCREW EDIT START: Enforce and log the permanent z-level capacity budget for live mapping (voidcrew/mapping/_mapping.dm).
 		if(tgui_alert(user, "world.maxz is [world.maxz], at the effective ceiling of [SSmapping.effective_z_ceiling()] (configured [CONFIG_GET(number/max_z_levels)], scaled for [length(GLOB.clients)] clients). An away mission mints another z-level and BYOND never frees one - that is roughly 120 MB of address space gone for the rest of the round, on top of a server that is already at its budget. Load anyway?", "Z ceiling", list("Load anyway", "Cancel")) != "Load anyway")
 			return
+		// VOIDCREW EDIT END
 
 	var/list/possible_options = GLOB.potentialRandomZlevels + "Custom"
 	var/away_name
@@ -718,11 +673,18 @@ ADMIN_VERB(load_away_mission, R_FUN, "Load Away Mission", "Load a specific away 
 
 /// Adds a new reservation z level. A bit of space that can be handed out on request
 /// Of note, reservations default to transit turfs, to make their most common use, shuttles, faster
-/datum/controller/subsystem/mapping/proc/add_reservation_zlevel(for_shuttles)
+/// VOIDCREW EDIT: `mint_reason` is passed through to add_new_zlevel() for the per-mint log line.
+/datum/controller/subsystem/mapping/proc/add_reservation_zlevel(for_shuttles, mint_reason = null)
 	num_of_res_levels++
-	return add_new_zlevel("Transit/Reserved #[num_of_res_levels]", list(ZTRAIT_RESERVED = TRUE))
+	// VOIDCREW EDIT: Enforce and log the permanent z-level capacity budget for live mapping (voidcrew/mapping/_mapping.dm).
+	return add_new_zlevel("Transit/Reserved #[num_of_res_levels]", list(ZTRAIT_RESERVED = TRUE), mint_reason = mint_reason)
 
 /// Requests a /datum/turf_reservation based on the given width, height, and z_size. You can specify a z_reservation to use a specific z level, or leave it null to use any z level.
+/// VOIDCREW EDIT: `requester` names the caller for the log line written if this request has
+/// to mint a reservation z-level (permanent, ~49 MB). Free text, e.g. "transit for Goon-class
+/// 'Ishmael'" or "outpost hangar berth at Waystation Halcyon". Omit it and the mint is still
+/// logged, just without a name.
+// VOIDCREW EDIT START - PR #406: Stop minting unused roundstart space levels and log every z-level mint.
 /datum/controller/subsystem/mapping/proc/request_turf_block_reservation(
 	width,
 	height,
@@ -730,6 +692,7 @@ ADMIN_VERB(load_away_mission, R_FUN, "Load Away Mission", "Load a specific away 
 	z_reservation = null,
 	reservation_type = /datum/turf_reservation,
 	turf_type_override = null,
+	requester = null,
 )
 	// VOIDCREW EDIT: a request too big for ANY reservation z-level cannot be answered by
 	// the "no room right now" fallback below, but that fallback still runs: it adds a
@@ -744,6 +707,7 @@ ADMIN_VERB(load_away_mission, R_FUN, "Load Away Mission", "Load a specific away 
 		return null
 	UNTIL((!z_reservation || reservation_ready["[z_reservation]"]) && !clearing_reserved_turfs)
 	var/datum/turf_reservation/reserve = new reservation_type
+	reserve.requester = requester // VOIDCREW EDIT ADDITION: which feature holds the block (voidcrew/mapping/_mapping.dm)
 	if(!isnull(turf_type_override))
 		reserve.turf_type = turf_type_override
 	if(!z_reservation)
@@ -756,7 +720,12 @@ ADMIN_VERB(load_away_mission, R_FUN, "Load Away Mission", "Load a specific away 
 		// that one more drain pass would have made unnecessary. Wait out any queued releases
 		// (bounded - a stuck drain must not wedge every requester) and retry the existing
 		// levels before reaching for a mint.
-		if(length(lists_to_reserve))
+		// VOIDCREW EDIT: ...unless everything still draining adds up to less than this
+		// request. Then no amount of waiting can make room, and the wait only delays the mint.
+		var/queued_turfs = 0
+		for(var/list/packet as anything in lists_to_reserve)
+			queued_turfs += length(packet)
+		if(queued_turfs >= width * height)
 			var/drain_deadline = world.time + 30 SECONDS
 			while(length(lists_to_reserve) && world.time < drain_deadline)
 				stoplag()
@@ -773,7 +742,8 @@ ADMIN_VERB(load_away_mission, R_FUN, "Load Away Mission", "Load a specific away 
 				and no existing reserved level had room. The caller will retry.")
 			QDEL_NULL(reserve)
 			return null
-		var/datum/space_level/newReserved = add_reservation_zlevel()
+		var/datum/space_level/newReserved = add_reservation_zlevel(mint_reason = "[width]x[height] [reservation_type] reservation for \
+			[requester || "an unnamed requester"] - no room on the [length(levels_by_trait(ZTRAIT_RESERVED))] existing reserved level\s")
 		initialize_reserved_level(newReserved.z_value)
 		if(reserve.reserve(width, height, z_size, newReserved.z_value))
 			return reserve
@@ -789,6 +759,8 @@ ADMIN_VERB(load_away_mission, R_FUN, "Load Away Mission", "Load a specific away 
 ///Sets up a z level as reserved
 ///This is not for wiping reserved levels, use wipe_reservations() for that.
 ///If this is called after SSatom init, it will call Initialize on all turfs on the passed z, as its name promises
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/controller/subsystem/mapping/proc/initialize_reserved_level(z)
 	UNTIL(!clearing_reserved_turfs) //regardless, lets add a check just in case.
 	clearing_reserved_turfs = TRUE //This operation will likely clear any existing reservations, so lets make sure nothing tries to make one while we're doing it.
@@ -801,11 +773,13 @@ ADMIN_VERB(load_away_mission, R_FUN, "Load Away Mission", "Load a specific away 
 	)
 	// Assoc keyed by turf, so reservations can hand turfs back with a keyed update
 	// instead of a linear scan (see the unused_turfs declaration)
+	// VOIDCREW EDIT: Use turf-keyed reservation membership so handing back large sites avoids quadratic list scans.
 	var/list/reservable_turfs = list()
 	for(var/turf/T as anything in reserved_block)
 		// No need to empty() these, because they just got created and are already /turf/open/space/basic.
 		T.turf_flags = UNUSED_RESERVATION_TURF
 		T.blocks_air = TRUE
+		// VOIDCREW EDIT: Use turf-keyed reservation membership so handing back large sites avoids quadratic list scans.
 		reservable_turfs[T] = TRUE
 		CHECK_TICK
 
@@ -813,73 +787,19 @@ ADMIN_VERB(load_away_mission, R_FUN, "Load Away Mission", "Load a specific away 
 	if(SSatoms.initialized)
 		SSatoms.InitializeAtoms(Z_TURFS(z))
 
+	// VOIDCREW EDIT: Use turf-keyed reservation membership so handing back large sites avoids quadratic list scans.
 	unused_turfs["[z]"] = reservable_turfs
 	reservation_ready["[z]"] = TRUE
 	clearing_reserved_turfs = FALSE
 
 /// Schedules a group of turfs to be handed back to the reservation system's control
 /// If await is true, will sleep until the turfs are finished work
+// VOIDCREW EDIT END
 /datum/controller/subsystem/mapping/proc/reserve_turfs(list/turfs, await = FALSE)
 	lists_to_reserve += list(turfs)
 	if(await)
 		UNTIL(!length(turfs))
 
-// VOIDCREW ADDITION: how often the used_turfs orphan sweep below may run.
-#define USED_TURF_RECONCILE_INTERVAL (2 MINUTES)
-// VOIDCREW ADDITION: how many orphans one sweep may hand back, so a pathological
-// backlog is drained over several passes instead of in one unbounded release.
-#define USED_TURF_RECONCILE_MAX_RECLAIM 5000
-
-/**
- * VOIDCREW ADDITION: self-healing sweep for SSmapping.used_turfs.
- *
- * used_turfs maps turf -> the /datum/turf_reservation that claimed it, and the only thing
- * that ever removes an entry is that reservation's Release(). An entry whose reservation
- * is gone is therefore ground that is claimed forever: it keeps RESERVATION_TURF, never
- * goes back into unused_turfs, and _reserve_area() will never hand it out again. Enough of
- * those and request_turf_block_reservation() cannot fit a block on any existing reservation
- * z-level and mints a permanent new 255x255 one (~65k turfs, ~48 MB) per shortfall.
- *
- * Release() is the fix for the known way that happened (see the note there); this is the
- * net for any path that is still missed, and it also cleans up entries stranded before this
- * code existed. It is deliberately narrow: an entry is only dropped when nothing live owns
- * it - a null value (the reservation hard deleted, which nulls the ref in place) or a
- * QDELETED one. A reservation that still exists is never touched, so this cannot race a
- * live claim, and turfs claimed but not yet published are impossible because _reserve_area()
- * writes used_turfs[T] and the datum ref in the same unyielding pass.
- *
- * O(length(used_turfs)) with no sleeps, capped and rate limited.
- */
-/datum/controller/subsystem/mapping/proc/reconcile_used_turfs()
-	if(!initialized || clearing_reserved_turfs)
-		return
-	if(world.time < next_used_turf_reconcile)
-		return
-	next_used_turf_reconcile = world.time + USED_TURF_RECONCILE_INTERVAL
-
-	var/list/orphans = list()
-	// `as anything` - a hard delete can null a key in place, and those are skipped rather
-	// than reclaimed: there is no turf left to hand back.
-	for(var/turf/claimed as anything in used_turfs)
-		if(isnull(claimed))
-			continue
-		var/datum/turf_reservation/holder = used_turfs[claimed]
-		if(!QDELETED(holder))
-			continue
-		orphans += claimed
-		if(length(orphans) >= USED_TURF_RECONCILE_MAX_RECLAIM)
-			break
-
-	if(!length(orphans))
-		return
-
-	used_turfs -= orphans
-	log_mapping("SSmapping: reconciled [length(orphans)] used_turfs entr[length(orphans) == 1 ? "y" : "ies"] whose \
-		reservation no longer exists - the ground was claimed with nothing left to release it. Handing it back.")
-	reserve_turfs(orphans)
-
-#undef USED_TURF_RECONCILE_INTERVAL
-#undef USED_TURF_RECONCILE_MAX_RECLAIM
 
 //DO NOT CALL THIS PROC DIRECTLY, CALL wipe_reservations().
 /datum/controller/subsystem/mapping/proc/do_wipe_turf_reservations()
@@ -910,14 +830,16 @@ ADMIN_VERB(load_away_mission, R_FUN, "Load Away Mission", "Load a specific away 
 		var/area/A = B
 		A.reg_in_areas_in_z()
 
+// VOIDCREW EDIT START - PR #406: Stop minting unused roundstart space levels and log every z-level mint.
 /datum/controller/subsystem/mapping/proc/get_isolated_ruin_z()
 	if(!isolated_ruins_z)
-		isolated_ruins_z = add_new_zlevel("Isolated Ruins/Reserved", list(ZTRAIT_RESERVED = TRUE, ZTRAIT_ISOLATED_RUINS = TRUE))
+		isolated_ruins_z = add_new_zlevel("Isolated Ruins/Reserved", list(ZTRAIT_RESERVED = TRUE, ZTRAIT_ISOLATED_RUINS = TRUE), mint_reason = "first isolated-ruin request (get_isolated_ruin_z)")
 		initialize_reserved_level(isolated_ruins_z.z_value)
 	return isolated_ruins_z.z_value
 
 /// Takes a z level datum, and tells the mapping subsystem to manage it
 /// Also handles things like plane offset generation, and other things that happen on a z level to z level basis
+// VOIDCREW EDIT END
 /datum/controller/subsystem/mapping/proc/manage_z_level(datum/space_level/new_z, filled_with_space, contain_turfs = TRUE)
 	// First, add the z
 	z_list += new_z

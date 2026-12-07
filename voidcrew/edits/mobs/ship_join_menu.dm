@@ -1,3 +1,5 @@
+#define SHIP_JOIN_PING_COOLDOWN (2 MINUTES)
+
 /**
  * Ship Join Menu UI
  *
@@ -7,6 +9,8 @@
 /datum/ship_join_menu
 	/// The player using this menu
 	var/mob/dead/new_player/user
+	/// Ckey -> next allowed ping time; shared across menus so reopening or reconnecting cannot reset it.
+	var/static/list/ping_cooldowns = list()
 
 /**
  * Every ship the join menu is willing to show a player: it exists, it has somewhere to
@@ -62,6 +66,7 @@
 /datum/ship_join_menu/New(mob/dead/new_player/player)
 	. = ..()
 	user = player
+	GLOB.ship_saves.refresh(player?.ckey)
 
 /datum/ship_join_menu/Destroy()
 	user = null
@@ -116,6 +121,7 @@
 			"locked" = !!active_ship.join_password,
 			"password_cleared" = active_ship.is_password_cleared(user.ckey),
 			"crew_locked" = !!active_ship.crew_only_airlocks,
+			"ping_cooldown" = ping_wait(active_ship) / (1 SECONDS),
 			"applied" = !isnull(active_ship.find_crew_application(user.ckey))
 		))
 
@@ -127,7 +133,15 @@
 	data["outposts"] = homes
 	data["ships"] = ships
 	data["can_requisition"] = can_requisition_hull(user)
+	var/list/saved_ships = list()
+	for(var/list/row as anything in GLOB.ship_saves.saves_for(user.ckey))
+		saved_ships += list(GLOB.ship_saves.saved_ship_entry(user.ckey, row, GLOB.ship_saves.retrieve_denial(user.ckey, row["slot"])))
+	data["saved_ships"] = saved_ships
 	return data
+
+/// Both the requester and the receiving ship must be ready for another ping.
+/datum/ship_join_menu/proc/ping_wait(obj/structure/overmap/ship/ship)
+	return max(0, (ping_cooldowns[user.ckey] || 0) - world.time, COOLDOWN_TIMELEFT(ship, join_ping_cooldown))
 
 /**
  * Asks the player for their one line to the captain and files the application.
@@ -162,10 +176,33 @@
 	. = TRUE
 
 	switch(action)
+		if("ping_ship")
+			if(!user?.client || user != ui.user)
+				return FALSE
+			var/obj/structure/overmap/ship/ship = locate(params["ship_ref"]) in get_joinable_ships()
+			if(QDELETED(ship))
+				to_chat(user, span_warning("That ship is no longer available."))
+				return FALSE
+			if(ship_has_open_slots(ship))
+				to_chat(user, span_warning("This crew still has open job slots."))
+				return FALSE
+			var/wait_time = ping_wait(ship)
+			if(wait_time > 0)
+				to_chat(user, span_warning("You can ping this crew again in [DisplayTimeText(wait_time)]."))
+				return FALSE
+
+			ping_cooldowns[user.ckey] = world.time + SHIP_JOIN_PING_COOLDOWN
+			COOLDOWN_START(ship, join_ping_cooldown, SHIP_JOIN_PING_COOLDOWN)
+			ship.ship_notify("Someone wants to join [html_encode(ship.name)]. Please open a job slot at the cryogenic oversight console.", "CREW REQUEST", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 25)
+			to_chat(user, span_notice("Ping sent to [ship.name]'s crew asking them to open a job slot."))
+			log_game("[key_name(user)] pinged ship [ship.name] to request an open job slot.")
+
 		if("join_outpost")
 			var/obj/structure/overmap/dynamic/player_outpost/home = locate(params["ref"]) in GLOB.player_outposts
-			if(home && user == ui.user)
-				INVOKE_ASYNC(user, TYPE_PROC_REF(/mob/dead/new_player, join_outpost), home)
+			var/datum/lobby_terminal/terminal = user?.client?.lobby_terminal
+			// Through the dock terminal's code limiter, so this popup can't be used to guess codes.
+			if(home && terminal && user == ui.user)
+				INVOKE_ASYNC(terminal, TYPE_PROC_REF(/datum/lobby_terminal, housing_prompt_move_in), user, home)
 			return TRUE
 		if("open_wiki")
 			var/wiki_url = CONFIG_GET(string/wikiurl)
@@ -176,12 +213,22 @@
 			DIRECT_OUTPUT(user, link(wiki_url))
 
 		if("purchase_ship")
-			// Close this menu and open the ship shop - hull, theme and modules all
-			// live in the one UI that shows you what you're buying
+			// Affiliation -> hull -> upgrades, with one owner for the whole flow.
 			ui.close()
 			var/datum/callback/cb = CALLBACK(user, TYPE_PROC_REF(/mob/dead/new_player, on_upgrades_confirmed))
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+			var/datum/ship_upgrade_selector/purchase_wizard/selector = new(user, null, cb)
+#else
 			var/datum/ship_upgrade_selector/selector = new(user, null, cb)
+#endif
 			selector.ui_interact(user)
+
+		if("launch_saved_ship")
+			if(user != ui.user)
+				return FALSE
+			// Reading the save sleeps, and so does the shipyard's queue.
+			ui.close()
+			INVOKE_ASYNC(GLOB.ship_saves, TYPE_PROC_REF(/datum/ship_saves, launch), user, text2num(params["slot"]))
 
 		if("requisition_hull")
 			// Re-checked in requisition_free_hull() too - the UI is never the authority
@@ -240,3 +287,5 @@
 			// cannot sit on the TGUI call or every other button in the menu queues
 			// behind it for as long as the player is typing.
 			INVOKE_ASYNC(src, PROC_REF(prompt_crew_application), target)
+
+#undef SHIP_JOIN_PING_COOLDOWN

@@ -11,16 +11,12 @@
 /turf/open/indestructible,
 /area/voidcrew/trader_outpost)
 "ac" = (
-/obj/effect/turf_decal/siding/wideplating_new/dark{
-	dir = 1
+/obj/effect/turf_decal/box/red,
+/obj/effect/landmark/outpost_checkpoint_chamber{
+	checkpoint_id = "halcyon_arrivals"
 	},
-/obj/effect/turf_decal/siding/thinplating_new/dark{
-	dir = 6
-	},
-/obj/effect/turf_decal/tile/dark/full,
-/obj/effect/invisible_wall,
-/turf/open/indestructible/dark/smooth_large,
-/area/voidcrew/trader_outpost)
+/turf/open/indestructible/dark/textured,
+/area/voidcrew/trader_outpost/checkpoint)
 "ad" = (
 /obj/effect/turf_decal/siding/thinplating_new{
 	dir = 4
@@ -62,6 +58,14 @@
 "ak" = (
 /turf/closed/indestructible/reinforced/titanium/outpost,
 /area/voidcrew/trader_outpost)
+"al" = (
+/obj/effect/turf_decal/box/red,
+/obj/machinery/light/small/directional/north,
+/obj/effect/landmark/outpost_checkpoint_chamber{
+	checkpoint_id = "halcyon_arrivals"
+	},
+/turf/open/indestructible/dark/textured,
+/area/voidcrew/trader_outpost/checkpoint)
 "am" = (
 /obj/structure/chair/sofa/corp/left,
 /obj/effect/turf_decal/siding/thinplating_new/dark{
@@ -76,6 +80,16 @@
 /obj/structure/extinguisher_cabinet/directional/north,
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
+"an" = (
+/obj/effect/turf_decal/box/red,
+/obj/effect/landmark/outpost_checkpoint_chamber{
+	checkpoint_id = "halcyon_arrivals"
+	},
+/obj/machinery/outpost_checkpoint_sensor/directional/west{
+	checkpoint_id = "halcyon_arrivals"
+	},
+/turf/open/indestructible/dark/textured,
+/area/voidcrew/trader_outpost/checkpoint)
 "ao" = (
 /obj/effect/turf_decal/siding/wideplating_new/dark{
 	dir = 8
@@ -84,17 +98,6 @@
 	dir = 8
 	},
 /turf/open/indestructible/dark,
-/area/voidcrew/trader_outpost)
-"ap" = (
-/obj/structure/railing/unbreakable{
-	dir = 6
-	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 6
-	},
-/obj/effect/turf_decal/tile/neutral/anticorner/contrasted,
-/obj/item/kirbyplants/organic/plant22,
-/turf/open/indestructible,
 /area/voidcrew/trader_outpost)
 "ar" = (
 /obj/effect/turf_decal/siding/wideplating_new/light{
@@ -106,6 +109,13 @@
 "as" = (
 /turf/template_noop,
 /area/template_noop)
+"at" = (
+/obj/effect/landmark/outpost_elevator_alcove,
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost)
 "au" = (
 /obj/structure/chair/stool/directional/north,
 /obj/effect/turf_decal/trimline/neutral/filled/line{
@@ -118,7 +128,6 @@
 /obj/effect/turf_decal/trimline/neutral/filled/mid_joiner{
 	dir = 8
 	},
-/mob/living/basic/outpost_loiterer/mechanic,
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
 "aw" = (
@@ -165,6 +174,15 @@
 	},
 /turf/open/indestructible/dark,
 /area/voidcrew/trader_outpost)
+"aC" = (
+/obj/effect/turf_decal/siding/wideplating_new/corner{
+	dir = 1
+	},
+/obj/effect/turf_decal/siding/thinplating_new/corner,
+/obj/effect/turf_decal/tile/neutral/full,
+/obj/machinery/light/floor,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost)
 "aD" = (
 /obj/structure/table/reinforced,
 /turf/open/indestructible/dark/smooth_large,
@@ -183,15 +201,6 @@
 /obj/structure/curtain/bounty/start_closed,
 /turf/open/indestructible/plating,
 /area/voidcrew/trader_outpost)
-"aG" = (
-/obj/effect/turf_decal/siding/wideplating_new/dark{
-	dir = 1
-	},
-/obj/effect/turf_decal/siding/thinplating_new/dark/end,
-/obj/effect/turf_decal/tile/dark/full,
-/obj/effect/invisible_wall,
-/turf/open/indestructible/dark/smooth_large,
-/area/voidcrew/trader_outpost)
 "aH" = (
 /obj/machinery/vending/coffee,
 /obj/machinery/light/blacklight/directional/north,
@@ -205,6 +214,28 @@
 /obj/effect/decal/cleanable/cobweb/cobweb2,
 /turf/open/indestructible/dark,
 /area/voidcrew/trader_outpost)
+"aI" = (
+/obj/effect/turf_decal/siding/wideplating_new/corner{
+	dir = 4
+	},
+/obj/effect/turf_decal/siding/thinplating_new/corner{
+	dir = 8
+	},
+/obj/effect/turf_decal/tile/neutral/full,
+/obj/machinery/light/floor,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost)
+"aJ" = (
+/obj/effect/turf_decal/siding/wideplating_new/corner{
+	dir = 8
+	},
+/obj/effect/turf_decal/siding/thinplating_new/corner{
+	dir = 4
+	},
+/obj/effect/turf_decal/tile/neutral/full,
+/obj/machinery/light/floor,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost)
 "aK" = (
 /obj/effect/turf_decal/siding/wideplating_new/corner{
 	dir = 1
@@ -213,6 +244,15 @@
 	dir = 1
 	},
 /turf/open/indestructible,
+/area/voidcrew/trader_outpost)
+"aL" = (
+/obj/effect/turf_decal/siding/wideplating_new/corner,
+/obj/effect/turf_decal/siding/thinplating_new/corner{
+	dir = 1
+	},
+/obj/effect/turf_decal/tile/neutral/full,
+/obj/machinery/light/floor,
+/turf/open/indestructible/large,
 /area/voidcrew/trader_outpost)
 "aN" = (
 /obj/effect/turf_decal/siding/wideplating_new/dark{
@@ -234,16 +274,14 @@
 /obj/structure/sign/departments/medbay/alt/directional/east,
 /turf/open/indestructible/dark,
 /area/voidcrew/trader_outpost)
-"aQ" = (
-/obj/structure/railing/unbreakable{
-	dir = 5
+"aP" = (
+/obj/machinery/door/airlock/outpost/checkpoint/inner/security{
+	checkpoint_id = "halcyon_arrivals";
+	name = "Arrivals Checkpoint"
 	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 5
-	},
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
-/area/voidcrew/trader_outpost)
+/obj/effect/turf_decal/delivery/red,
+/turf/open/indestructible/dark/textured,
+/area/voidcrew/trader_outpost/checkpoint)
 "aS" = (
 /obj/structure/chair/stool/directional/north,
 /obj/effect/turf_decal/trimline/neutral/filled/line{
@@ -257,16 +295,12 @@
 	},
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
-"aU" = (
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 4
-	},
-/obj/structure/railing/unbreakable{
-	dir = 4
-	},
+"aT" = (
+/obj/structure/closet/secure_closet/outpost_rental/checkpoint,
+/obj/effect/turf_decal/bot,
 /obj/effect/turf_decal/tile/neutral/full,
 /turf/open/indestructible/large,
-/area/voidcrew/trader_outpost)
+/area/voidcrew/trader_outpost/checkpoint)
 "aV" = (
 /obj/structure/table/reinforced,
 /obj/effect/turf_decal/siding/thinplating_new/dark{
@@ -294,24 +328,34 @@
 	},
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
-"aY" = (
-/turf/open/indestructible/glass,
-/area/voidcrew/trader_outpost)
-"aZ" = (
-/obj/effect/turf_decal/siding/wideplating_new/dark{
-	dir = 1
-	},
-/obj/effect/turf_decal/siding/thinplating_new/dark,
-/obj/effect/turf_decal/tile/dark/full,
-/obj/effect/invisible_wall,
-/turf/open/indestructible/dark/smooth_large,
-/area/voidcrew/trader_outpost)
 "bb" = (
 /obj/effect/spawner/random/engineering/tank,
 /obj/machinery/light/small/directional/south,
 /obj/effect/decal/cleanable/dirt/dust,
 /turf/open/indestructible/plating,
 /area/voidcrew/trader_outpost)
+"bc" = (
+/obj/structure/filingcabinet/security,
+/obj/machinery/light/small/directional/north,
+/obj/effect/turf_decal/tile/red/full,
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bd" = (
+/obj/item/kirbyplants/organic/plant22,
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
+"be" = (
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bf" = (
+/mob/living/basic/outpost_trader/checkpoint_guard/halcyon{
+	checkpoint_id = "halcyon_arrivals"
+	},
+/obj/effect/turf_decal/tile/red/full,
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost/checkpoint)
 "bg" = (
 /obj/effect/turf_decal/siding/wideplating_new/light{
 	color = "#5d341f";
@@ -330,6 +374,23 @@
 	},
 /turf/open/indestructible/hotelwood,
 /area/voidcrew/trader_outpost)
+"bh" = (
+/obj/structure/table/reinforced,
+/obj/item/paper_bin,
+/obj/item/stamp,
+/obj/effect/turf_decal/tile/red/full,
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bi" = (
+/obj/effect/landmark/outpost_network_pad_spot,
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bj" = (
+/obj/machinery/light/floor,
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
 "bk" = (
 /obj/structure/chair/sofa/corp/left,
 /obj/effect/turf_decal/siding/thinplating_new/dark{
@@ -343,6 +404,40 @@
 	},
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
+"bl" = (
+/obj/machinery/door/airlock/outpost/checkpoint/outer/security{
+	checkpoint_id = "halcyon_arrivals";
+	name = "Scan Room"
+	},
+/obj/effect/turf_decal/delivery/red,
+/turf/open/indestructible/dark/textured,
+/area/voidcrew/trader_outpost/checkpoint)
+"bm" = (
+/obj/structure/reagent_dispensers/water_cooler,
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bn" = (
+/obj/structure/sign/warning/secure_area/directional/north,
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bo" = (
+/obj/structure/railing/unbreakable{
+	dir = 4
+	},
+/obj/structure/railing/unbreakable{
+	dir = 8
+	},
+/obj/effect/turf_decal/siding/wideplating_new{
+	dir = 4
+	},
+/obj/effect/turf_decal/siding/wideplating_new{
+	dir = 8
+	},
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
 "bp" = (
 /obj/structure/railing/unbreakable{
 	dir = 4
@@ -353,6 +448,24 @@
 /obj/effect/turf_decal/tile/neutral/anticorner,
 /turf/open/indestructible/stone,
 /area/voidcrew/trader_outpost)
+"bq" = (
+/obj/structure/sign/departments/security/directional/north,
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
+"br" = (
+/obj/effect/turf_decal/delivery,
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bs" = (
+/obj/machinery/light/directional/west,
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bt" = (
+/turf/open/indestructible/glass,
+/area/voidcrew/trader_outpost/checkpoint)
 "bu" = (
 /obj/structure/flora/bush/flowers_yw/style_random,
 /obj/structure/railing/unbreakable{
@@ -360,19 +473,38 @@
 	},
 /turf/open/indestructible/grass,
 /area/voidcrew/trader_outpost)
-"bv" = (
-/obj/structure/railing/unbreakable,
+"bw" = (
 /obj/structure/railing/unbreakable{
-	dir = 1
+	dir = 4
 	},
-/obj/effect/turf_decal/siding/wideplating_new,
+/obj/structure/railing/unbreakable{
+	dir = 8
+	},
 /obj/effect/turf_decal/siding/wideplating_new{
+	dir = 4
+	},
+/obj/effect/turf_decal/siding/wideplating_new{
+	dir = 8
+	},
+/obj/effect/turf_decal/arrows{
 	dir = 1
 	},
-/obj/machinery/light/floor,
 /obj/effect/turf_decal/tile/neutral/full,
 /turf/open/indestructible/large,
-/area/voidcrew/trader_outpost)
+/area/voidcrew/trader_outpost/checkpoint)
+"bx" = (
+/obj/structure/outpost_exit_gate{
+	dir = 4
+	},
+/turf/open/indestructible/dark/textured,
+/area/voidcrew/trader_outpost/checkpoint)
+"by" = (
+/obj/effect/turf_decal/arrows{
+	dir = 4
+	},
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
 "bz" = (
 /obj/structure/chair/stool/directional/south,
 /obj/effect/turf_decal/trimline/neutral/filled/line{
@@ -386,12 +518,33 @@
 	},
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
+"bA" = (
+/obj/structure/chair/sofa/bench/tram/left{
+	dir = 4
+	},
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
 "bB" = (
 /obj/effect/turf_decal/weather/dirt{
 	dir = 1
 	},
 /turf/open/indestructible/stone,
 /area/voidcrew/trader_outpost)
+"bC" = (
+/obj/structure/chair/sofa/bench/tram/right{
+	dir = 8
+	},
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bD" = (
+/obj/structure/chair/sofa/bench/tram/right{
+	dir = 4
+	},
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
 "bE" = (
 /obj/effect/turf_decal/siding/wideplating_new{
 	dir = 5
@@ -401,6 +554,23 @@
 	},
 /turf/open/indestructible,
 /area/voidcrew/trader_outpost)
+"bF" = (
+/obj/effect/landmark/outpost_elevator_alcove,
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
+/obj/effect/turf_decal/stripes/line{
+	dir = 8
+	},
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bG" = (
+/obj/effect/landmark/outpost_elevator_alcove,
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost/checkpoint)
 "bH" = (
 /obj/structure/table/reinforced,
 /obj/item/reagent_containers/cup/bottle/syrup_bottle/caramel{
@@ -416,7 +586,94 @@
 	dir = 1
 	},
 /obj/machinery/light/directional/north,
+/obj/effect/turf_decal/trimline/neutral/filled/line{
+	dir = 2
+	},
 /turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost)
+"bI" = (
+/obj/effect/landmark/outpost_elevator_alcove,
+/obj/effect/turf_decal/stripes/line{
+	dir = 1
+	},
+/obj/effect/turf_decal/stripes/line{
+	dir = 4
+	},
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bJ" = (
+/obj/structure/chair/sofa/bench/tram/left{
+	dir = 8
+	},
+/obj/effect/turf_decal/tile/neutral/full,
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bK" = (
+/obj/effect/landmark/outpost_elevator_alcove,
+/obj/effect/turf_decal/stripes/line{
+	dir = 8
+	},
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bL" = (
+/obj/effect/landmark/outpost_elevator_alcove,
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bM" = (
+/obj/effect/landmark/outpost_elevator_alcove,
+/obj/effect/turf_decal/stripes/line{
+	dir = 4
+	},
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bN" = (
+/obj/effect/landmark/outpost_elevator_alcove,
+/obj/effect/turf_decal/stripes/line{
+	dir = 2
+	},
+/obj/effect/turf_decal/stripes/line{
+	dir = 8
+	},
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bO" = (
+/obj/effect/landmark/outpost_elevator_alcove,
+/obj/effect/turf_decal/stripes/line{
+	dir = 2
+	},
+/obj/machinery/outpost_elevator/directional/south{
+	pixel_w = 0;
+	pixel_z = 3
+	},
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bP" = (
+/obj/effect/landmark/outpost_elevator_alcove,
+/obj/effect/turf_decal/stripes/line{
+	dir = 2
+	},
+/obj/effect/turf_decal/stripes/line{
+	dir = 4
+	},
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost/checkpoint)
+"bQ" = (
+/obj/effect/turf_decal/siding/wideplating_new{
+	dir = 5
+	},
+/obj/effect/turf_decal/tile/neutral/anticorner/contrasted{
+	dir = 4
+	},
+/obj/item/kirbyplants/organic/plant22,
+/turf/open/indestructible,
+/area/voidcrew/trader_outpost)
+"bR" = (
+/obj/effect/turf_decal/siding/wideplating_new{
+	dir = 6
+	},
+/obj/effect/turf_decal/tile/neutral/anticorner/contrasted,
+/obj/item/kirbyplants/organic/plant22,
+/turf/open/indestructible,
 /area/voidcrew/trader_outpost)
 "bS" = (
 /obj/structure/table/reinforced,
@@ -444,6 +701,53 @@
 	},
 /turf/open/indestructible/stone,
 /area/voidcrew/trader_outpost)
+"bU" = (
+/obj/effect/turf_decal/siding/wideplating_new{
+	dir = 9
+	},
+/obj/effect/turf_decal/tile/neutral/anticorner/contrasted{
+	dir = 1
+	},
+/obj/item/kirbyplants/organic/plant22,
+/turf/open/indestructible,
+/area/voidcrew/trader_outpost)
+"bV" = (
+/obj/effect/turf_decal/siding/wideplating_new{
+	dir = 10
+	},
+/obj/effect/turf_decal/tile/neutral/anticorner/contrasted{
+	dir = 8
+	},
+/obj/item/kirbyplants/organic/plant22,
+/turf/open/indestructible,
+/area/voidcrew/trader_outpost)
+"bW" = (
+/obj/effect/turf_decal/siding/wideplating_new/corner,
+/obj/effect/turf_decal/siding/wideplating_new/corner{
+	dir = 4
+	},
+/obj/effect/turf_decal/tile/neutral/half{
+	dir = 4
+	},
+/obj/effect/turf_decal/arrows{
+	dir = 4
+	},
+/turf/open/indestructible/large,
+/area/voidcrew/trader_outpost)
+"bY" = (
+/obj/effect/turf_decal/siding/thinplating_new/light{
+	dir = 10
+	},
+/obj/effect/turf_decal/trimline/blue/filled/line{
+	dir = 1
+	},
+/obj/effect/turf_decal/trimline/blue/filled/mid_joiner{
+	dir = 1
+	},
+/obj/machinery/light/directional/south,
+/obj/machinery/iv_drip,
+/turf/open/indestructible/white/smooth_large,
+/area/voidcrew/trader_outpost)
 "bZ" = (
 /obj/structure/railing/unbreakable{
 	color = "#5d341f";
@@ -459,19 +763,6 @@
 	},
 /turf/open/indestructible/hotelwood,
 /area/voidcrew/trader_outpost)
-"cc" = (
-/obj/structure/railing/unbreakable{
-	dir = 10
-	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 10
-	},
-/obj/effect/turf_decal/tile/neutral/anticorner/contrasted{
-	dir = 8
-	},
-/obj/item/kirbyplants/organic/plant22,
-/turf/open/indestructible,
-/area/voidcrew/trader_outpost)
 "cd" = (
 /obj/structure/flora/ausbushes/leafybush{
 	pixel_w = -2;
@@ -486,7 +777,6 @@
 /obj/effect/turf_decal/siding/thinplating_new/dark{
 	dir = 8
 	},
-/mob/living/basic/outpost_loiterer/mechanic,
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
 "cs" = (
@@ -572,24 +862,6 @@
 /obj/effect/turf_decal/box/red,
 /turf/open/floor/grass,
 /area/voidcrew/trader_outpost)
-"dk" = (
-/obj/effect/turf_decal/siding/wideplating_new/corner,
-/obj/effect/turf_decal/siding/wideplating_new/corner{
-	dir = 8
-	},
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
-/area/voidcrew/trader_outpost)
-"dp" = (
-/obj/structure/railing/unbreakable{
-	dir = 10
-	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 10
-	},
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
-/area/voidcrew/trader_outpost)
 "dq" = (
 /obj/structure/flora/ausbushes/leafybush{
 	pixel_w = -1;
@@ -655,6 +927,9 @@
 /obj/machinery/porta_turret/outpost,
 /obj/effect/turf_decal/box/red,
 /obj/machinery/light/blacklight/directional/north,
+/obj/structure/sign/picture_frame/portrait/bar{
+	pixel_z = 32
+	},
 /turf/open/indestructible/grass,
 /area/voidcrew/trader_outpost)
 "dU" = (
@@ -725,12 +1000,6 @@
 	dir = 1
 	},
 /turf/open/indestructible,
-/area/voidcrew/trader_outpost)
-"eK" = (
-/obj/effect/turf_decal/siding/wideplating_new,
-/obj/structure/railing/unbreakable,
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
 /area/voidcrew/trader_outpost)
 "eL" = (
 /obj/effect/turf_decal/siding/wideplating_new/light/corner{
@@ -830,6 +1099,7 @@
 	dir = 8
 	},
 /obj/machinery/light/directional/east,
+/obj/machinery/newscaster/directional/east,
 /turf/open/indestructible/white/smooth_large,
 /area/voidcrew/trader_outpost)
 "fF" = (
@@ -1204,16 +1474,6 @@
 /obj/structure/marker_beacon/olive,
 /turf/open/space/basic,
 /area/space)
-"kh" = (
-/obj/effect/turf_decal/siding/wideplating_new/corner{
-	dir = 1
-	},
-/obj/effect/turf_decal/siding/wideplating_new/corner{
-	dir = 8
-	},
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
-/area/voidcrew/trader_outpost)
 "kr" = (
 /obj/structure/flora/branches,
 /turf/open/water/outpost_pond,
@@ -1222,22 +1482,6 @@
 /obj/machinery/hydroponics/soil,
 /obj/item/seeds/cotton,
 /turf/open/floor/grass,
-/area/voidcrew/trader_outpost)
-"kE" = (
-/obj/structure/railing/unbreakable{
-	dir = 4
-	},
-/obj/structure/railing/unbreakable{
-	dir = 8
-	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 8
-	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 4
-	},
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
 /area/voidcrew/trader_outpost)
 "kK" = (
 /obj/effect/turf_decal/siding/wood{
@@ -1277,16 +1521,6 @@
 	pixel_z = 10
 	},
 /turf/open/indestructible/dark/smooth_large,
-/area/voidcrew/trader_outpost)
-"lf" = (
-/obj/structure/railing/unbreakable{
-	dir = 9
-	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 9
-	},
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
 /area/voidcrew/trader_outpost)
 "lg" = (
 /obj/structure/flora/bush/lavendergrass/style_random,
@@ -1352,6 +1586,11 @@
 	},
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
+"lR" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/obj/structure/sign/painting/large/library,
+/turf/open/indestructible/plating,
+/area/voidcrew/trader_outpost)
 "lT" = (
 /obj/effect/turf_decal/siding/wideplating_new/dark/corner,
 /obj/effect/turf_decal/tile/neutral,
@@ -1405,6 +1644,7 @@
 	},
 /obj/effect/turf_decal/trimline/neutral/filled/line,
 /obj/effect/turf_decal/trimline/neutral/filled/mid_joiner,
+/obj/machinery/newscaster/directional/north,
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
 "mq" = (
@@ -1417,6 +1657,7 @@
 /obj/structure/toilet,
 /obj/machinery/light/small/directional/north,
 /obj/effect/decal/cleanable/cobweb/cobweb2,
+/obj/machinery/newscaster/directional/north,
 /turf/open/indestructible/hoteltile,
 /area/voidcrew/trader_outpost)
 "mu" = (
@@ -1442,16 +1683,6 @@
 /obj/structure/flora/bush/ferny/style_random,
 /turf/open/floor/grass,
 /area/voidcrew/trader_outpost)
-"mJ" = (
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 8
-	},
-/obj/structure/railing/unbreakable{
-	dir = 8
-	},
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
-/area/voidcrew/trader_outpost)
 "mL" = (
 /obj/effect/turf_decal/siding/wideplating_new/dark{
 	dir = 9
@@ -1462,6 +1693,9 @@
 /obj/machinery/porta_turret/outpost,
 /obj/effect/turf_decal/box/red/corners,
 /obj/structure/extinguisher_cabinet/directional/north,
+/obj/structure/sign/painting/library{
+	pixel_w = -32
+	},
 /turf/open/indestructible/stone,
 /area/voidcrew/trader_outpost)
 "nb" = (
@@ -1475,19 +1709,6 @@
 	dir = 8
 	},
 /turf/open/indestructible/hotelwood,
-/area/voidcrew/trader_outpost)
-"nh" = (
-/obj/structure/railing/unbreakable{
-	dir = 9
-	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 9
-	},
-/obj/effect/turf_decal/tile/neutral/anticorner/contrasted{
-	dir = 1
-	},
-/obj/item/kirbyplants/organic/plant22,
-/turf/open/indestructible,
 /area/voidcrew/trader_outpost)
 "nl" = (
 /obj/structure/railing/unbreakable{
@@ -1526,7 +1747,6 @@
 /obj/effect/turf_decal/trimline/neutral/filled/mid_joiner{
 	dir = 1
 	},
-/mob/living/basic/outpost_loiterer/mechanic,
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
 "nx" = (
@@ -1580,6 +1800,9 @@
 /obj/item/reagent_containers/condiment/pack/bbqsauce{
 	pixel_w = 4;
 	pixel_z = 2
+	},
+/obj/effect/turf_decal/trimline/neutral/filled/line{
+	dir = 2
 	},
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
@@ -1641,18 +1864,6 @@
 	},
 /turf/open/indestructible/dark,
 /area/voidcrew/trader_outpost)
-"pE" = (
-/obj/structure/railing/unbreakable{
-	dir = 8
-	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 8
-	},
-/obj/effect/turf_decal/tile/neutral/half/contrasted{
-	dir = 8
-	},
-/turf/open/indestructible,
-/area/voidcrew/trader_outpost)
 "pF" = (
 /obj/structure/flora/rock/pile{
 	pixel_w = 4;
@@ -1673,6 +1884,19 @@
 	},
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
+"pV" = (
+/obj/effect/turf_decal/siding/thinplating_new/dark{
+	dir = 8
+	},
+/obj/effect/turf_decal/trimline/neutral/filled/line{
+	dir = 8
+	},
+/obj/effect/turf_decal/trimline/neutral/filled/mid_joiner{
+	dir = 8
+	},
+/obj/machinery/newscaster/directional/west,
+/turf/open/indestructible/stone,
+/area/voidcrew/trader_outpost)
 "qg" = (
 /obj/structure/railing/unbreakable{
 	color = "#5d341f";
@@ -1688,11 +1912,6 @@
 	dir = 5
 	},
 /turf/open/indestructible/hotelwood,
-/area/voidcrew/trader_outpost)
-"qw" = (
-/obj/structure/flora/bush/ferny/style_random,
-/mob/living/basic/outpost_loiterer/mechanic,
-/turf/open/floor/grass,
 /area/voidcrew/trader_outpost)
 "qy" = (
 /obj/effect/turf_decal/tile/neutral{
@@ -1724,26 +1943,10 @@
 	},
 /turf/open/water/outpost_pond,
 /area/voidcrew/trader_outpost)
-"qF" = (
-/obj/structure/railing/unbreakable,
-/obj/structure/railing/unbreakable{
-	dir = 1
-	},
-/obj/effect/turf_decal/siding/wideplating_new,
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 1
-	},
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
-/area/voidcrew/trader_outpost)
 "qH" = (
 /obj/structure/flora/bush/sparsegrass/style_random,
 /obj/machinery/light/floor,
 /turf/open/floor/grass,
-/area/voidcrew/trader_outpost)
-"rb" = (
-/obj/effect/landmark/outpost_elevator_alcove,
-/turf/open/indestructible/light,
 /area/voidcrew/trader_outpost)
 "re" = (
 /obj/structure/railing/unbreakable{
@@ -1911,6 +2114,9 @@
 	dir = 4
 	},
 /obj/item/kirbyplants/organic/plant22,
+/obj/structure/sign/picture_frame/hall_of_fame/two{
+	pixel_w = 32
+	},
 /turf/open/indestructible,
 /area/voidcrew/trader_outpost)
 "tb" = (
@@ -2015,19 +2221,6 @@
 /obj/machinery/light/directional/north,
 /turf/open/indestructible/kitchen,
 /area/voidcrew/trader_outpost)
-"tR" = (
-/obj/structure/chair/stool/directional/south,
-/obj/effect/turf_decal/trimline/neutral/filled/line{
-	dir = 1
-	},
-/obj/effect/turf_decal/siding/thinplating_new/dark{
-	dir = 1
-	},
-/obj/effect/turf_decal/trimline/neutral/filled/mid_joiner{
-	dir = 1
-	},
-/turf/open/indestructible/dark/smooth_large,
-/area/voidcrew/trader_outpost)
 "tS" = (
 /obj/structure/reagent_dispensers/watertank/high,
 /obj/item/reagent_containers/cup/bucket,
@@ -2119,6 +2312,17 @@
 /obj/structure/aquarium/prefilled,
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
+"uT" = (
+/obj/effect/turf_decal/siding/wideplating_new{
+	dir = 4
+	},
+/obj/effect/turf_decal/tile/neutral/half/contrasted{
+	dir = 4
+	},
+/obj/item/kirbyplants/organic/plant22,
+/obj/machinery/newscaster/directional/east,
+/turf/open/indestructible,
+/area/voidcrew/trader_outpost)
 "uX" = (
 /obj/structure/flora/bush/flowers_yw/style_random,
 /turf/open/floor/grass,
@@ -2187,6 +2391,9 @@
 /obj/effect/turf_decal/tile/neutral/anticorner/contrasted{
 	dir = 8
 	},
+/obj/structure/sign/painting/library{
+	pixel_y = -32
+	},
 /turf/open/indestructible/dark,
 /area/voidcrew/trader_outpost)
 "vG" = (
@@ -2209,18 +2416,6 @@
 	dir = 4
 	},
 /turf/open/indestructible/white,
-/area/voidcrew/trader_outpost)
-"vJ" = (
-/obj/structure/railing/unbreakable{
-	dir = 4
-	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 4
-	},
-/obj/effect/turf_decal/tile/neutral/half/contrasted{
-	dir = 4
-	},
-/turf/open/indestructible,
 /area/voidcrew/trader_outpost)
 "vM" = (
 /obj/effect/turf_decal/siding/thinplating_new/light{
@@ -2321,14 +2516,6 @@
 	},
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
-"wQ" = (
-/obj/effect/landmark/outpost_elevator_alcove,
-/obj/machinery/outpost_elevator/directional/south{
-	pixel_w = 0;
-	pixel_z = 3
-	},
-/turf/open/indestructible/light,
-/area/voidcrew/trader_outpost)
 "wU" = (
 /obj/structure/beebox/premade,
 /turf/open/misc/dirt/station,
@@ -2338,10 +2525,6 @@
 /obj/structure/railing/unbreakable,
 /obj/machinery/light/floor,
 /turf/open/indestructible/grass,
-/area/voidcrew/trader_outpost)
-"xf" = (
-/obj/structure/beebox,
-/turf/open/misc/dirt/station,
 /area/voidcrew/trader_outpost)
 "xh" = (
 /obj/effect/turf_decal/tile/blue/opposingcorners,
@@ -2480,6 +2663,16 @@
 /obj/effect/turf_decal/tile/blue/opposingcorners,
 /turf/open/indestructible/white,
 /area/voidcrew/trader_outpost)
+"yE" = (
+/obj/structure/chair/sofa/corp/corner{
+	dir = 8
+	},
+/obj/effect/turf_decal/siding/thinplating_new/dark{
+	dir = 6
+	},
+/obj/machinery/newscaster/directional/south,
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost)
 "yJ" = (
 /obj/effect/turf_decal/siding/wideplating_new{
 	dir = 8
@@ -2508,16 +2701,6 @@
 	},
 /obj/machinery/light/directional/east,
 /turf/open/indestructible/white/smooth_large,
-/area/voidcrew/trader_outpost)
-"yP" = (
-/obj/effect/turf_decal/siding/wideplating_new/corner{
-	dir = 4
-	},
-/obj/effect/turf_decal/siding/thinplating_new/corner{
-	dir = 8
-	},
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
 /area/voidcrew/trader_outpost)
 "yU" = (
 /obj/structure/flora/bush/large/style_random,
@@ -2826,14 +3009,6 @@
 /obj/structure/table,
 /turf/open/indestructible,
 /area/voidcrew/trader_outpost)
-"Bz" = (
-/obj/effect/turf_decal/siding/wideplating_new/corner{
-	dir = 1
-	},
-/obj/effect/turf_decal/siding/thinplating_new/corner,
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
-/area/voidcrew/trader_outpost)
 "BA" = (
 /obj/effect/turf_decal/trimline/neutral/filled/line{
 	dir = 1
@@ -2859,6 +3034,9 @@
 	},
 /obj/machinery/light/floor,
 /obj/effect/turf_decal/tile/neutral/half/contrasted,
+/obj/structure/sign/painting/library{
+	pixel_y = -32
+	},
 /turf/open/indestructible/dark,
 /area/voidcrew/trader_outpost)
 "BL" = (
@@ -2867,6 +3045,22 @@
 	},
 /obj/effect/turf_decal/tile/neutral/anticorner/contrasted,
 /obj/structure/table,
+/turf/open/indestructible,
+/area/voidcrew/trader_outpost)
+"BW" = (
+/obj/effect/turf_decal/siding/wideplating_new{
+	dir = 1
+	},
+/obj/effect/turf_decal/tile/neutral/half/contrasted{
+	dir = 1
+	},
+/obj/effect/turf_decal/trimline/neutral/line{
+	dir = 4
+	},
+/obj/effect/turf_decal/trimline/neutral/line{
+	dir = 8
+	},
+/obj/structure/bounty_wanted_board/directional/north,
 /turf/open/indestructible,
 /area/voidcrew/trader_outpost)
 "BX" = (
@@ -2944,16 +3138,6 @@
 	},
 /obj/machinery/light/directional/west,
 /turf/open/indestructible/stone,
-/area/voidcrew/trader_outpost)
-"CZ" = (
-/obj/effect/turf_decal/siding/wideplating_new/corner,
-/obj/effect/turf_decal/siding/wideplating_new/corner{
-	dir = 4
-	},
-/obj/effect/turf_decal/tile/neutral/half{
-	dir = 4
-	},
-/turf/open/indestructible/large,
 /area/voidcrew/trader_outpost)
 "Dc" = (
 /obj/effect/turf_decal/siding/wideplating_new{
@@ -3114,19 +3298,6 @@
 	dir = 4
 	},
 /turf/open/indestructible/dark/smooth_large,
-/area/voidcrew/trader_outpost)
-"EG" = (
-/obj/structure/railing/unbreakable{
-	dir = 5
-	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 5
-	},
-/obj/effect/turf_decal/tile/neutral/anticorner/contrasted{
-	dir = 4
-	},
-/obj/item/kirbyplants/organic/plant22,
-/turf/open/indestructible,
 /area/voidcrew/trader_outpost)
 "EH" = (
 /obj/effect/turf_decal/siding/wideplating_new/light{
@@ -3342,16 +3513,6 @@
 	},
 /turf/open/indestructible/white/smooth_large,
 /area/voidcrew/trader_outpost)
-"GQ" = (
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 1
-	},
-/obj/structure/railing/unbreakable{
-	dir = 1
-	},
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
-/area/voidcrew/trader_outpost)
 "Hn" = (
 /obj/effect/turf_decal/siding/wood{
 	dir = 1
@@ -3469,6 +3630,7 @@
 	dir = 8
 	},
 /obj/effect/turf_decal/tile/neutral/anticorner,
+/obj/machinery/newscaster/directional/south,
 /turf/open/indestructible/stone,
 /area/voidcrew/trader_outpost)
 "Iu" = (
@@ -3515,6 +3677,17 @@
 "IN" = (
 /obj/structure/flora/deadgrass/tall,
 /turf/open/water/outpost_pond,
+/area/voidcrew/trader_outpost)
+"IO" = (
+/obj/effect/turf_decal/siding/wideplating_new{
+	dir = 1
+	},
+/obj/effect/turf_decal/tile/neutral/half/contrasted{
+	dir = 1
+	},
+/obj/item/kirbyplants/organic/plant22,
+/obj/machinery/newscaster/directional/north,
+/turf/open/indestructible,
 /area/voidcrew/trader_outpost)
 "IP" = (
 /obj/structure/railing/unbreakable{
@@ -3728,6 +3901,9 @@
 /obj/effect/turf_decal/box/red/corners{
 	dir = 8
 	},
+/obj/structure/sign/painting/large/library{
+	dir = 1
+	},
 /turf/open/indestructible/dark,
 /area/voidcrew/trader_outpost)
 "KR" = (
@@ -3795,18 +3971,6 @@
 	},
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
-"LU" = (
-/obj/structure/railing/unbreakable{
-	dir = 1
-	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 1
-	},
-/obj/effect/turf_decal/tile/neutral/half/contrasted{
-	dir = 1
-	},
-/turf/open/indestructible,
-/area/voidcrew/trader_outpost)
 "LW" = (
 /obj/effect/turf_decal/siding/wideplating_new/dark{
 	dir = 4
@@ -3832,26 +3996,6 @@
 	dir = 4
 	},
 /turf/open/indestructible/stone,
-/area/voidcrew/trader_outpost)
-"Md" = (
-/obj/structure/railing/unbreakable{
-	dir = 6
-	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 6
-	},
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
-/area/voidcrew/trader_outpost)
-"Me" = (
-/obj/effect/turf_decal/siding/wideplating_new/corner{
-	dir = 8
-	},
-/obj/effect/turf_decal/siding/thinplating_new/corner{
-	dir = 4
-	},
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
 /area/voidcrew/trader_outpost)
 "Mm" = (
 /obj/structure/chair{
@@ -3966,6 +4110,9 @@
 	dir = 8
 	},
 /obj/effect/decal/cleanable/cobweb,
+/obj/structure/sign/painting/large/library{
+	dir = 1
+	},
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
 "Nw" = (
@@ -4020,20 +4167,6 @@
 	},
 /turf/open/indestructible/kitchen,
 /area/voidcrew/trader_outpost)
-"NW" = (
-/obj/effect/turf_decal/siding/thinplating_new/light{
-	dir = 10
-	},
-/obj/effect/turf_decal/trimline/blue/filled/line{
-	dir = 1
-	},
-/obj/effect/turf_decal/trimline/blue/filled/mid_joiner{
-	dir = 1
-	},
-/obj/machinery/blueprint_imprinter,
-/obj/machinery/light/directional/south,
-/turf/open/indestructible/white/smooth_large,
-/area/voidcrew/trader_outpost)
 "NY" = (
 /obj/effect/turf_decal/tile/neutral,
 /obj/effect/turf_decal/siding/wideplating_new/dark/corner,
@@ -4067,31 +4200,9 @@
 	},
 /turf/open/indestructible/dark,
 /area/voidcrew/trader_outpost)
-"Ol" = (
-/obj/structure/flora/bush/sparsegrass/style_random,
-/obj/effect/zone_mobs/bug,
-/turf/open/floor/grass,
-/area/voidcrew/trader_outpost)
 "Oq" = (
 /obj/structure/flora/rock/pile/style_3,
 /turf/open/water/outpost_pond,
-/area/voidcrew/trader_outpost)
-"Or" = (
-/obj/structure/railing/unbreakable{
-	dir = 4
-	},
-/obj/structure/railing/unbreakable{
-	dir = 8
-	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 8
-	},
-/obj/effect/turf_decal/siding/wideplating_new{
-	dir = 4
-	},
-/obj/machinery/light/floor,
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
 /area/voidcrew/trader_outpost)
 "Os" = (
 /obj/effect/turf_decal/trimline/blue/filled/corner{
@@ -4250,6 +4361,9 @@
 	},
 /obj/machinery/light/floor,
 /obj/effect/turf_decal/tile/neutral/half/contrasted,
+/obj/structure/sign/painting/library{
+	pixel_y = -32
+	},
 /turf/open/indestructible/dark,
 /area/voidcrew/trader_outpost)
 "Qd" = (
@@ -4309,6 +4423,16 @@
 	},
 /turf/open/indestructible,
 /area/voidcrew/trader_outpost)
+"Qq" = (
+/obj/structure/chair/sofa/corp/corner{
+	dir = 4
+	},
+/obj/effect/turf_decal/siding/thinplating_new/dark{
+	dir = 9
+	},
+/obj/machinery/newscaster/directional/north,
+/turf/open/indestructible/dark/smooth_large,
+/area/voidcrew/trader_outpost)
 "QG" = (
 /obj/effect/turf_decal/siding/wood{
 	dir = 1
@@ -4335,6 +4459,13 @@
 /obj/machinery/light/floor,
 /turf/open/indestructible/stone,
 /area/voidcrew/trader_outpost)
+"QQ" = (
+/obj/effect/turf_decal/siding/wideplating_new,
+/obj/effect/turf_decal/tile/neutral/half/contrasted,
+/obj/item/kirbyplants/organic/plant22,
+/obj/machinery/newscaster/directional/south,
+/turf/open/indestructible,
+/area/voidcrew/trader_outpost)
 "QZ" = (
 /obj/structure/railing/wooden_fence{
 	dir = 10;
@@ -4344,10 +4475,6 @@
 	},
 /obj/structure/flora/bush/flowers_yw/style_random,
 /turf/open/indestructible/grass,
-/area/voidcrew/trader_outpost)
-"Rh" = (
-/obj/effect/zone_mobs/bug,
-/turf/open/floor/grass,
 /area/voidcrew/trader_outpost)
 "Ri" = (
 /turf/open/misc/dirt/station,
@@ -4450,6 +4577,7 @@
 /obj/effect/turf_decal/tile/neutral/anticorner{
 	dir = 8
 	},
+/obj/machinery/newscaster/directional/west,
 /turf/open/indestructible/stone,
 /area/voidcrew/trader_outpost)
 "Sm" = (
@@ -4474,6 +4602,9 @@
 /obj/item/kirbyplants/organic/plant22,
 /obj/structure/extinguisher_cabinet/directional/north,
 /obj/effect/decal/cleanable/cobweb/cobweb2,
+/obj/structure/sign/painting/library{
+	pixel_w = 32
+	},
 /turf/open/indestructible/stone,
 /area/voidcrew/trader_outpost)
 "SC" = (
@@ -4507,24 +4638,9 @@
 	},
 /turf/open/indestructible/hotelwood,
 /area/voidcrew/trader_outpost)
-"Tc" = (
-/obj/structure/chair/sofa/corp{
-	dir = 4
-	},
-/obj/effect/turf_decal/siding/thinplating_new/dark{
-	dir = 8
-	},
-/turf/open/indestructible/dark/smooth_large,
-/area/voidcrew/trader_outpost)
 "Tf" = (
 /obj/effect/decal/cleanable/cobweb/cobweb2,
 /turf/open/indestructible/hoteltile,
-/area/voidcrew/trader_outpost)
-"Tg" = (
-/obj/structure/railing/unbreakable,
-/obj/effect/turf_decal/siding/wideplating_new,
-/obj/effect/turf_decal/tile/neutral/half/contrasted,
-/turf/open/indestructible,
 /area/voidcrew/trader_outpost)
 "To" = (
 /obj/structure/flora/deadgrass/tall{
@@ -4727,14 +4843,6 @@
 	dir = 1
 	},
 /area/voidcrew/trader_outpost)
-"Vj" = (
-/obj/effect/turf_decal/siding/wideplating_new/corner,
-/obj/effect/turf_decal/siding/wideplating_new/corner{
-	dir = 4
-	},
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
-/area/voidcrew/trader_outpost)
 "Vn" = (
 /obj/structure/chair/stool/directional/south,
 /turf/open/indestructible/dark/smooth_large,
@@ -4860,6 +4968,17 @@
 	},
 /turf/open/indestructible/dark,
 /area/voidcrew/trader_outpost)
+"Wj" = (
+/obj/effect/turf_decal/siding/wideplating_new{
+	dir = 8
+	},
+/obj/effect/turf_decal/tile/neutral/half/contrasted{
+	dir = 8
+	},
+/obj/item/kirbyplants/organic/plant22,
+/obj/machinery/newscaster/directional/west,
+/turf/open/indestructible,
+/area/voidcrew/trader_outpost)
 "Wo" = (
 /obj/effect/turf_decal/trimline/neutral/line{
 	dir = 4
@@ -4919,6 +5038,9 @@
 	dir = 8
 	},
 /obj/item/kirbyplants/organic/plant22,
+/obj/structure/sign/picture_frame/hall_of_fame/four{
+	pixel_w = -32
+	},
 /turf/open/indestructible,
 /area/voidcrew/trader_outpost)
 "WO" = (
@@ -4935,29 +5057,10 @@
 	},
 /turf/open/indestructible/stone,
 /area/voidcrew/trader_outpost)
-"WP" = (
-/obj/effect/turf_decal/siding/wideplating_new/dark{
-	dir = 1
-	},
-/obj/effect/turf_decal/siding/thinplating_new/dark{
-	dir = 10
-	},
-/obj/effect/turf_decal/tile/dark/full,
-/obj/effect/invisible_wall,
-/turf/open/indestructible/dark/smooth_large,
-/area/voidcrew/trader_outpost)
 "WT" = (
 /obj/structure/window/reinforced/shuttle/indestructible,
 /obj/structure/curtain/bounty,
 /turf/open/indestructible/plating,
-/area/voidcrew/trader_outpost)
-"WU" = (
-/obj/effect/turf_decal/siding/wideplating_new/corner,
-/obj/effect/turf_decal/siding/thinplating_new/corner{
-	dir = 1
-	},
-/obj/effect/turf_decal/tile/neutral/full,
-/turf/open/indestructible/large,
 /area/voidcrew/trader_outpost)
 "WW" = (
 /obj/effect/turf_decal/siding/wideplating_new{
@@ -5020,7 +5123,6 @@
 	pixel_z = 8
 	},
 /obj/machinery/light/floor,
-/mob/living/basic/outpost_loiterer/mechanic,
 /turf/open/indestructible/hotelwood,
 /area/voidcrew/trader_outpost)
 "XM" = (
@@ -5031,6 +5133,9 @@
 	dir = 1
 	},
 /obj/item/kirbyplants/organic/plant22,
+/obj/structure/sign/picture_frame/hall_of_fame/one{
+	pixel_z = 32
+	},
 /turf/open/indestructible,
 /area/voidcrew/trader_outpost)
 "XN" = (
@@ -5041,6 +5146,9 @@
 /obj/machinery/porta_turret/outpost,
 /obj/effect/turf_decal/box/red/corners{
 	dir = 1
+	},
+/obj/structure/sign/painting/library{
+	pixel_y = -32
 	},
 /turf/open/indestructible/dark,
 /area/voidcrew/trader_outpost)
@@ -5122,11 +5230,6 @@
 /obj/effect/turf_decal/siding/thinplating_new/dark/corner,
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
-"YM" = (
-/obj/structure/flora/bush/fullgrass/style_random,
-/obj/effect/zone_mobs/bug,
-/turf/open/floor/grass,
-/area/voidcrew/trader_outpost)
 "YP" = (
 /obj/structure/flora/rock/pile/style_3,
 /obj/machinery/light/floor,
@@ -5168,6 +5271,7 @@
 /obj/effect/turf_decal/siding/thinplating_new/dark{
 	dir = 6
 	},
+/obj/machinery/newscaster/directional/south,
 /turf/open/indestructible/dark/smooth_large,
 /area/voidcrew/trader_outpost)
 "Zh" = (
@@ -5196,6 +5300,9 @@
 /obj/effect/turf_decal/siding/wideplating_new,
 /obj/effect/turf_decal/tile/neutral/half/contrasted,
 /obj/item/kirbyplants/organic/plant22,
+/obj/structure/sign/picture_frame/hall_of_fame/three{
+	pixel_z = -32
+	},
 /turf/open/indestructible,
 /area/voidcrew/trader_outpost)
 "Zu" = (
@@ -5548,7 +5655,7 @@ TD
 Ya
 TD
 nT
-YM
+fF
 TD
 Ri
 Uv
@@ -5611,13 +5718,13 @@ Ya
 Uv
 Uv
 aj
-xf
+wU
 UF
 Uv
 uX
 aj
 UF
-xf
+wU
 Uv
 aj
 Uv
@@ -5678,7 +5785,7 @@ rh
 Uv
 pe
 Uv
-qw
+mH
 Ya
 TD
 Pa
@@ -5810,11 +5917,11 @@ NF
 Ya
 uX
 PG
-xf
+wU
 Uv
 UF
 aj
-xf
+wU
 Uv
 Uv
 mA
@@ -5872,7 +5979,7 @@ ul
 nU
 Ya
 Uv
-Ol
+Ya
 Br
 nT
 NF
@@ -5884,7 +5991,7 @@ Ya
 dc
 Uv
 Ya
-Rh
+Uv
 kA
 Uv
 nU
@@ -6273,7 +6380,7 @@ PG
 bB
 ak
 xW
-rC
+pV
 rC
 rC
 WO
@@ -7134,7 +7241,7 @@ WN
 aK
 ef
 Iu
-WN
+Wj
 GC
 yJ
 zJ
@@ -7239,8 +7346,8 @@ as
 as
 ak
 ak
-BZ
-Tc
+Qq
+ci
 sX
 Ij
 tl
@@ -7261,13 +7368,13 @@ aK
 ef
 ef
 kM
-vJ
-vJ
-vJ
-CZ
-vJ
-vJ
-vJ
+yZ
+yZ
+yZ
+bW
+yZ
+yZ
+yZ
 Oc
 ef
 ef
@@ -7325,17 +7432,17 @@ ul
 eJ
 ef
 kM
-vJ
-ap
-aG
-aY
-aY
-qF
-WP
-aY
-aY
-EG
-vJ
+yZ
+bR
+ak
+ul
+ak
+bx
+ak
+ul
+ul
+bQ
+yZ
 Oc
 ef
 JW
@@ -7390,19 +7497,19 @@ ul
 Pk
 aK
 ef
-Tg
-WP
-aY
-aY
-aY
-aY
-bv
-aZ
-aY
-aY
-aY
-aY
-LU
+JW
+ak
+ak
+bi
+be
+bs
+by
+be
+bA
+bD
+ak
+ak
+eJ
 ef
 Iu
 Bx
@@ -7456,19 +7563,19 @@ ak
 DU
 ef
 kM
-ap
-ac
-aY
-aY
-aY
-aY
-qF
-ac
-aY
-aY
-aY
-aY
-EG
+bR
+ak
+bd
+be
+be
+be
+be
+be
+be
+be
+bd
+ak
+bQ
 Oc
 ef
 oF
@@ -7499,7 +7606,7 @@ as
 as
 ak
 rX
-JD
+lR
 ak
 ak
 hr
@@ -7521,21 +7628,21 @@ ak
 ak
 FW
 ef
-Tg
-WP
-aY
-aY
-aY
-lf
-mJ
-kh
-mJ
-dp
-aG
-aY
-aY
-aY
-LU
+JW
+ul
+aT
+be
+bj
+be
+bt
+bt
+be
+be
+be
+be
+aT
+ul
+eJ
 ef
 zg
 ak
@@ -7585,23 +7692,23 @@ cI
 cI
 ZS
 ak
-XM
+IO
 ef
-Tg
-aZ
-aY
-aY
-lf
-Bz
-ad
-ad
-ad
-Me
-dp
-WP
-aY
-aY
-LU
+JW
+ul
+aT
+be
+be
+be
+bt
+bt
+bj
+be
+be
+be
+aT
+ul
+eJ
 ef
 Zm
 ak
@@ -7613,7 +7720,7 @@ ak
 VP
 QJ
 ae
-tR
+nq
 cM
 im
 Ke
@@ -7653,21 +7760,21 @@ ay
 wA
 aK
 ef
-Tg
-ac
-aY
-aY
-GQ
-Vv
-rb
-rb
-rb
-zB
-eK
-ac
-aY
-aY
-LU
+JW
+ak
+ak
+ak
+ak
+bn
+be
+be
+be
+be
+bF
+bK
+bN
+ak
+eJ
 ef
 Iu
 wA
@@ -7679,7 +7786,7 @@ ZG
 ao
 JN
 ae
-tR
+nq
 id
 im
 Ke
@@ -7720,19 +7827,19 @@ BX
 ef
 ef
 lU
-kE
-Or
-kE
-Aa
-Vv
-rb
-rb
-wQ
-Uo
-dk
-kE
-Or
-kE
+aP
+an
+ac
+bl
+bo
+bw
+bo
+bw
+bo
+bG
+bL
+bO
+ak
 kQ
 ef
 ef
@@ -7785,21 +7892,21 @@ yZ
 aw
 Oc
 ef
-Tg
-WP
-aY
-aY
-GQ
-Vv
-rb
-rb
-rb
-zB
-eK
-WP
-aY
-aY
-LU
+JW
+ak
+al
+ac
+ak
+be
+be
+be
+be
+be
+bI
+bM
+bP
+ak
+eJ
 ef
 kM
 aw
@@ -7811,7 +7918,7 @@ nR
 Ki
 HZ
 ae
-tR
+nq
 id
 im
 Ke
@@ -7851,23 +7958,23 @@ sn
 ak
 XM
 ef
-Tg
-aZ
-aY
-aY
-aQ
-yP
-ib
-ib
-ib
-WU
-Md
-ac
-aY
-aY
-LU
+JW
+ak
+ul
+ul
+ak
+bq
+bt
+bt
+bj
+be
+be
+be
+aT
+ul
+eJ
 ef
-Zm
+QQ
 ak
 sn
 bu
@@ -7917,21 +8024,21 @@ ak
 ak
 eW
 ef
-Tg
-ac
-aY
-aY
-aY
-aQ
-aU
-Vj
-aU
-Md
-aG
-aY
-aY
-aY
-LU
+JW
+ak
+bc
+bf
+ul
+br
+bt
+bt
+be
+be
+be
+be
+aT
+ul
+eJ
 ef
 Qo
 ak
@@ -7984,19 +8091,19 @@ ak
 TZ
 ef
 Iu
-cc
-WP
-aY
-aY
-aY
-aY
-qF
-WP
-aY
-aY
-aY
-aY
-nh
+bV
+ak
+bh
+ul
+br
+be
+be
+be
+be
+be
+be
+ak
+bU
 aK
 ef
 HX
@@ -8050,19 +8157,19 @@ ul
 WC
 Oc
 ef
-Tg
-ac
-aY
-aY
-aY
-aY
-bv
-aZ
-aY
-aY
-aY
-aY
-LU
+JW
+ak
+ak
+bm
+be
+bd
+be
+be
+bC
+bJ
+ak
+ak
+eJ
 ef
 kM
 Dc
@@ -8117,17 +8224,17 @@ ul
 eJ
 ef
 Iu
-pE
-cc
-aG
-aY
-aY
-qF
-ac
-aY
-aY
-nh
-pE
+ay
+bV
+ak
+ul
+ul
+ul
+ul
+ul
+ul
+bU
+ay
 aK
 ef
 JW
@@ -8171,7 +8278,7 @@ eU
 hu
 Fc
 ED
-cK
+yE
 ak
 as
 Pl
@@ -8185,13 +8292,13 @@ Oc
 ef
 ef
 Iu
-pE
-pE
-pE
+ay
+ay
+ay
 Gw
-pE
-pE
-pE
+ay
+ay
+ay
 aK
 ef
 ef
@@ -8318,7 +8425,7 @@ ul
 MC
 KD
 jB
-ta
+uT
 Oc
 ef
 kM
@@ -8346,7 +8453,7 @@ FU
 Fd
 vN
 Gv
-NW
+bY
 ak
 ak
 as
@@ -8385,7 +8492,7 @@ ul
 ak
 ak
 ak
-wf
+BW
 Wo
 ab
 ak

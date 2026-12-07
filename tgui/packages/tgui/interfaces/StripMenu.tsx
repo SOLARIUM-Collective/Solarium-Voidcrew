@@ -260,7 +260,8 @@ type StripMenuData = {
 export const StripMenu = (props) => {
   const { act, data } = useBackend<StripMenuData>();
 
-  const gridSpots = new Map<FlexSpotKey, string>();
+  // VOIDCREW EDIT: clothing types strip-menu positions as the flexible grid keys.
+  const gridSpots = new Map<GridSpotKey, string>();
   for (const key of Object.keys(data.items)) {
     gridSpots.set(SLOTS[key].gridSpot, key);
   }

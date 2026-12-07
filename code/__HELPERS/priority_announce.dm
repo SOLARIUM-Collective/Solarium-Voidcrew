@@ -13,6 +13,11 @@
 #define CHAT_ALERT_DEFAULT_SPAN(string) ("<div class='chat_alert_default'>" + string + "</div>")
 #define CHAT_ALERT_COLORED_SPAN(color, string) ("<div class='chat_alert_" + color + "'>" + string + "</div>")
 
+// VOIDCREW EDIT ADDITION START: default sender and sound for announcements without their own (no Central Command in Voidcrew).
+#define VOIDCREW_ANNOUNCEMENT_SENDER "Sector Broadcast"
+#define VOIDCREW_ANNOUNCEMENT_SOUND 'sound/items/radio/radio_receive.ogg'
+// VOIDCREW EDIT ADDITION END
+
 #define ANNOUNCEMENT_COLORS list("default", "green", "blue", "pink", "yellow", "orange", "red", "purple")
 
 /**
@@ -37,6 +42,7 @@
  * * encode_title - if TRUE, the title will be HTML encoded
  * * encode_text - if TRUE, the text will be HTML encoded
  */
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /proc/priority_announce(text, title = "", sound, type, sender_override, has_important_message = FALSE, list/mob/players = GLOB.player_list, encode_title = TRUE, encode_text = TRUE, color_override)
 	if(!text)
 		return
@@ -51,7 +57,7 @@
 	var/list/announcement_strings = list()
 
 	if(!sound)
-		sound = SSstation.announcer.get_rand_alert_sound()
+		sound = VOIDCREW_ANNOUNCEMENT_SOUND // Voidcrew: a short radio click instead of tg's attention chime.
 	else if(SSstation.announcer.event_sounds[sound])
 		sound = SSstation.announcer.event_sounds[sound]
 
@@ -88,10 +94,11 @@
 
 	if(isnull(sender_override) && players == GLOB.player_list)
 		if(length(title) > 0)
-			GLOB.news_network.submit_article(title + "<br><br>" + text, "[command_name()]", NEWSCASTER_STATION_ANNOUNCEMENTS, null)
+			GLOB.news_network.submit_article(title + "<br><br>" + text, VOIDCREW_ANNOUNCEMENT_SENDER, NEWSCASTER_STATION_ANNOUNCEMENTS, null)
 		else
-			GLOB.news_network.submit_article(text, "[command_name()] Update", NEWSCASTER_STATION_ANNOUNCEMENTS, null)
+			GLOB.news_network.submit_article(text, VOIDCREW_ANNOUNCEMENT_SENDER, NEWSCASTER_STATION_ANNOUNCEMENTS, null)
 
+// VOIDCREW EDIT END
 /proc/print_command_report(text = "", title = null, announce=TRUE)
 	if(!title)
 		title = "Classified [command_name()] Update"
@@ -147,6 +154,7 @@
 	dispatch_announcement_to_players(finalized_announcement, players, custom_sound, should_play_sound)
 
 /// Sends an announcement about the level changing to players. Uses the passed in datum and the subsystem's previous security level to generate the message.
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /proc/level_announce(datum/security_level/selected_level, previous_level_number, list/players = GLOB.player_list)
 	var/current_level_number = selected_level.number_level
 	var/current_level_name = selected_level.name
@@ -169,14 +177,16 @@
 
 	var/finalized_announcement = CHAT_ALERT_COLORED_SPAN(current_level_color, jointext(level_announcement_strings, ""))
 
+	// VOIDCREW EDIT: Keep ship security announcements scoped to their recipient crew (voidcrew/modules/comms/communications_console.dm).
 	dispatch_announcement_to_players(finalized_announcement, players, current_level_sound)
 
 /// Proc that just generates a custom header based on variables fed into `priority_announce()`
 /// Will return a string.
+// VOIDCREW EDIT END
 /proc/generate_unique_announcement_header(title, sender_override)
 	var/list/returnable_strings = list()
 	if(isnull(sender_override))
-		returnable_strings += MAJOR_ANNOUNCEMENT_TITLE("[command_name()] Update")
+		returnable_strings += MAJOR_ANNOUNCEMENT_TITLE(VOIDCREW_ANNOUNCEMENT_SENDER) // VOIDCREW EDIT: was "[command_name()] Update"
 	else
 		returnable_strings += MAJOR_ANNOUNCEMENT_TITLE(sender_override)
 
@@ -208,3 +218,5 @@
 #undef MINOR_ANNOUNCEMENT_TEXT
 #undef CHAT_ALERT_DEFAULT_SPAN
 #undef CHAT_ALERT_COLORED_SPAN
+#undef VOIDCREW_ANNOUNCEMENT_SENDER // VOIDCREW EDIT ADDITION
+#undef VOIDCREW_ANNOUNCEMENT_SOUND // VOIDCREW EDIT ADDITION

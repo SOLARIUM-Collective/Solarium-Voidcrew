@@ -1,3 +1,4 @@
+// VOIDCREW EDIT START - Voidcrew loadout costs and store integration.
 import { useBackend } from 'tgui/backend';
 import {
   DmIcon,
@@ -63,10 +64,12 @@ export function ItemDisplay(props: DisplayProps) {
       <ImageButton
         imageSize={scale * 32}
         color={active ? 'green' : 'default'}
+        // VOIDCREW EDIT START: preferences keeps loadout styling aligned with the preview controls.
         style={{
           textTransform: 'capitalize',
           zIndex: '1',
         }}
+        // VOIDCREW EDIT END
         tooltip={item.name}
         tooltipPosition={'bottom'}
         dmIcon={item.icon}
@@ -210,3 +213,4 @@ export function SearchDisplay(props: SearchProps) {
 
   return <ItemListDisplay items={validLoadoutItems} />;
 }
+// VOIDCREW EDIT END

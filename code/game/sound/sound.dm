@@ -31,6 +31,12 @@
 	var/turf/turf_source = get_turf(source)
 	if (!turf_source)
 		return
+	// VOIDCREW EDIT ADDITION START - cyberware: a Sandevistan slow-mo keeps its sounds for its replay, and a replay's start sound goes to its viewers from their views (voidcrew/modules/cyberware/ware_sandy_replay.dm)
+	if(length(GLOB.sandy_replays))
+		var/list/sandy_heard = sandy_replay_hear(turf_source, soundin, vol, vary, extrarange, falloff_exponent, frequency, pressure_affected, ignore_walls, falloff_distance, use_reverb, volume_preference)
+		if(sandy_heard)
+			return sandy_heard
+	// VOIDCREW EDIT ADDITION END
 
 	//allocate a channel if necessary now so its the same for everyone
 	channel = channel || SSsounds.random_available_channel()
@@ -69,7 +75,7 @@
 			if(get_dist(listening_ghost, turf_source) <= audible_distance)
 				listeners += listening_ghost
 
-	// VOIDCREW EDIT ADDITION: packed-level containment.
+	// VOIDCREW EDIT ADDITION START: packed-level containment. - overmap: contain observers and effects within their packed encounter
 	// ignore_walls defaults to TRUE, so the default sound path in the whole game is
 	// get_hearers_in_range() - the one hearer helper with no opacity filter and no LOS
 	// raycast. At vol 100 that reaches 14 tiles, and two tenants of a packed z-level are
@@ -148,8 +154,8 @@
 		if(pressure_affected)
 			//Atmosphere affects sound
 			var/pressure_factor = 1
-			var/datum/gas_mixture/hearer_env = turf_loc.return_air()
-			var/datum/gas_mixture/source_env = turf_source.return_air()
+			var/datum/gas_mixture/hearer_env = turf_loc.return_air_readonly() // VOIDCREW EDIT: read only; must not materialize a planetary turf's air
+			var/datum/gas_mixture/source_env = turf_source.return_air_readonly() // VOIDCREW EDIT: planetary shared air: observations must not materialize planetary gas (voidcrew/edits/planetary_shared_air.dm)
 
 			if(hearer_env && source_env)
 				var/pressure = min(hearer_env.return_pressure(), source_env.return_pressure())
@@ -200,6 +206,14 @@
 	if(HAS_TRAIT(src, TRAIT_SOUND_DEBUGGED))
 		to_chat(src, span_admin("Max Range-[max_distance] Distance-[distance] Vol-[round(sound_to_use.volume, 0.01)] Sound-[sound_to_use.file]"))
 
+	// VOIDCREW EDIT CHANGE START - cyberware: a Sandevistan user hears the slowed world slowed (voidcrew/modules/cyberware/ware_sandy_senses.dm)
+	if(length(GLOB.cyberware_time_fields))
+		var/sandy_frequency = sound_to_use.frequency
+		cyberware_dilate_heard(src, turf_source, sound_to_use, usr)
+		SEND_SOUND(src, sound_to_use)
+		sound_to_use.frequency = sandy_frequency // the datum can be shared with the next listener
+		return
+	// VOIDCREW EDIT CHANGE END
 	SEND_SOUND(src, sound_to_use)
 
 /proc/sound_to_playing_players(soundin, volume = 100, vary = FALSE, frequency = 0, channel = 0, pressure_affected = FALSE, sound/S)

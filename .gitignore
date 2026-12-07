@@ -150,7 +150,8 @@ $RECYCLE.BIN/
 .AppleDouble
 .LSOverride
 
-docs/
+docs/*
+!docs/external-rsc.md
 # Icon must end with two \r
 Icon
 
@@ -205,6 +206,9 @@ Temporary Items
 #extra map stuff
 /_maps/**/backup/
 /_maps/templates.dm
+
+# Local hardlink mirror of Horusheresy/_maps so Voidworks lists those maps
+/voidcrew/_maps/horusheresy/
 
 #dmm palette file. You really should be using StrongDMM instead.
 *.dmm-pal
@@ -268,6 +272,8 @@ rust_g64.dll
 
 # Local scratch, never committed
 /_bench_previews/
+# Voidworks preview staging folders, left behind if generation is interrupted
+.voidworks-previews-*/
 /vc/
 /unit_test_run.dme
 wiki/deploy.local.ps1
@@ -275,3 +281,4 @@ wiki/dist/
 
 # Local-only notes (machine-specific infrastructure, never commit)
 *.local.md
+/config/translation_filter.txt

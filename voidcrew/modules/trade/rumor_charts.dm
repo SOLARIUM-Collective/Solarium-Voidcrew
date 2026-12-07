@@ -31,6 +31,11 @@
 	var/spawn_zone = ZONE_RED
 	/// One successful reveal per paid chart; failed placement remains retryable.
 	var/revealed = FALSE
+	/// What the helm calls the revealed target in its readout
+	var/reveal_noun = "rare signal"
+	/// Charts with work left after the reveal (anomaly charts wait for the crew to
+	/// arrive) manage their own lifetime instead of being deleted on reveal.
+	var/keep_after_reveal = FALSE
 
 /**
  * Spawns the chart's ruin at an unused square in the chart's zone band and
@@ -57,6 +62,8 @@
 		return null
 
 	var/obj/structure/overmap/space_ruin/ruin = new(spawn_turf)
+	if(QDELETED(ruin))
+		return null
 	ruin.set_ruin_template(template)
 	ruin.mark_rare()
 	revealed = TRUE
@@ -75,35 +82,48 @@
  */
 /obj/structure/overmap/ship/proc/add_pending_rumor(datum/rumor_chart/chart)
 	pending_rumors += chart
-	ship_notify("Encrypted rumor data received: \"[chart.name]\". Reveal it from the helm console when ready.", "HELM", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
+	ship_notify("Encrypted rumor data received: \"[chart.name]\".", "HELM", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
 
 /**
- * Reveals a pending rumor: spawns its ruin, charts the waypoint and consumes
- * the sealed entry. Returns the ruin, or null on failure (entry is kept).
+ * Reveals a pending rumor: spawns or picks its site, charts the waypoint and
+ * consumes the sealed entry. Returns the site, or null on failure (entry is kept).
  */
 /obj/structure/overmap/ship/proc/reveal_pending_rumor(datum/rumor_chart/chart)
 	if(!(chart in pending_rumors))
 		return null
-	var/obj/structure/overmap/space_ruin/ruin = chart.reveal(src)
-	if(!ruin)
+	var/obj/structure/overmap/site = chart.reveal(src)
+	if(!site)
 		return null
 	pending_rumors -= chart
-	qdel(chart)
-	return ruin
+	if(!chart.keep_after_reveal)
+		qdel(chart)
+	return site
 
 /**
  * Gets an unused overmap square in the given zone band (ZONE_RED/YELLOW/GREEN).
- * Same contract as get_unused_overmap_square_in_green_zone, any band.
+ * Same contract as get_unused_overmap_square_in_green_zone, any band, except that it
+ * only returns null when the band has no free square at all.
  */
 /datum/controller/subsystem/overmap/proc/get_unused_overmap_square_in_zone_band(band, thing_not_to_have = /obj/structure/overmap, tries = MAX_OVERMAP_PLACEMENT_ATTEMPTS)
+	var/list/turf/overmap_squares = block(locate(OVERMAP_LEFT_SIDE_COORD + 1, OVERMAP_SOUTH_SIDE_COORD + 1, OVERMAP_Z_LEVEL), locate(OVERMAP_RIGHT_SIDE_COORD - 1, OVERMAP_NORTH_SIDE_COORD - 1, OVERMAP_Z_LEVEL))
 	for(var/_ in 1 to tries)
-		var/turf/candidate = pick(block(locate(OVERMAP_LEFT_SIDE_COORD + 1, OVERMAP_SOUTH_SIDE_COORD + 1, OVERMAP_Z_LEVEL), locate(OVERMAP_RIGHT_SIDE_COORD - 1, OVERMAP_NORTH_SIDE_COORD - 1, OVERMAP_Z_LEVEL)))
+		var/turf/candidate = pick(overmap_squares)
 		if(locate(thing_not_to_have) in candidate)
 			continue
 		if(get_zone_band_for_turf(candidate) != band)
 			continue
 		return candidate
-	return null
+	// Random picks over the whole chart often miss a narrow band. Green is ~9% of the
+	// squares and every hull spawns there: with 130 green squares free, 40 picks still
+	// found none about one time in nine. Check every square before giving up.
+	var/list/turf/free_squares = list()
+	for(var/turf/candidate as anything in overmap_squares)
+		if(get_zone_band_for_turf(candidate) != band)
+			continue
+		if(locate(thing_not_to_have) in candidate)
+			continue
+		free_squares += candidate
+	return length(free_squares) ? pick(free_squares) : null
 
 /**
  * # Rumor chart SKU
@@ -127,6 +147,8 @@
 	var/rumor_desc
 	/// Zone band the ruin spawns in on reveal
 	var/spawn_zone = ZONE_RED
+	/// The sealed rumor a purchase uploads (a subtype can refuse to reveal, e.g. the one-at-a-time scav den)
+	var/chart_type = /datum/rumor_chart
 
 /datum/shop_sku/ruin_chart/get_denial_reason(mob/living/user)
 	. = ..()
@@ -134,7 +156,7 @@
 		return
 	var/obj/structure/overmap/ship/ship = get_crew_ship(user)
 	if(!ship)
-		return "No crew registration, you need a ship to upload the rumor to."
+		return "No crew registration."
 
 /datum/shop_sku/ruin_chart/try_purchase(mob/living/user, mob/living/basic/outpost_trader/vendor)
 	if(stock <= 0)
@@ -143,8 +165,7 @@
 	if(!ship)
 		return FALSE
 
-	// Validate the credit half before consuming any vouchers. User passed so
-	// the charge matches the favor-discounted price the UI shows them.
+	// Validate the credit half before consuming any vouchers.
 	var/credit_price = get_credit_price(user)
 	var/datum/bank_account/account
 	if(credit_price > 0)
@@ -159,12 +180,13 @@
 
 	stock--
 
-	var/datum/rumor_chart/chart = new
+	var/datum/rumor_chart/chart = new chart_type
 	chart.name = rumor_name || name
 	chart.desc = rumor_desc || desc
 	chart.ruin_template_path = ruin_template_path
 	chart.spawn_zone = spawn_zone
 	ship.add_pending_rumor(chart)
 
-	to_chat(user, span_notice("The rumor data is encrypted and beamed to [ship]'s helm console. Reveal it when your crew is ready to move."))
+	to_chat(user, span_notice("Encrypted rumor data received by [ship]."))
+	metric_shop_purchase(src, user, credit_price, price_vouchers)
 	return TRUE

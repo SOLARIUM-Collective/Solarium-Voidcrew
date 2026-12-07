@@ -74,14 +74,24 @@
 	// Password gate. Saved clearance lasts until a password change or join access reset.
 	// encode = FALSE: captains set the password through raw TGUI params, so the attempt
 	// must stay raw too or any password with an HTML-special character never matches.
+	// Wrong guesses go through the dock terminal's code limiter (lobby_terminal/lobby_crews.dm).
 	if(!ship.is_password_cleared(ckey))
-		var/attempt = tgui_input_text(src, "This ship is password-locked by its crew. Enter the join password.", "[ship.name] - Join Password", max_length = SHIP_JOIN_PASSWORD_MAX_LEN, encode = FALSE, timeout = 60 SECONDS)
-		if(isnull(attempt) || QDELETED(ship))
-			return select_ship() // Cancelled, timed out, or the ship died mid-prompt
-		if(!ship.check_join_password(attempt))
-			to_chat(src, span_warning("Incorrect join password for [ship.name]."))
+		var/datum/lobby_terminal/terminal = client?.lobby_terminal
+		if(!terminal)
+			return
+		if(terminal.code_lock_wait(ckey, terminal.crew_code_key(ship)))
+			to_chat(src, span_warning("Too many wrong passwords for [ship.name]. Wait a minute."))
 			return select_ship()
-		ship.password_cleared_ckeys[ckey] = TRUE
+		var/attempt = tgui_input_text(src, "This ship is password-locked by its crew. Enter the join password.", "[ship.name] - Join Password", max_length = SHIP_JOIN_PASSWORD_MAX_LEN, encode = FALSE, timeout = 60 SECONDS)
+		if(isnull(attempt) || QDELETED(ship) || QDELETED(terminal))
+			return select_ship() // Cancelled, timed out, or the ship died mid-prompt
+		switch(terminal.crew_check_code(src, ship, attempt))
+			if("locked")
+				to_chat(src, span_warning("Too many wrong passwords for [ship.name]. Wait a minute."))
+				return select_ship()
+			if("wrong")
+				to_chat(src, span_warning("Incorrect join password for [ship.name]."))
+				return select_ship()
 
 	// Build job choices
 	var/list/job_choices = list()
@@ -118,53 +128,67 @@
 
 /// Flag to prevent double-clicking ship spawn
 /mob/dead/new_player/var/spawning_ship = FALSE
+/// Crew-leave answer the dock terminal already collected for requisition_free_hull() (TRUE founds a new crew). Null asks with a popup.
+/mob/dead/new_player/var/lobby_form_new = null
 
 /**
  * Callback when player confirms their hull, theme and upgrade selections.
- * The selector has already handled the hull unlock and part deduction.
+ * The selector has already handled permanent hull, theme and module unlocks.
  */
-/mob/dead/new_player/proc/on_upgrades_confirmed(datum/map_template/shuttle/voidcrew/template, list/upgrade_selections, datum/ship_theme/selected_theme)
+/mob/dead/new_player/proc/on_upgrades_confirmed(datum/map_template/shuttle/voidcrew/template, list/upgrade_selections, datum/ship_theme/selected_theme, subfaction = null)
 	if(!template)
 		return select_ship() // Cancelled, return to menu
 
-	spawn_ship_with_upgrades(template, upgrade_selections, selected_theme)
+	spawn_ship_with_upgrades(template, upgrade_selections, selected_theme, subfaction)
 
 /**
- * Actually spawn the ship with the given upgrade selections and theme
+ * Actually spawn the ship with the given upgrade selections and theme.
+ * preset_form_new: the crew-leave answer the dock terminal already collected (lobby_terminal/lobby_yard.dm); null asks with a popup.
+ * Returns the ship when it was built but the player couldn't be seated on it.
  */
-/mob/dead/new_player/proc/spawn_ship_with_upgrades(datum/map_template/shuttle/voidcrew/template, list/upgrade_selections, datum/ship_theme/selected_theme)
+/mob/dead/new_player/proc/spawn_ship_with_upgrades(datum/map_template/shuttle/voidcrew/template, list/upgrade_selections, datum/ship_theme/selected_theme, subfaction = null, preset_form_new = null)
 	if(!template)
 		return select_ship()
+	var/form_new = isnull(preset_form_new) ? choose_new_reputation_crew(src) : preset_form_new
+	if(isnull(form_new))
+		return
+	var/datum/voidcrew_crew_record/registration_crew = mind?.recover_reputation_crew()
 
 	// Prevent double-click spawning
 	if(spawning_ship)
-		to_chat(src, span_warning("Your ship is already being prepared. Please wait..."))
+		to_chat(src, span_warning("Your ship is already being prepared."))
 		return
 	spawning_ship = TRUE
 
 	to_chat(src, span_notice("Your [template.name] is being prepared. Please be patient!"))
-	var/obj/structure/overmap/ship/target = SSshuttle.create_ship(template, upgrade_selections, selected_theme)
+	// Loading a theme changes suffix/geometry: never mutate the shared catalog template.
+	var/obj/structure/overmap/ship/target = SSshuttle.create_ship(template.type, upgrade_selections, selected_theme, subfaction)
 	if(!istype(target))
 		spawning_ship = FALSE
-		// A refusal at the map-volume ceiling is transient - transit space frees up in
-		// seconds as ships move. Say so instead of sending the buyer to the admins for
-		// a condition that fixes itself.
 		if(SSmapping.at_z_level_ceiling())
-			to_chat(src, span_warning("The shipyard is congested right now - hull assembly space frees up as ships move. Try again in a minute."))
+			to_chat(src, span_warning("The shipyard is congested."))
 		else
-			to_chat(src, span_danger("There was an error loading the ship. Please contact admins!"))
+			to_chat(src, span_danger("The shipyard could not prepare your ship."))
 		return select_ship()
 
+	if(mind?.recover_reputation_crew() != registration_crew || !target.bind_reputation_crew(mind, form_new))
+		qdel(target)
+		spawning_ship = FALSE
+		return
 	SSblackbox.record_feedback("tally", "ship_purchased", 1, template.name)
+	ship_metric_purchased(target, src)
 
 	// Hulls spawn open; the captain locks theirs from Ship Management if they want one.
 	// The buyer is cleared anyway so a password set before they seat themselves (or
 	// after a failed spawn) can never lock them out of the hull they paid for.
 	target.password_cleared_ckeys[ckey] = TRUE
-	to_chat(src, span_notice("Your ship is open for anyone to join. To lock it, set a join password from Ship Management once aboard."))
+	to_chat(src, span_notice("Your ship is ready."))
 
 	if(!AttemptSpawnOnShip(target.job_slots[1], target))
-		to_chat(src, span_danger("Ship spawned, but you were unable to be spawned. You can likely try to spawn in the ship through joining normally, but if not, please contact an admin."))
+		// The hull exists and is theirs; let them try again from the crew list.
+		spawning_ship = FALSE
+		to_chat(src, span_danger("Your berth is unavailable."))
+		return target
 
 /**
  * Spawns a free hull for a player the fleet has no room for, and seats them on it as
@@ -178,6 +202,7 @@
  *
  * The gate is re-checked here rather than trusted from ui_act, since the fleet can
  * open up in the time it takes someone to read the menu.
+ * Returns the ship when it was built but the player couldn't be seated on it.
  */
 /mob/dead/new_player/proc/requisition_free_hull()
 	if(!SSticker?.IsRoundInProgress())
@@ -185,27 +210,40 @@
 		return
 
 	if(!can_requisition_hull(src))
-		to_chat(src, span_warning("A position opened up in the fleet while you were deciding. Join a crew instead."))
+		to_chat(src, span_warning("A berth has opened aboard the fleet."))
 		return select_ship()
+	var/form_new = isnull(lobby_form_new) ? choose_new_reputation_crew(src) : lobby_form_new
+	lobby_form_new = null
+	if(isnull(form_new))
+		return
+	var/datum/voidcrew_crew_record/registration_crew = mind?.recover_reputation_crew()
 
 	// Prevent double-click spawning
 	if(spawning_ship)
-		to_chat(src, span_warning("Your ship is already being prepared. Please wait..."))
+		to_chat(src, span_warning("Your ship is already being prepared."))
 		return
 	spawning_ship = TRUE
 
-	to_chat(src, span_notice("No ship in the fleet has room for you. A hull is being prepared - please be patient!"))
+	to_chat(src, span_notice("A hull is being prepared."))
 	var/obj/structure/overmap/ship/target = SSovermap.spawn_free_hull(track_as_initial = FALSE)
 	if(!istype(target))
 		spawning_ship = FALSE
-		to_chat(src, span_danger("There was an error loading the ship. Please contact admins!"))
+		to_chat(src, span_danger("The shipyard could not prepare your ship."))
 		return select_ship()
 
+	if(mind?.recover_reputation_crew() != registration_crew || !target.bind_reputation_crew(mind, form_new))
+		qdel(target)
+		spawning_ship = FALSE
+		return
 	SSblackbox.record_feedback("tally", "ship_requisitioned", 1, target.source_template?.name || "[target.type]")
 	log_shuttle("[key_name(src)] requisitioned a free hull: [target.name]")
+	ship_metric_purchased(target, src, requisition = TRUE)
 
 	if(!AttemptSpawnOnShip(target.job_slots[1], target))
-		to_chat(src, span_danger("Ship spawned, but you were unable to be spawned. You can likely try to spawn in the ship through joining normally, but if not, please contact an admin."))
+		// The hull exists and is theirs; let them try again from the crew list.
+		spawning_ship = FALSE
+		to_chat(src, span_danger("Your berth is unavailable."))
+		return target
 
 /**
  * Join as the given job
@@ -229,6 +267,7 @@
 		return FALSE
 
 	//Removes a job slot
+	var/datum/job/previous_role = mind.assigned_role
 	joined_ship.job_slots[job]--
 
 	//Remove the player from the join queue if he was in one and reset the timer
@@ -241,16 +280,39 @@
 		tgui_alert(usr, "There was an unexpected error putting you into your requested job. If you cannot join with any job, you should contact an admin.")
 		return FALSE
 
-	var/atom/destination = pick(joined_ship.shuttle.spawn_points)
+	var/obj/structure/ai_core/latejoin_inactive/core
+	var/atom/destination
+	if(job.ship_role == "ai")
+		core = joined_ship.available_crew_ai_core()
+		if(core)
+			core.available = FALSE
+			destination = get_turf(core)
+	else
+		destination = pick(joined_ship.shuttle.spawn_points)
 	if(!destination)
-		CRASH("Failed to find a latejoin spawn point.")
+		joined_ship.job_slots[job]++
+		job.current_positions--
+		mind.set_assigned_role(previous_role)
+		to_chat(src, span_warning("No suitable spawn point is available on this ship."))
+		return FALSE
 	var/mob/living/character = create_character(destination)
 	if(!character)
-		CRASH("Failed to create a character for latejoin.")
+		joined_ship.job_slots[job]++
+		job.current_positions--
+		if(!QDELETED(core))
+			core.available = TRUE
+		if(mind)
+			mind.set_assigned_role(previous_role)
+		spawning = FALSE
+		return FALSE
+	if(core)
+		qdel(core)
 	transfer_character()
 
 	SSjob.equip_rank(character, job, character.client)
 	job.after_latejoin_spawn(character)
+	if(issilicon(character))
+		job.finish_ship_silicon_spawn(character, joined_ship)
 
 	SSticker.minds += character.mind
 	character.client.init_verbs() // init verbs for the late join
@@ -304,9 +366,8 @@
 	if(joined_ship.memo && humanc)
 		addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(show_ship_memo_to_player), humanc, joined_ship), 3 SECONDS)
 
-	// First spawn of the round gets the orientation briefing, a beat after the
-	// memo (voidcrew/modules/onboarding/orientation.dm)
-	try_show_orientation_briefing(character)
+	// Tutorial checklist, a beat after the memo (voidcrew/modules/tutorials)
+	try_show_tutorial_checklist(character)
 
 	return TRUE
 

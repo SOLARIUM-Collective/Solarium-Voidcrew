@@ -557,13 +557,6 @@
 	},
 /turf/open/floor/iron,
 /area/shuttle/voidcrew/midway/bridge)
-"rC" = (
-/obj/structure/closet/secure_closet/captains,
-/obj/effect/turf_decal/tile/blue{
-	dir = 5
-	},
-/turf/open/floor/iron,
-/area/shuttle/voidcrew/midway/bridge)
 "rJ" = (
 /turf/closed/wall/mineral/titanium,
 /area/shuttle/voidcrew/midway/cargo)
@@ -975,10 +968,6 @@
 /obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2,
 /turf/open/floor/iron,
 /area/shuttle/voidcrew/midway/hallway)
-"Ie" = (
-/obj/effect/decal/cleanable/dirt/dust,
-/turf/closed/wall/mineral/titanium,
-/area/shuttle/voidcrew/midway/dorms)
 "Ih" = (
 /obj/machinery/door/airlock/command{
 	name = "Bridge"
@@ -1500,6 +1489,13 @@
 	},
 /turf/open/floor/iron,
 /area/shuttle/voidcrew/midway/medbay)
+"Vs" = (
+/obj/structure/closet/secure_closet/captains,
+/obj/effect/turf_decal/tile/blue{
+	dir = 5
+	},
+/turf/open/floor/iron,
+/area/shuttle/voidcrew/midway/bridge)
 "Vv" = (
 /obj/structure/sink/directional/south,
 /obj/effect/turf_decal/tile/green{
@@ -1893,7 +1889,7 @@ bb
 yq
 Td
 Zn
-Ie
+jb
 Un
 PF
 Zb
@@ -2247,7 +2243,7 @@ Zn
 Zn
 Zn
 kH
-rC
+Vs
 Ch
 vF
 Kr

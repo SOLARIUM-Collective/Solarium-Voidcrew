@@ -23,6 +23,7 @@ GLOBAL_PROTECT(##log_var_name);\
 #define DONT_START_LOG FALSE
 
 /// Populated by log declaration macros to set log file names and start messages
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /world/proc/_initialize_log_files(temp_log_override = null)
 	// Needs to be here to avoid compiler warnings
 	SHOULD_CALL_PARENT(TRUE)
@@ -32,7 +33,7 @@ GLOBAL_PROTECT(##log_var_name);\
 // These should be used where the log category cannot easily be a json log file.
 DECLARE_LOG(config_error_log, DONT_START_LOG)
 DECLARE_LOG(perf_log, DONT_START_LOG) // Declared here but name is set in time_track subsystem
-DECLARE_LOG(worldgen_log, START_LOG) // Planet/ruin/asteroid/ship generation timing, correlated with time dilation - see code/__HELPERS/logging/worldgen.dm
+DECLARE_LOG(worldgen_log, START_LOG) // Planet/ruin/asteroid/ship generation timing, correlated with time dilation - see voidcrew/modules/worldgen_logging/worldgen.dm // VOIDCREW EDIT: metrics records world-generation timing.
 
 #ifdef REFERENCE_TRACKING_LOG_APART
 DECLARE_LOG_NAMED(harddel_log, "harddels", START_LOG)
@@ -44,6 +45,7 @@ DECLARE_LOG_NAMED(test_log, "tests", START_LOG)
 
 
 /// Picture logging
+// VOIDCREW EDIT END
 GLOBAL_VAR(picture_log_directory)
 GLOBAL_PROTECT(picture_log_directory)
 

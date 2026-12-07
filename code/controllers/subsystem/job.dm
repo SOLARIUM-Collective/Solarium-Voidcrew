@@ -937,12 +937,18 @@ SUBSYSTEM_DEF(job)
  * * debug_prefix - Logging prefix for the job_debug log entries. For example, GRJ during give_random_job or DO during divide_occupations.
  * * add_job_to_log - If TRUE, appends the job type to the log entry. If FALSE, does not. Set to FALSE when check is part of iterating over players for a specific job, set to TRUE when check is part of iterating over jobs for a specific player and you don't want extra log entry spam.
  */
+// VOIDCREW EDIT START - PR #425: Support cyborg and AI ship crew.
 /datum/controller/subsystem/job/proc/check_job_eligibility(mob/dead/new_player/player, datum/job/possible_job, debug_prefix = "", add_job_to_log = FALSE)
 	if(!player.mind)
 		job_debug("[debug_prefix]: Player has no mind, Player: [player][add_job_to_log ? ", Job: [possible_job]" : ""]")
 		return JOB_UNAVAILABLE_GENERIC
 
-	if(possible_job.title in LAZYACCESS(prevented_occupations, player.mind))
+	// VOIDCREW EDIT START: Use canonical role eligibility and configuration for mapper-selected silicon crew (voidcrew/modules/ship_upgrades).
+	var/eligibility_title = possible_job.ship_role == "crew" ? possible_job.title : initial(possible_job.title)
+	if(possible_job.ship_role != "crew" && !possible_job.config_check())
+		return JOB_UNAVAILABLE_GENERIC
+	if(eligibility_title in LAZYACCESS(prevented_occupations, player.mind))
+	// VOIDCREW EDIT END
 		job_debug("[debug_prefix] Error: [get_job_unavailable_error_message(JOB_UNAVAILABLE_ANTAG_INCOMPAT, possible_job.title)], Player: [player][add_job_to_log ? ", Job: [possible_job]" : ""]")
 		return JOB_UNAVAILABLE_ANTAG_INCOMPAT
 
@@ -956,7 +962,8 @@ SUBSYSTEM_DEF(job)
 		return JOB_UNAVAILABLE_PLAYTIME
 
 	// Run the banned check last since it should be the rarest check to fail and can access the database.
-	if(is_banned_from(player.ckey, possible_job.title))
+	// VOIDCREW EDIT: Use canonical role eligibility and configuration for mapper-selected silicon crew (voidcrew/modules/ship_upgrades).
+	if(is_banned_from(player.ckey, eligibility_title))
 		job_debug("[debug_prefix] Error: [get_job_unavailable_error_message(JOB_UNAVAILABLE_BANNED, possible_job.title)], Player: [player][add_job_to_log ? ", Job: [possible_job]" : ""]")
 		return JOB_UNAVAILABLE_BANNED
 
@@ -983,6 +990,7 @@ SUBSYSTEM_DEF(job)
  * * head_jobs - a list of head jobs that qualify the requirement
  *
 */
+// VOIDCREW EDIT END
 /datum/controller/subsystem/job/proc/has_minimum_jobs(crew_threshold, list/jobs = list(), list/head_jobs = list())
 	var/employees = 0
 	for(var/datum/record/crew/target in GLOB.manifest.general)

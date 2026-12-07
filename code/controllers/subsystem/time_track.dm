@@ -69,6 +69,8 @@ SUBSYSTEM_DEF(time_track)
 			"gc_queue_total",
 			"gc_totaldels",
 			"gc_totalgcs",
+			"thrown_alive",
+			"throwing_queue",
 			// VOIDCREW EDIT ADDITION END
 			"air_turf_cost",
 			"air_eg_cost",
@@ -156,6 +158,8 @@ SUBSYSTEM_DEF(time_track)
 			gc_queue_depth(),
 			SSgarbage.totaldels,
 			SSgarbage.totalgcs,
+			GLOB.thrownthing_alive,
+			length(SSthrowing.processing),
 			// VOIDCREW EDIT ADDITION END
 			SSair.cost_turfs,
 			SSair.cost_groups,
@@ -177,12 +181,3 @@ SUBSYSTEM_DEF(time_track)
 	)
 
 	SSdbcore.reset_tracking()
-
-// VOIDCREW EDIT ADDITION START - memory growth instrumentation
-/// Total number of datums sitting in SSgarbage's collection queues. A climbing
-/// value means qdel'd objects are piling up faster than they resolve.
-/datum/controller/subsystem/time_track/proc/gc_queue_depth()
-	. = 0
-	for(var/list/queue in SSgarbage.queues)
-		. += length(queue)
-// VOIDCREW EDIT ADDITION END

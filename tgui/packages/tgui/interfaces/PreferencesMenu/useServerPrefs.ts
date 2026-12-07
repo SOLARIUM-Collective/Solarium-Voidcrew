@@ -16,6 +16,12 @@ export const ServerPrefs = createContext<ServerData | undefined>({
     quirk_blacklist: [],
     points_enabled: false,
   },
+  // SOLARIUM EDIT START: safe default before the optional class catalogue arrives.
+  astramilitarum_classes: {
+    class_names: [],
+    class_info: {},
+  },
+  // SOLARIUM EDIT END
   random: {
     randomizable: [],
   },

@@ -77,6 +77,7 @@
 
 
 /// Locates any turfs with forges on them, returns a random one
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /obj/machinery/quantum_server/proc/get_random_nearby_forge()
 	var/list/nearby_forges = list()
 
@@ -85,13 +86,16 @@
 
 	// A ship can map or build a server without a forge in range. Callers already
 	// handle a null forge; pick() on an empty list would runtime before they got it.
+	// VOIDCREW EDIT START: research tolerates ship servers without a nearby forge.
 	if(!length(nearby_forges))
 		return null
+	// VOIDCREW EDIT END
 
 	return pick(nearby_forges)
 
 
 /// Gets a random available domain given the current points.
+// VOIDCREW EDIT END
 /obj/machinery/quantum_server/proc/get_random_domain_id()
 	if(points < 1)
 		return

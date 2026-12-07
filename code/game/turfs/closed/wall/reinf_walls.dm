@@ -45,6 +45,7 @@
 /turf/closed/wall/r_wall/hulk_recoil(obj/item/bodypart/arm, mob/living/carbon/human/hulkman, damage = 41)
 	return ..()
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /turf/closed/wall/r_wall/try_decon(obj/item/W, mob/user, turf/T)
 	//DECONSTRUCTION
 	switch(d_state)
@@ -172,7 +173,7 @@
 					if(!istype(src, /turf/closed/wall/r_wall) || d_state != SHEATH)
 						return TRUE
 					to_chat(user, span_notice("You pry off the outer sheath."))
-					dismantle_wall(disassembled = TRUE)
+					dismantle_wall(disassembled = TRUE) // VOIDCREW EDIT: ship_repairs: distinguish damaged fixtures from deliberate dismantling
 				return TRUE
 
 			if(W.tool_behaviour == TOOL_WELDER)
@@ -188,6 +189,7 @@
 				return TRUE
 	return FALSE
 
+// VOIDCREW EDIT END
 /turf/closed/wall/r_wall/update_icon(updates=ALL)
 	. = ..()
 	if(d_state != INTACT)

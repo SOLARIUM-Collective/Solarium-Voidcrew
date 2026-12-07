@@ -75,7 +75,20 @@
 /obj/vehicle/sealed/mecha/vehicle_move(direction, forcerotate = FALSE)
 	if(!COOLDOWN_FINISHED(src, cooldown_vehicle_move))
 		return FALSE
-	COOLDOWN_START(src, cooldown_vehicle_move, movedelay)
+
+// SOLARIUM EDIT START: grant piloting XP and adjust mech movement costs.
+	var/effective_movedelay = movedelay
+#ifdef ASTRAMILITARUM
+	var/list/mech_drivers = return_drivers()
+	var/mob/living/mech_driver = length(mech_drivers) ? mech_drivers[1] : null
+	if(ishuman(mech_driver) && mech_driver.mind)
+		var/piloting_level = mech_driver.mind.get_skill_level(/datum/skill/piloting)
+		if(piloting_level >= SKILL_LEVEL_EXPERT)
+			var/delay_reduction = (piloting_level - (SKILL_LEVEL_EXPERT - 1)) * 0.05
+			effective_movedelay *= max(0.1, 1 - delay_reduction)
+#endif
+	COOLDOWN_START(src, cooldown_vehicle_move, effective_movedelay)
+// SOLARIUM EDIT END
 	if(completely_disabled)
 		return FALSE
 	if(!direction)
@@ -144,7 +157,9 @@
 		if(keyheld || !pivot_step) //If we pivot step, we don't return here so we don't just come to a stop
 			return TRUE
 
-	set_glide_size(DELAY_TO_GLIDE_SIZE(movedelay))
+// SOLARIUM EDIT START: grant piloting XP and adjust mech movement costs.
+	set_glide_size(DELAY_TO_GLIDE_SIZE(effective_movedelay))
+// SOLARIUM EDIT END
 	//Otherwise just walk normally
 	. = try_step_multiz(direction)
 

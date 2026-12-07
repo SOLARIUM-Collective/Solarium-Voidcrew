@@ -1,0 +1,16 @@
+{
+ "hulls": {},
+ "modules": {
+  "squab/science_director.dmm": {
+   "connector": [
+    1,
+    1
+   ],
+   "height": 2,
+   "png": "squab_science_director.png",
+   "src_md5": "b64ff0408c6a84d26e40ec7462f5c2d1",
+   "width": 3
+  }
+ },
+ "tile_px": 32
+}

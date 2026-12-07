@@ -58,6 +58,7 @@
 	. = ..()
 	QDEL_IN(src, RCD_HOLOGRAM_FADE_TIME)
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /obj/item/construction/rcd/Initialize(mapload)
 	. = ..()
 	airlock_electronics = new(src)
@@ -77,6 +78,7 @@
 	GLOB.rcd_list += src
 	AddElement(/datum/element/openspace_item_click_handler)
 
+// VOIDCREW EDIT END
 /obj/item/construction/rcd/examine(mob/user)
 	. = ..()
 	if(construction_upgrades)
@@ -230,23 +232,6 @@
 	return ..()
 
 /**
- * Which way a directional build placed by this RCD should face.
- *
- * Directional windows, windoors, chairs, tables, racks and beds all take their facing from
- * whoever is building them, and for a handheld RCD that is simply the user's own dir. It is
- * not for an RCD driven remotely: the voidcrew ship construction console's drone is several
- * rooms away from the body holding the "user" role, so every directional structure it built
- * came out facing wherever the operator's body happened to be pointing at the console
- * (issue #224). Overriding this lets such an RCD name the thing that is actually doing the
- * building, without every rcd_act() implementation needing to know it exists.
- *
- * Arguments
- * * [mob][user]- the mob credited with the build
- */
-/obj/item/construction/rcd/proc/rcd_build_dir(mob/user)
-	return user?.dir
-
-/**
  * actual proc to create the structure
  *
  * Arguments
@@ -295,13 +280,14 @@
  * * delay- the delay with the disk upgrades applied
  * * rcd_results- list of params which contains the cost & build mode to create the structure
  */
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /obj/item/construction/rcd/proc/_rcd_create_effect(atom/target, mob/user, delay, list/rcd_results)
 	PRIVATE_PROC(TRUE)
 
 	var/obj/effect/constructing_effect/rcd_effect = new(get_turf(target), delay, rcd_results["[RCD_DESIGN_MODE]"], construction_upgrades)
 
 	//resource & structure placement sanity checks before & after delay along with beam effects
-	if(!check_rcd_resources(rcd_results, user) || !can_place(target, rcd_results, user))
+	if(!check_rcd_resources(rcd_results, user) || !can_place(target, rcd_results, user)) // VOIDCREW EDIT: shuttle construction: route captured designs and remote building through construction hooks (voidcrew/edits/game/objects/items/rcd/RCD.dm)
 		qdel(rcd_effect)
 		return FALSE
 	var/beam
@@ -315,47 +301,22 @@
 		return FALSE
 	if (QDELETED(rcd_effect))
 		return FALSE
-	if(!check_rcd_resources(rcd_results, user) || !can_place(target, rcd_results, user))
+	if(!check_rcd_resources(rcd_results, user) || !can_place(target, rcd_results, user)) // VOIDCREW EDIT: shuttle construction: route captured designs and remote building through construction hooks (voidcrew/edits/game/objects/items/rcd/RCD.dm)
 		qdel(rcd_effect)
 		return FALSE
 
-	if(!use_rcd_resources(rcd_results, user))
+	if(!use_rcd_resources(rcd_results, user)) // VOIDCREW EDIT: shuttle construction: route captured designs and remote building through construction hooks (voidcrew/edits/game/objects/items/rcd/RCD.dm)
 		qdel(rcd_effect)
 		return FALSE
 	activate()
-	if(!apply_rcd_action(target, user, rcd_results))
+	if(!apply_rcd_action(target, user, rcd_results)) // VOIDCREW EDIT: shuttle construction: route captured designs and remote building through construction hooks (voidcrew/edits/game/objects/items/rcd/RCD.dm)
 		qdel(rcd_effect)
 		return FALSE
 	playsound(loc, 'sound/machines/click.ogg', 50, TRUE)
 	rcd_effect.end_animation()
 	return TRUE
 
-/**
- * The design tree this RCD offers, in the GLOB.rcd_designs shape.
- *
- * Read instead of GLOB.rcd_designs directly so a subtype can offer blueprints the handheld
- * RCD does not: the voidcrew ship construction console builds hull-grade windows that no
- * engineer should be able to print out of a pocket device.
- */
-/obj/item/construction/rcd/proc/get_rcd_designs()
-	return GLOB.rcd_designs
-
-/// Resource checks use the captured action, which may differ from the current UI selection after a delay.
-/obj/item/construction/rcd/proc/check_rcd_resources(list/rcd_results, mob/user)
-	return checkResource(rcd_results["cost"], user)
-
-/obj/item/construction/rcd/proc/use_rcd_resources(list/rcd_results, mob/user)
-	return useResource(rcd_results["cost"], user)
-
-/// Applies a validated, paid-for action. Subtypes can handle successful resource recovery here.
-/obj/item/construction/rcd/proc/apply_rcd_action(atom/target, mob/user, list/rcd_results)
-	var/turf/location = get_turf(target)
-	. = target.rcd_act(user, src, rcd_results)
-	// VOIDCREW: a successful deliberate removal supersedes an old repair order.
-	if(. && rcd_results["[RCD_DESIGN_MODE]"] == RCD_DECONSTRUCT)
-		var/obj/machinery/computer/camera_advanced/base_construction/ship/controller = SSship_repairs.area_controllers[get_area(location)]
-		controller?.forget_repair_record(controller.repair_coordinate_key(location))
-
+// VOIDCREW EDIT END
 /obj/item/construction/rcd/ui_assets(mob/user)
 	return list(
 		get_asset_datum(/datum/asset/spritesheet_batched/rcd),
@@ -370,6 +331,7 @@
 		ui = new(user, src, "RapidConstructionDevice", name)
 		ui.open()
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /obj/item/construction/rcd/ui_static_data(mob/user)
 	var/list/data = ..()
 
@@ -377,9 +339,9 @@
 	for(var/key in electronics_data)
 		data[key] = electronics_data[key]
 
-	var/list/design_tree = get_rcd_designs()
+	var/list/design_tree = get_rcd_designs() // VOIDCREW EDIT: shuttle construction: route captured designs and remote building through construction hooks (voidcrew/edits/game/objects/items/rcd/RCD.dm)
 	data["root_categories"] = list()
-	for(var/category in design_tree)
+	for(var/category in design_tree) // VOIDCREW EDIT: shuttle construction: route captured designs and remote building through construction hooks (voidcrew/edits/game/objects/items/rcd/RCD.dm)
 		data["root_categories"] += category
 	data["selected_root"] = root_category
 
@@ -406,6 +368,7 @@
 
 	return data
 
+// VOIDCREW EDIT END
 /obj/item/construction/rcd/ui_data(mob/user)
 	var/list/data = ..()
 
@@ -420,13 +383,14 @@
 
 	return data
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /obj/item/construction/rcd/handle_ui_act(action, params, datum/tgui/ui, datum/ui_state/state)
 	playsound(src, SFX_TOOL_SWITCH, 20, TRUE)
 
 	switch(action)
 		if("root_category")
 			var/new_root = params["root_category"]
-			if(get_rcd_designs()[new_root] != null) //is a valid category
+			if(get_rcd_designs()[new_root] != null) //is a valid category // VOIDCREW EDIT: shuttle construction: route captured designs and remote building through construction hooks (voidcrew/edits/game/objects/items/rcd/RCD.dm)
 				root_category = new_root
 				update_static_data_for_all_viewers()
 
@@ -434,7 +398,7 @@
 			//read and validate params from UI
 			var/category_name = params["category"]
 			var/index = params["index"]
-			var/list/root = get_rcd_designs()[root_category]
+			var/list/root = get_rcd_designs()[root_category] // VOIDCREW EDIT: shuttle construction: route captured designs and remote building through construction hooks (voidcrew/edits/game/objects/items/rcd/RCD.dm)
 			if(root == null) //not a valid root
 				return TRUE
 			var/list/category = root[category_name]
@@ -468,6 +432,7 @@
 
 	return TRUE
 
+// VOIDCREW EDIT END
 /obj/item/construction/rcd/attack_self(mob/user)
 	. = ..()
 	ui_interact(user)

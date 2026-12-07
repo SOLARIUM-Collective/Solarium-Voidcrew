@@ -58,8 +58,12 @@ GLOBAL_LIST_EMPTY(patrol_stagger_counter)
 #define NPC_HAILING_REMINDER_INTERVAL (10 SECONDS)  // Reminder halfway through
 
 // Signals for player aggression detection
+#ifndef COMSIG_SHIP_WEAPONS_LOCKED
 #define COMSIG_SHIP_WEAPONS_LOCKED "ship_weapons_locked"  // Fired when player locks weapons on a ship
+#endif
+#ifndef COMSIG_SHIP_WEAPONS_LOCK_LOST
 #define COMSIG_SHIP_WEAPONS_LOCK_LOST "ship_weapons_lock_lost"  // Fired when weapon lock on a ship is lost
+#endif
 #define COMSIG_SHIP_MOVED_DURING_NEGOTIATION "ship_moved_during_negotiation"
 
 // Negotiation blackboard keys
@@ -121,10 +125,7 @@ GLOBAL_LIST_EMPTY(patrol_stagger_counter)
 #define COMSIG_BOARDING_ESCALATED "boarding_escalated"              // Fired when player aggression escalates to full combat
 
 // Boarding timing constants
-#define NPC_BOARDING_WAVE_COUNT 3                  // Number of waves before boss
-/// Yellow zone raids are a single crew-scaled wave with no boss - the pirate
-/// leaves once it's repelled. Red keeps the full gauntlet above.
-#define NPC_BOARDING_WAVE_COUNT_YELLOW 1
+#define NPC_BOARDING_WAVE_COUNT 1                  // One crew-sized wave, then a boss in red
 #define NPC_BOARDING_WAVE_COOLDOWN (30 SECONDS)    // Time between waves
 #define NPC_BOARDING_DISENGAGE_DELAY (10 SECONDS)  // Time before pirates leave after victory
 #define NPC_BOARDING_WAVE_TIME_LIMIT (3 MINUTES)   // Max time per wave before escalation
@@ -138,16 +139,6 @@ GLOBAL_LIST_EMPTY(patrol_stagger_counter)
 // Ship combat boarding pod constants
 #define NPC_SHIP_COMBAT_MAX_BOARDERS 10            // Max hostile mobs during ship combat phase
 #define NPC_SHIP_COMBAT_POD_COOLDOWN (15 SECONDS)  // Cooldown between boarding pod volleys
-
-// Boarding difficulty
-/// Health multiplier for crew aboard an NPC ship and for anything it drops on you
-/// in a boarding pod. Applied at the spawn site by scale_npc_ship_pirate_health()
-/// rather than on the mob definitions, because ruin zone spawners, planet spawns
-/// and bounty missions reuse the same faction pirate types and are tuned for their
-/// own zone bands.
-#define NPC_PIRATE_CREW_HEALTH_MULT 1.8
-/// Same, for the faction boss that drops in after the last wave is repelled.
-#define NPC_PIRATE_BOSS_HEALTH_MULT 1.6
 
 // ========== NPC HULL WEALTH ==========
 // What a pirate is carrying in its own accounts, and therefore what a crew can
@@ -188,6 +179,16 @@ GLOBAL_LIST_EMPTY(patrol_stagger_counter)
 
 // How long to remember a scanned ship before re-scanning (5 minutes)
 #define NPC_SCAN_MEMORY_TIME (5 MINUTES)
+
+// How long an abandoned scan holds the pirate off the same ship. Long enough to break
+// the acquire/abort/re-announce loop, short enough that a ship which only briefly
+// slipped out of range is fair game again soon.
+#define NPC_SCAN_ABORT_MEMORY_TIME (1 MINUTES)
+
+// Extra tiles beyond territory_range a target may drift during a financial scan before
+// the scan is abandoned. Acquisition happens right at territory_range, so without slack
+// one tile of drift by either hull aborts a 6-second scan a second or two in.
+#define NPC_SCAN_RANGE_SLACK 2
 
 // ========== PARKED-SHIP RECOVERY ==========
 // Both AI subtrees stand down whenever the ship isn't OVERMAP_SHIP_FLYING, and nothing
@@ -276,3 +277,159 @@ GLOBAL_LIST_EMPTY(door_to_rooms)   // ship_ref -> list(door_ref -> list(room_id_
 // Room exploration constants
 #define EXPLORATION_MAX_LOCKERS 3                                 // Cap locker targets per room
 #define EXPLORATION_MIN_ROOM_SIZE 4                               // Skip exploration for rooms smaller than this
+
+// ========== PIRATE BOUNTIES ==========
+// Only some pirate ships carry a bounty at a time; the rest are just a threat. Bounties come and go.
+
+/// The share of crewed pirate ships with a bounty on them (always at least one)
+#define PIRATE_BOUNTY_SHARE 0.5
+/// How long a bounty stays up while nobody hunts it
+#define PIRATE_BOUNTY_LIFETIME_MIN (30 MINUTES)
+#define PIRATE_BOUNTY_LIFETIME_MAX (50 MINUTES)
+/// A ship whose bounty ran out carries no new one for this long, so the bounties move around
+#define PIRATE_BOUNTY_REST (20 MINUTES)
+/// Between two new bounties once the round is running
+#define PIRATE_BOUNTY_POST_GAP (3 MINUTES)
+
+// ========== PIRATE CREW AI (pirate_crew.dm, pirate_crew_ai.dm) ==========
+// The crew an NPC hull spawns with, and the boarders a pirate puts on a player ship, share one
+// /datum/pirate_crew per side of the fight. Unit tests can't see these; they use the literals.
+
+/// The /datum/pirate_crew this mob fights for
+#define BB_PIRATE_CREW "pirate_crew"
+/// PIRATE_ROLE_* for this mob
+#define BB_PIRATE_ROLE "pirate_role"
+/// Where this mob spawned or landed; it wanders near it and walks back to it when the crew calms down
+#define BB_PIRATE_HOME_TURF "pirate_home_turf"
+/// The hostile the crew sent this mob after
+#define BB_PIRATE_HUNT_TARGET "pirate_hunt_target"
+/// The turf this mob is walking to on the hunt
+#define BB_PIRATE_HUNT_TURF "pirate_hunt_turf"
+/// A stop part way along a route too long for one path
+#define BB_PIRATE_WAYPOINT "pirate_waypoint"
+/// Where a post holder is walking back to
+#define BB_PIRATE_POST_TURF "pirate_post_turf"
+/// Where a mob that strayed is walking back to
+#define BB_PIRATE_RETURN_TURF "pirate_return_turf"
+/// Where a pirate with no crew was put (a ruin's, a planet's, a contract's): it keeps near it
+#define BB_PIRATE_CREWLESS_HOME "pirate_crewless_home"
+/// A pirate with no crew and nothing to fight walks home once it is this many tiles from it
+#define PIRATE_CREWLESS_LEASH 10
+/// The door (or wrecked door frame) this mob is breaking through
+#define BB_PIRATE_BREACH_TARGET "pirate_breach_target"
+/// The turf it breaks the door from
+#define BB_PIRATE_BREACH_STAND "pirate_breach_stand"
+/// The turf the door stands on, so a frame left behind by the door is broken too
+#define BB_PIRATE_BREACH_TURF "pirate_breach_turf"
+/// world.time the current breach started
+#define BB_PIRATE_BREACH_STARTED "pirate_breach_started"
+/// world.time the pathfinder last found no way to the movement target
+#define BB_PIRATE_NO_PATH_AT "pirate_no_path_at"
+/// The turf it found no way to
+#define BB_PIRATE_NO_PATH_DEST "pirate_no_path_dest"
+
+#define PIRATE_ROLE_CAPTAIN "captain"
+#define PIRATE_ROLE_GUARD "guard"
+#define PIRATE_ROLE_HUNTER "hunter"
+
+/// How far a pirate may take a fight (see target_reach() in pirate_crew_ai.dm)
+#define PIRATE_TARGET_OUT 0
+#define PIRATE_TARGET_CHASE 1
+#define PIRATE_TARGET_HOLD 2
+
+#define PIRATE_BARK_ALERT "alert"
+#define PIRATE_BARK_SPOT "spot"
+#define PIRATE_BARK_CROSS "cross"
+#define PIRATE_BARK_CAPTAIN "captain"
+
+/// How often an alerted crew re-reads where every hostile on its battlefield is
+#define PIRATE_CREW_INTEL_INTERVAL (5 SECONDS)
+/// How often a crew re-reads which ships make up its battlefield
+#define PIRATE_CREW_BATTLEFIELD_INTERVAL (5 SECONDS)
+/// A defending crew stands down after this long with no hostile on its battlefield
+#define PIRATE_CREW_CALM_DELAY (90 SECONDS)
+/// Members still walking home this long after standing down are let idle where they are
+#define PIRATE_CREW_SETTLE_TIMEOUT (60 SECONDS)
+/// How far a pirate looks for someone to fight
+#define PIRATE_CREW_SIGHT_RANGE 9
+/// How far from their post the captain and the guard will chase someone
+#define PIRATE_CREW_POST_LEASH 7
+/// How far past the edge of its battlefield a pirate keeps chasing someone it can see
+#define PIRATE_CREW_CHASE_MARGIN 3
+/// How far a calm pirate wanders from home
+#define PIRATE_CREW_IDLE_LEASH 5
+/// A hunt is re-routed only when its quarry has moved this far from where it was headed
+#define PIRATE_CREW_HUNT_REQUEUE_DIST 2
+/// Longest path the pirate movement datum asks for; two docked hulls run past tg's default 30
+#define PIRATE_CREW_MAX_PATH 64
+/// How far along a long route a waypoint is put
+#define PIRATE_CREW_WAYPOINT_STEPS 40
+/// How long a waypoint is followed before it's dropped
+#define PIRATE_CREW_WAYPOINT_TIMEOUT (20 SECONDS)
+/// Time between blows on a door
+#define PIRATE_CREW_BREACH_COOLDOWN (1.2 SECONDS)
+/// A door that still stands after this long is given up on
+#define PIRATE_CREW_BREACH_GIVE_UP (30 SECONDS)
+/// And left alone for this long
+#define PIRATE_CREW_BREACH_SKIP_TIME (60 SECONDS)
+/// Per mob, between searches for the door in the way
+#define PIRATE_CREW_BREACH_SEARCH_COOLDOWN (5 SECONDS)
+/// A search looks at no more turfs than this. Two of the largest hulls docked together are about 4500.
+#define PIRATE_CREW_BREACH_SEARCH_LIMIT 6000
+/// How often one pirate may log that it found no way to its quarry
+#define PIRATE_CREW_NO_WAY_LOG_COOLDOWN (30 SECONDS)
+/// A "no path" older than this no longer starts a search
+#define PIRATE_CREW_NO_PATH_WINDOW (3 SECONDS)
+/// After a search finds no way at all, the hunt waits this long before trying the same place again
+#define PIRATE_CREW_UNREACHABLE_BACKOFF (5 SECONDS)
+/// A door that should open for a pirate but stays shut this long while it keeps walking into it is treated as refusing
+#define PIRATE_CREW_STUCK_DOOR_TIME (3 SECONDS)
+/// Bumps further apart than this start the stuck-door clock again
+#define PIRATE_CREW_STUCK_DOOR_RESET (10 SECONDS)
+/// Per mob, between swapping places with an ally
+#define PIRATE_CREW_SWAP_COOLDOWN (1 SECONDS)
+/// Per mob, between "there he is" lines
+#define PIRATE_CREW_SPOT_BARK_MOB (20 SECONDS)
+/// Percent chance a pirate shouts as it reloads (pirate_guns.dm)
+#define PIRATE_CREW_RELOAD_BARK_CHANCE 35
+/// Per crew, between "there he is" lines
+#define PIRATE_CREW_SPOT_BARK_CREW (6 SECONDS)
+/// Per crew, between "into their ship" lines
+#define PIRATE_CREW_CROSS_BARK_CREW (30 SECONDS)
+/// How often a pirate with no target looks around for one
+#define PIRATE_CREW_SCAN_COOLDOWN (1 SECONDS)
+
+// ========== HUMAN SHIP CREWS (faction_pirate_humans.dm, pirate_crew_human.dm) ==========
+// NPC ship crews and their boarders are real human NPCs (voidcrew/modules/human_npcs/). Unit tests
+// can't see these; they use the literals.
+
+/// A crewman who fights hand to hand (ship_crew/var/crew_role); its faction table dresses it from the melee outfits
+#define SHIP_CREW_ROLE_MELEE "melee"
+/// A crewman who fights with a gun; its faction table dresses it from the gunner outfits
+#define SHIP_CREW_ROLE_GUNNER "gunner"
+
+/// Pulls of the trigger left in the volley a human gunner is firing
+#define BB_PIRATE_VOLLEY_LEFT "pirate_volley_left"
+/// world.time a gunner's spin-up or aim ends; a hit before then spoils it
+#define BB_PIRATE_WINDUP_UNTIL "pirate_windup_until"
+/// world.time the door being broken last lost integrity, so a breach that gets somewhere isn't given up on
+#define BB_PIRATE_BREACH_PROGRESS_AT "pirate_breach_progress_at"
+/// The door's integrity when it was last looked at
+#define BB_PIRATE_BREACH_INTEGRITY "pirate_breach_integrity"
+/// The item an elite or boss is using on itself (its stimulant, a flask)
+#define BB_PIRATE_SELF_ITEM "pirate_self_item"
+/// world.time a boss may next drink from its flask
+#define BB_PIRATE_NEXT_DRINK "pirate_next_drink"
+/// world.time a boss gunner may next put its gun to a downed hunter's head
+#define BB_PIRATE_NEXT_EXECUTION "pirate_next_execution"
+
+/// A crew member adrift in space, out of sight of every player, this long is cleaned up (pirate_crew.dm)
+#define PIRATE_CREW_ADRIFT_TIME (2 MINUTES)
+/// A boss gunner waits this long between executions
+#define PIRATE_CREW_EXECUTION_COOLDOWN (60 SECONDS)
+/// A boss with a flask drinks from it no more often than this, and only once it is this hurt
+#define PIRATE_CREW_DRINK_COOLDOWN (20 SECONDS)
+#define PIRATE_CREW_DRINK_HEALTH_SHARE 0.7
+/// Elites' and bosses' toughness by rank (npc_damage_taken). Starting values for the balance pass.
+#define SHIP_CREW_ELITE_DAMAGE_TAKEN 0.8
+#define SHIP_CREW_BOSS_DAMAGE_TAKEN 0.6

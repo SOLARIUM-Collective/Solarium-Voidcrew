@@ -67,7 +67,7 @@
  */
 
 /// Trait source for the traits he applies to himself during a phase transition.
-#define LICH_TRAIT "verdigris_lich"
+#define VERDIGRIS_LICH_TRAIT "verdigris_lich"
 /// Filter key for the phase-transition glow.
 #define LICH_PHASE_FILTER "verdigris_phase_glow"
 
@@ -406,8 +406,12 @@
 /mob/living/basic/lich/proc/register_summon(mob/living/summon)
 	if(QDELETED(summon) || (summon in live_summons))
 		return
+	get_npc_spawn_context()
+	if(!summon.npc_spawn_context)
+		summon.npc_spawn_context = new /datum/npc_spawn_context(src, role = "ordinary")
 	live_summons += summon
 	RegisterSignals(summon, list(COMSIG_QDELETING, COMSIG_LIVING_DEATH), PROC_REF(on_summon_lost))
+	summon.finalize_npc_zone(summon.npc_spawn_context)
 
 /mob/living/basic/lich/proc/on_summon_lost(mob/living/source)
 	SIGNAL_HANDLER
@@ -476,7 +480,7 @@
 /mob/living/basic/lich/proc/enter_phase(new_phase)
 	phase = new_phase
 
-	add_traits(list(TRAIT_GODMODE, TRAIT_IMMOBILIZED), LICH_TRAIT)
+	add_traits(list(TRAIT_GODMODE, TRAIT_IMMOBILIZED), VERDIGRIS_LICH_TRAIT)
 	// Stop him planning while he is staggered, or he casts through his own tell.
 	ai_controller?.PauseAi(phase_transition_time)
 	addtimer(CALLBACK(src, PROC_REF(end_phase_transition)), phase_transition_time, TIMER_UNIQUE|TIMER_OVERRIDE)
@@ -500,7 +504,7 @@
 	grant_school_abilities(new_phase) // ditto
 
 /mob/living/basic/lich/proc/end_phase_transition()
-	remove_traits(list(TRAIT_GODMODE, TRAIT_IMMOBILIZED), LICH_TRAIT)
+	remove_traits(list(TRAIT_GODMODE, TRAIT_IMMOBILIZED), VERDIGRIS_LICH_TRAIT)
 	var/phase_filter = get_filter(LICH_PHASE_FILTER)
 	if(phase_filter)
 		animate(phase_filter)
@@ -620,7 +624,7 @@
 	SIGNAL_HANDLER
 	if(attack_flags & (ATTACKER_STAMINA_ATTACK|ATTACKER_SHOVING))
 		return
-	attacker.adjustFireLoss(15)
+	attacker.adjustFireLoss(npc_zone_damage(15, src))
 	to_chat(attacker, span_warning("The image bursts, and something cold pours down your arm!"))
 
 /mob/living/basic/lich/mirror_image/examine(mob/user)
@@ -691,5 +695,5 @@
 /obj/effect/landmark/lich/summon_spot
 	name = "lich summon spot"
 
-#undef LICH_TRAIT
+#undef VERDIGRIS_LICH_TRAIT
 #undef LICH_PHASE_FILTER

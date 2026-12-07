@@ -304,6 +304,7 @@ Works together with spawning an observer, noted above.
 /*
 This is the proc mobs get to turn into a ghost. Forked from ghostize due to compatibility issues.
 */
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /mob/living/verb/ghost()
 	set category = "OOC"
 	set name = "Ghost"
@@ -315,19 +316,20 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 		if(!HAS_TRAIT(src, TRAIT_CORPSELOCKED)) //corpse-locked have to confirm with the alert below
 			ghostize(TRUE)
 			return TRUE
-	var/response = tgui_alert(usr, "Are you sure you want to ghost? You won't be able to re-enter your body! [get_respawn_notice()]", "Confirm Ghost Observe", list("Ghost", "Stay in Body"))
-	if(response != "Ghost")
+	var/response = tgui_alert(usr, "Вы уверены, что хотите стать призраком? Вы больше не сможете вернуться в своё тело! [get_respawn_notice()]", "Подтверждение наблюдения", list("Стать призраком", "Остаться в теле"))
+	if(response != "Стать призраком")
 		return FALSE//didn't want to ghost after-all
 	ghostize(FALSE) // FALSE parameter is so we can never re-enter our body. U ded.
 	return TRUE
 
+// VOIDCREW EDIT END
 /mob/eye/verb/ghost()
 	set category = "OOC"
-	set name = "Ghost"
-	set desc = "Relinquish your life and enter the land of the dead."
+	set name = "Стать призраком"
+	set desc = "Покинуть жизнь и отправиться в мир мёртвых."
 
-	var/response = tgui_alert(usr, "Are you sure you want to ghost? If you ghost whilst still alive you cannot re-enter your body!", "Confirm Ghost Observe", list("Ghost", "Stay in Body"))
-	if(response != "Ghost")
+	var/response = tgui_alert(usr, "Вы уверены, что хотите стать призраком? Если сделать это при жизни, вернуться в тело будет нельзя!", "Подтверждение наблюдения", list("Стать призраком", "Остаться в теле"))
+	if(response != "Стать призраком")
 		return
 	ghostize(FALSE)
 
@@ -451,6 +453,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	for(var/area/A as anything in get_sorted_areas())
 		if(!(A.area_flags & HIDDEN_AREA))
 			filtered += A
+	filtered = add_trader_outposts_to_ghost_teleport(filtered) // VOIDCREW EDIT ADDITION - trade: list each trader outpost by name
 	var/area/thearea = tgui_input_list(usr, "Area to jump to", "BOOYEA", filtered)
 
 	if(isnull(thearea))
@@ -458,6 +461,16 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	if(!isobserver(usr))
 		to_chat(usr, span_warning("Not when you're not dead!"))
 		return
+	// VOIDCREW EDIT ADDITION START - trade: a trader outpost entry jumps into that outpost
+	if(istype(thearea, /obj/structure/overmap/trader_outpost))
+		var/obj/structure/overmap/trader_outpost/outpost = thearea
+		var/turf/outpost_turf = QDELETED(outpost) ? null : outpost.ghost_teleport_turf()
+		if(!outpost_turf)
+			to_chat(usr, span_warning("No area available."))
+			return
+		usr.abstract_move(outpost_turf)
+		return
+	// VOIDCREW EDIT ADDITION END
 
 	var/list/L = list()
 	for(var/turf/T in get_area_turfs(thearea.type))
@@ -637,8 +650,11 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 		name = real_name
 
 // This is the ghost's follow verb with an argument
-/mob/dead/observer/proc/ManualFollow(atom/movable/target)
-	if (!istype(target) || (is_secret_level(target.z) && !client?.holder))
+// SOL-EDIT START - ManualFollow принимает любой atom, а не только /atom/movable
+// /datum/component/orbiter умеет орбитить и неподвижные цели, а istype() в проверке
+// молча гасил вызовы - кристалл, сингулярность, звезда овермапа, якорь аванпоста
+/mob/dead/observer/proc/ManualFollow(atom/target)
+	if (isnull(target) || (is_secret_level(target.z) && !client?.holder))
 		return
 
 	var/list/icon_dimensions = get_icon_dimensions(target.icon)
@@ -660,6 +676,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 			rot_seg = 36 //360/10 bby, smooth enough aproximation of a circle
 
 	orbit(target,orbitsize, FALSE, 20, rot_seg)
+// SOL-EDIT END
 
 /mob/dead/observer/orbit()
 	setDir(2)//reset dir so the right directional sprites show up
@@ -935,11 +952,13 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	// things buried under other atoms instead of only whatever is on top.
 	// Deliberately skips COMSIG_CLICK_ALT and click_alt() - ghosts look, they don't act.
 	if(SEND_SIGNAL(src, COMSIG_MOB_ALTCLICKON, target) & COMSIG_MOB_CANCEL_CLICKON)
+	// VOIDCREW EDIT START - ghost respawn and interaction integration (voidcrew/edits/mobs/ghost_respawn.dm): preserve respawn notices and validate clicked loot tiles
 		return
 	var/turf/tile = get_turf(target)
 	if(isnull(tile) || isnull(client))
 		return
 	client.loot_panel.open(tile)
+	// VOIDCREW EDIT END
 
 /mob/dead/observer/AltClickSecondaryOn(atom/target)
 	if(client && check_rights_for(client, R_DEBUG))

@@ -36,6 +36,56 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/orange/visible,
 /turf/open/floor/iron/dark,
 /area/shuttle/voidcrew/kilo/engineering/c)
+"bW" = (
+/obj/structure/closet/secure_closet/personal{
+	name = "bestie wardrobe"
+	},
+/obj/effect/turf_decal/trimline/white/filled/line{
+	color = "#ff9ecd";
+	dir = 1
+	},
+/obj/effect/turf_decal/stripes/corner{
+	dir = 1
+	},
+/obj/machinery/light/small{
+	dir = 8
+	},
+/obj/item/gun/energy/e_gun/mini,
+/obj/item/clothing/shoes/sneakers/white,
+/obj/item/clothing/shoes/sneakers/white,
+/obj/item/clothing/shoes/sneakers/white,
+/obj/machinery/firealarm/directional/west,
+/obj/item/clothing/head/costume/kitty,
+/obj/item/clothing/head/costume/kitty,
+/obj/item/toy/plush/carpplushie,
+/turf/open/floor/iron/dollhouse/white,
+/area/shuttle/voidcrew/kilo/dorms/c)
+"cN" = (
+/obj/structure/closet/secure_closet/personal{
+	name = "glitter wardrobe"
+	},
+/obj/effect/turf_decal/trimline/white/filled/line{
+	color = "#ff9ecd";
+	dir = 1
+	},
+/obj/item/gun/energy/e_gun/mini,
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 1
+	},
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 1
+	},
+/obj/item/clothing/suit/hooded/wintercoat/engineering,
+/obj/item/clothing/suit/hooded/wintercoat/engineering,
+/obj/item/clothing/suit/hooded/wintercoat/engineering,
+/obj/item/clothing/suit/hazardvest,
+/obj/item/clothing/suit/hazardvest,
+/obj/item/clothing/suit/hazardvest,
+/obj/item/clothing/head/costume/kitty/genuine,
+/obj/item/toy/plush/moth,
+/obj/machinery/airalarm/directional/south,
+/turf/open/floor/iron/dollhouse/white,
+/area/shuttle/voidcrew/kilo/dorms/c)
 "cT" = (
 /obj/machinery/door/airlock/external{
 	name = "External Freight Airlock"
@@ -91,30 +141,6 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /turf/open/floor/iron/dollhouse/white,
 /area/shuttle/voidcrew/kilo/dorms/c)
-"er" = (
-/obj/structure/closet/secure_closet/personal{
-	name = "bestie wardrobe"
-	},
-/obj/effect/turf_decal/trimline/white/filled/line{
-	color = "#ff9ecd";
-	dir = 1
-	},
-/obj/effect/turf_decal/stripes/corner{
-	dir = 1
-	},
-/obj/machinery/light/small{
-	dir = 8
-	},
-/obj/item/gun/energy/e_gun/mini,
-/obj/item/clothing/shoes/sneakers/white,
-/obj/item/clothing/shoes/sneakers/white,
-/obj/item/clothing/shoes/sneakers/white,
-/obj/machinery/firealarm/directional/west,
-/obj/item/clothing/head/costume/kitty,
-/obj/item/clothing/head/costume/kitty,
-/obj/item/toy/plush/carpplushie,
-/turf/open/floor/iron/dollhouse/white,
-/area/shuttle/voidcrew/kilo/dorms/c)
 "fa" = (
 /obj/effect/turf_decal/trimline/neutral/warning,
 /obj/machinery/door/airlock/shuttle{
@@ -125,6 +151,15 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /turf/open/floor/iron/dollhouse/white,
 /area/shuttle/voidcrew/kilo/dorms/c)
+"fg" = (
+/obj/effect/turf_decal/stripes{
+	dir = 8
+	},
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/turf/open/floor/iron/dollhouse,
+/area/shuttle/voidcrew/kilo/cargo/c)
 "fN" = (
 /obj/effect/turf_decal/stripes{
 	dir = 8
@@ -277,6 +312,14 @@
 "ln" = (
 /turf/closed/wall/mineral/plastitanium/nodiagonal,
 /area/shuttle/voidcrew/kilo/engineering/c)
+"lz" = (
+/obj/modular_map_root/ship_upgrade{
+	footprint = "###/###/#..";
+	key = "kilo_hold"
+	},
+/obj/structure/cable,
+/turf/open/floor/plating,
+/area/shuttle/voidcrew/kilo/cargo/c)
 "lW" = (
 /obj/effect/turf_decal/stripes/corner{
 	dir = 4
@@ -309,6 +352,24 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/iron/dollhouse/white,
 /area/shuttle/voidcrew/kilo/dorms/c)
+"mu" = (
+/obj/effect/turf_decal/bot,
+/obj/effect/turf_decal/stripes/corner{
+	dir = 1
+	},
+/obj/structure/rack,
+/obj/item/storage/toolbox/emergency,
+/obj/machinery/light{
+	dir = 8
+	},
+/obj/item/circuitboard/machine/ore_redemption,
+/obj/item/toy/plush/slimeplushie,
+/obj/machinery/airalarm/directional/west,
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 1
+	},
+/turf/open/floor/iron/dollhouse,
+/area/shuttle/voidcrew/kilo/cargo/c)
 "mU" = (
 /obj/effect/turf_decal/trimline/neutral/warning,
 /obj/machinery/door/airlock/command{
@@ -405,6 +466,22 @@
 	},
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/kilo/cargo/c)
+"rw" = (
+/obj/structure/closet/secure_closet/personal{
+	name = "captain's wardrobe"
+	},
+/obj/item/gun/energy/laser/retro,
+/obj/item/lipstick/random,
+/obj/item/storage/fancy/heart_box,
+/obj/structure/plaque/static_plaque/golden/captain{
+	pixel_x = 32
+	},
+/obj/machinery/status_display/evac{
+	pixel_y = 32
+	},
+/obj/item/pai_card,
+/turf/open/floor/carpet/neon/simple/pink/nodots,
+/area/shuttle/voidcrew/kilo/dorms/c)
 "rB" = (
 /obj/effect/turf_decal/stripes{
 	dir = 4
@@ -494,17 +571,6 @@
 /obj/machinery/power/apc/auto_name/directional/south,
 /turf/open/floor/iron/dark,
 /area/shuttle/voidcrew/kilo/engineering/c)
-"uc" = (
-/obj/effect/turf_decal/trimline/white/filled/line{
-	color = "#ff9ecd";
-	dir = 1
-	},
-/obj/machinery/light/small{
-	dir = 4
-	},
-/obj/machinery/cryopod,
-/turf/open/floor/iron/dollhouse/white,
-/area/shuttle/voidcrew/kilo/dorms/c)
 "ur" = (
 /obj/effect/turf_decal/trimline/neutral/warning,
 /obj/machinery/door/airlock/shuttle{
@@ -557,16 +623,6 @@
 /obj/structure/sign/warning/vacuum/external,
 /turf/closed/wall/mineral/titanium/dollhouse/nodiagonal,
 /area/shuttle/voidcrew/kilo/cargo/mining_dock/c)
-"vB" = (
-/obj/effect/turf_decal/stripes{
-	dir = 8
-	},
-/obj/effect/turf_decal/stripes/corner{
-	dir = 4
-	},
-/obj/structure/cable,
-/turf/open/floor/iron/dollhouse,
-/area/shuttle/voidcrew/kilo/bridge/c)
 "wl" = (
 /obj/effect/turf_decal/stripes{
 	dir = 10
@@ -609,32 +665,6 @@
 	},
 /turf/open/floor/iron/dark,
 /area/shuttle/voidcrew/kilo/engineering/c)
-"yB" = (
-/obj/structure/closet/secure_closet/personal{
-	name = "glitter wardrobe"
-	},
-/obj/effect/turf_decal/trimline/white/filled/line{
-	color = "#ff9ecd";
-	dir = 1
-	},
-/obj/item/gun/energy/e_gun/mini,
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 1
-	},
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 1
-	},
-/obj/item/clothing/suit/hooded/wintercoat/engineering,
-/obj/item/clothing/suit/hooded/wintercoat/engineering,
-/obj/item/clothing/suit/hooded/wintercoat/engineering,
-/obj/item/clothing/suit/hazardvest,
-/obj/item/clothing/suit/hazardvest,
-/obj/item/clothing/suit/hazardvest,
-/obj/item/clothing/head/costume/kitty/genuine,
-/obj/item/toy/plush/moth,
-/obj/machinery/airalarm/directional/south,
-/turf/open/floor/iron/dollhouse/white,
-/area/shuttle/voidcrew/kilo/dorms/c)
 "yM" = (
 /obj/effect/turf_decal/box/corners,
 /obj/effect/turf_decal/box/corners{
@@ -668,16 +698,6 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/orange/visible,
 /turf/open/floor/iron/dark,
 /area/shuttle/voidcrew/kilo/engineering/c)
-"zq" = (
-/obj/effect/turf_decal/stripes{
-	dir = 8
-	},
-/obj/effect/turf_decal/stripes/corner,
-/obj/structure/cable,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/turf/open/floor/iron/dollhouse,
-/area/shuttle/voidcrew/kilo/cargo/mining_dock/c)
 "zD" = (
 /obj/effect/spawner/structure/window/reinforced/shuttle,
 /obj/machinery/door/poddoor{
@@ -764,28 +784,6 @@
 	},
 /turf/open/floor/iron/dark,
 /area/shuttle/voidcrew/kilo/engineering/c)
-"Bo" = (
-/obj/modular_map_root/ship_upgrade{
-	key = "kilo_hold"
-	},
-/obj/structure/cable,
-/turf/open/floor/plating,
-/area/shuttle/voidcrew/kilo/cargo/c)
-"Bp" = (
-/obj/effect/turf_decal/bot,
-/obj/effect/turf_decal/stripes/corner{
-	dir = 1
-	},
-/obj/structure/rack,
-/obj/item/storage/toolbox/emergency,
-/obj/machinery/light{
-	dir = 8
-	},
-/obj/item/circuitboard/machine/ore_redemption,
-/obj/item/toy/plush/slimeplushie,
-/obj/machinery/airalarm/directional/west,
-/turf/open/floor/iron/dollhouse,
-/area/shuttle/voidcrew/kilo/cargo/c)
 "BI" = (
 /obj/effect/spawner/structure/window/reinforced/shuttle,
 /obj/machinery/door/poddoor{
@@ -905,18 +903,6 @@
 	},
 /turf/open/floor/iron/dollhouse,
 /area/shuttle/voidcrew/kilo/bridge/c)
-"Fs" = (
-/obj/effect/turf_decal/stripes{
-	dir = 8
-	},
-/obj/structure/cable,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 8
-	},
-/turf/open/floor/iron/dollhouse,
-/area/shuttle/voidcrew/kilo/cargo/c)
 "FT" = (
 /obj/modular_map_root/ship_upgrade{
 	key = "kilo_dock"
@@ -1005,15 +991,6 @@
 /obj/structure/window/reinforced/plasma/spawner/directional/north,
 /turf/open/floor/plating/airless,
 /area/shuttle/voidcrew/kilo/engineering/c)
-"Jw" = (
-/obj/effect/turf_decal/stripes/corner{
-	dir = 8
-	},
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 1
-	},
-/turf/open/floor/iron/dark,
-/area/shuttle/voidcrew/kilo/engineering/c)
 "Ks" = (
 /obj/effect/turf_decal/stripes/corner,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
@@ -1096,22 +1073,6 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/orange/visible,
 /turf/open/floor/iron/dark,
 /area/shuttle/voidcrew/kilo/engineering/c)
-"Pb" = (
-/obj/structure/closet/secure_closet/personal{
-	name = "captain's wardrobe"
-	},
-/obj/item/gun/energy/laser/retro,
-/obj/item/lipstick/random,
-/obj/item/storage/fancy/heart_box,
-/obj/structure/plaque/static_plaque/golden/captain{
-	pixel_x = 32
-	},
-/obj/machinery/status_display/evac{
-	pixel_y = 32
-	},
-/obj/item/pai_card,
-/turf/open/floor/carpet/neon/simple/pink/nodots,
-/area/shuttle/voidcrew/kilo/dorms/c)
 "Pk" = (
 /obj/modular_map_root/ship_upgrade{
 	key = "kilo_service"
@@ -1182,14 +1143,6 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/iron/dollhouse/white,
 /area/shuttle/voidcrew/kilo/dorms/c)
-"RK" = (
-/obj/structure/ore_box,
-/obj/effect/turf_decal/box/corners{
-	dir = 8
-	},
-/obj/structure/cable,
-/turf/open/floor/iron/dollhouse,
-/area/shuttle/voidcrew/kilo/cargo/c)
 "Sh" = (
 /obj/effect/turf_decal/stripes{
 	dir = 5
@@ -1593,8 +1546,8 @@ oa
 oa
 oa
 oa
-Fs
-Bp
+fg
+mu
 DM
 zV
 CQ
@@ -1640,7 +1593,7 @@ Db
 mo
 oe
 oe
-Bo
+lz
 zV
 CQ
 CQ
@@ -1674,7 +1627,7 @@ Uf
 iJ
 dY
 Rf
-er
+bW
 BI
 aa
 "}
@@ -1689,7 +1642,7 @@ AJ
 Zf
 Qs
 oT
-yB
+cN
 Qs
 aa
 "}
@@ -1747,7 +1700,7 @@ gO
 Qb
 dE
 Qs
-Pb
+rw
 KK
 BI
 aa

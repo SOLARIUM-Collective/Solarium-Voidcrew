@@ -27,6 +27,7 @@
 	///If we can't hold onto anything, how fast do we get pulled away?
 	var/not_clinging_move_delay = 0.2 SECONDS
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/component/shuttle_cling/Initialize(direction)
 	. = ..()
 
@@ -39,27 +40,7 @@
 
 	src.direction = direction
 
-/datum/component/shuttle_cling/RegisterWithParent()
-	. = ..()
-	// Drift may immediately move the parent off transit and delete this component.
-	// Start it only after _JoinParent(), so removal can safely unregister us.
-	ADD_TRAIT(parent, TRAIT_HYPERSPACED, REF(src))
-
-	RegisterSignals(parent, list(COMSIG_MOVABLE_MOVED, COMSIG_MOVABLE_UNBUCKLE, COMSIG_ATOM_NO_LONGER_PULLED), PROC_REF(update_state))
-	RegisterSignal(parent, SIGNAL_REMOVETRAIT(TRAIT_FREE_HYPERSPACE_MOVEMENT), PROC_REF(initialize_loop))
-	RegisterSignal(parent, SIGNAL_ADDTRAIT(TRAIT_FREE_HYPERSPACE_MOVEMENT), PROC_REF(clear_loop))
-
-	//Items have this cool thing where they're first put on the floor if you grab them from storage, and then into your hand, which isn't caught by movement signals that well
-	if(isitem(parent))
-		RegisterSignal(parent, COMSIG_ITEM_PICKUP, PROC_REF(do_remove))
-
-	if(!HAS_TRAIT(parent, TRAIT_FREE_HYPERSPACE_MOVEMENT))
-		initialize_loop()
-	if(QDELETED(src))
-		return
-
-	update_state(parent) //otherwise we'll get moved 1 tile before we can correct ourselves, which isnt super bad but just looks jank
-
+// VOIDCREW EDIT END
 /datum/component/shuttle_cling/proc/initialize_loop()
 	hyperloop = GLOB.move_manager.move(moving = parent, direction = direction, delay = not_clinging_move_delay, subsystem = SShyperspace_drift, priority = MOVEMENT_ABOVE_SPACE_PRIORITY, flags = MOVEMENT_LOOP_NO_DIR_UPDATE|MOVEMENT_LOOP_OUTSIDE_CONTROL)
 	update_state()
@@ -144,10 +125,16 @@
 	return FALSE
 
 ///Launch the atom very hard, away from hyperspace
+// VOIDCREW EDIT START - PR #405: Stop orphaning thrownthing datums on re-throw.
 /datum/component/shuttle_cling/proc/launch_very_hard(atom/movable/byebye)
+	// Every tile of the throw fires COMSIG_MOVABLE_MOVED back into update_state(). The throw already
+	// carries the drift direction for 200 tiles, so a fresh throw per step only replaces it.
+	if(byebye.throwing)
+		return
 	byebye.safe_throw_at(get_edge_target_turf(byebye, direction), 200, 1, spin = TRUE, force = MOVE_FORCE_EXTREMELY_STRONG)
 
 ///Check if we arent just being blocked, and if we are give us some diagonal push so we cant just infinitely cling to the front
+// VOIDCREW EDIT END
 /datum/component/shuttle_cling/proc/update_drift_direction(atom/movable/clinger)
 	var/turf/potential_blocker = get_step(clinger, direction)
 	//We are not being blocked, so just give us cardinal drift

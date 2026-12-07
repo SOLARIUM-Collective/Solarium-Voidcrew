@@ -20,8 +20,16 @@
 			else if(record.recorded_at > existing.recorded_at)
 				record.copy(existing)
 
-/// Physical links stay local even when another ship shares the same z level.
+/// RCD links work across ship boundaries and z levels; machines stay on their own service site.
 /datum/component/remote_materials/check_z_level(obj/silo_to_check = silo)
+	var/atom/device = parent
+	if(istype(device) && istype(device.loc, /obj/machinery/computer/camera_advanced/base_construction/ship/bay))
+		var/obj/machinery/computer/camera_advanced/base_construction/ship/bay/console = device.loc
+		return console.can_link_silo(silo_to_check)
+	if(istype(parent, /obj/item/construction/rcd))
+		var/turf/device_turf = get_turf(parent)
+		var/turf/silo_turf = get_turf(silo_to_check)
+		return device_turf && silo_turf
 	return silo_to_check && same_service_site(parent, silo_to_check)
 
 /// During a shuttle move, room ownership is already authoritative even while

@@ -197,6 +197,7 @@
 	add_filter("emissives", 1, alpha_mask_filter(render_source = OFFSET_RENDER_TARGET(EMISSIVE_RENDER_TARGET, offset), flags = MASK_INVERSE))
 	set_light_cutoff(10)
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /atom/movable/screen/plane_master/rendering_plate/lighting/show_to(mob/mymob)
 	. = ..()
 	if(!.)
@@ -205,8 +206,10 @@
 	// unhide_plane() callsite passes `our_hud?.mymob`, so null gets here for real. Runtiming
 	// would abort whichever loop is walking the plane masters (show_hud(), build_planes_offset(),
 	// the COMSIG_PLANE_OFFSET_INCREASE fanout) and leave planes with no master managing them.
+	// VOIDCREW EDIT START: Guard detached HUD mobs during lighting plate and sight-signal cleanup.
 	if(!istype(mymob))
 		return
+	// VOIDCREW EDIT END
 	// This applies a backdrop to our lighting plane
 	// Why do plane masters need a backdrop sometimes? Read https://secure.byond.com/forum/?post=2141928
 	// Basically, we need something to brighten
@@ -228,15 +231,20 @@
 	offset_change(hud?.current_plane_offset || 0)
 	set_light_cutoff(mymob.lighting_cutoff, mymob.lighting_color_cutoffs)
 
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /atom/movable/screen/plane_master/rendering_plate/lighting/hide_from(mob/oldmob)
 	. = ..()
+	// VOIDCREW EDIT START: Guard detached HUD mobs during lighting plate and sight-signal cleanup.
 	if(istype(oldmob))
 		oldmob.clear_fullscreen("lighting_backdrop_lit_[home.key]#[offset]")
 		oldmob.clear_fullscreen("lighting_backdrop_unlit_[home.key]#[offset]")
+	// VOIDCREW EDIT END
 	var/datum/hud/hud = home.our_hud
 	if(hud)
 		UnregisterSignal(hud, COMSIG_HUD_OFFSET_CHANGED, PROC_REF(on_offset_change))
 
+// VOIDCREW EDIT END
 /atom/movable/screen/plane_master/rendering_plate/lighting/proc/on_offset_change(datum/source, old_offset, new_offset)
 	SIGNAL_HANDLER
 	offset_change(new_offset)
@@ -283,25 +291,33 @@
 	blend_mode = BLEND_MULTIPLY
 	render_relay_planes = list(RENDER_PLANE_GAME)
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /atom/movable/screen/plane_master/rendering_plate/light_mask/show_to(mob/mymob)
 	. = ..()
 	if(!.)
 		return
 	// See the lighting plate above - a null/clientless mob is a supported caller here.
+	// VOIDCREW EDIT START: Guard detached HUD mobs during lighting plate and sight-signal cleanup.
 	if(!istype(mymob))
 		return
+	// VOIDCREW EDIT END
 
 	RegisterSignal(mymob, COMSIG_MOB_SIGHT_CHANGE, PROC_REF(handle_sight), override = TRUE)
 	handle_sight(mymob, mymob.sight, NONE)
 
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /atom/movable/screen/plane_master/rendering_plate/light_mask/hide_from(mob/oldmob)
 	. = ..()
 	var/atom/movable/screen/plane_master/emissive = home.get_plane(GET_NEW_PLANE(RENDER_PLANE_EMISSIVE, offset))
 	emissive.remove_filter("lighting_mask")
 	remove_relay_from(GET_NEW_PLANE(RENDER_PLANE_GAME, offset))
+	// VOIDCREW EDIT START: Guard detached HUD mobs during lighting plate and sight-signal cleanup.
 	if(istype(oldmob))
 		UnregisterSignal(oldmob, COMSIG_MOB_SIGHT_CHANGE)
+	// VOIDCREW EDIT END
 
+// VOIDCREW EDIT END
 /atom/movable/screen/plane_master/rendering_plate/light_mask/proc/handle_sight(datum/source, new_sight, old_sight)
 	// If we can see something that shows "through" blackness, and we can't see turfs, disable our draw to the game plane
 	// And instead mask JUST the overlay lighting plane, since that will look fuckin wrong

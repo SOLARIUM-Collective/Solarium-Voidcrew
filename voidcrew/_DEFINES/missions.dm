@@ -14,13 +14,12 @@
 
 // Default config
 #define DEFAULT_AVAILABLE_MISSIONS 5
+/// Console offers kept in the highest zone band the crew may work in
+#define MISSION_RESERVED_OFFERS 3
 #define DEFAULT_MAX_ACTIVE_MISSIONS 3
 #define DEFAULT_MISSION_DURATION (30 MINUTES)
-/// Board reroll wipes all five offers, so a short cooldown made it free to fish
-/// for the top-paying contract type. Five minutes makes the posted board a hand
-/// you play rather than one you redraw.
-#define MISSION_REFRESH_COOLDOWN (5 MINUTES)
-/// Unaccepted board offers older than this are rotated out by SSmissions
+/// The ship keeps one fixed set of offers until its scheduled refresh.
+#define MISSION_REFRESH_COOLDOWN (20 MINUTES)
 #define MISSION_BOARD_EXPIRY (20 MINUTES)
 
 /**
@@ -98,3 +97,10 @@
 	/obj/effect/zone_mobs/undead = 3,\
 	/obj/effect/zone_mobs/bug = 3,\
 )
+
+/// zone_mobs wave arrivals: a drop pod lands the mob
+#define ZONE_MOBS_ARRIVE_POD "pod"
+/// zone_mobs wave arrivals: the mob digs up out of the ground
+#define ZONE_MOBS_ARRIVE_EMERGE "emerge"
+/// How far a wave's arrivals scatter from the spot that called them
+#define ZONE_MOBS_WAVE_SCATTER 4

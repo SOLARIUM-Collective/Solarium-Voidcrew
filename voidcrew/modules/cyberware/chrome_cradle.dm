@@ -94,8 +94,6 @@
 
 /obj/machinery/chrome_cradle/examine(mob/user)
 	. = ..()
-	. += span_notice("Drag yourself (or a patient) onto the slab to lie back on it. Whoever's on the slab runs their own install; the rig won't take orders from anyone else.")
-	. += span_notice("Tune-ups run [CYBERWARE_TUNEUP_FEE] cr: EMP-scrambled and damaged chrome comes back to spec. Load cash into the slab or pay by ID.")
 	if(loaded_credits)
 		. += span_notice("The slab's cash slot holds <b>[loaded_credits] cr</b>.")
 	if(length(tray))
@@ -206,6 +204,7 @@
 		if(!account.adjust_money(-remainder, "Chrome Cradle: [service_name]"))
 			return FALSE
 	loaded_credits -= from_cash
+	metric_outpost_service("chrome_cradle_service", user, src, fee, 0, service_name, list("from_cash" = from_cash))
 	return TRUE
 
 // ---- Tray --------------------------------------------------------------
@@ -225,6 +224,32 @@
 	playsound(src, 'sound/machines/click.ogg', 40, TRUE)
 	SStgui.update_uis(src)
 
+// ---- Arm choice --------------------------------------------------------
+
+/**
+ * Seats an uninstalled arm housing on the patient's free arm when its own arm
+ * already holds one of the same kind, so a second Widowline goes on the other
+ * arm instead of racking the first. Starts from the housing's own arm every
+ * time, so a housing the cradle moved once doesn't stay moved for the next
+ * patient. With both arms taken (or no free arm to take it), it stays on its
+ * own arm and replaces as before. Cradle only: surgery picks its arm by
+ * the surgeon's target zone (pre_surgical_insertion()).
+ */
+/obj/machinery/chrome_cradle/proc/pick_cradle_arm(obj/item/organ/ware, mob/living/carbon/patient)
+	if(!istype(ware, /obj/item/organ/cyberimp/arm/toolkit/cyberware) || ware.owner || !istype(patient))
+		return
+	var/home_zone = initial(ware.zone)
+	var/other_zone = home_zone == BODY_ZONE_R_ARM ? BODY_ZONE_L_ARM : BODY_ZONE_R_ARM
+	if(!length(ware.valid_zones) || !ware.valid_zones[home_zone] || !ware.valid_zones[other_zone])
+		return
+	var/target_zone = home_zone
+	var/obj/item/organ/home_incumbent = patient.get_organ_slot(ware.valid_zones[home_zone])
+	if(home_incumbent && home_incumbent.type == ware.type \
+		&& !patient.get_organ_slot(ware.valid_zones[other_zone]) && patient.get_bodypart(other_zone))
+		target_zone = other_zone
+	if(ware.zone != target_zone)
+		ware.swap_zone(target_zone)
+
 // ---- Sequences ---------------------------------------------------------
 
 /**
@@ -235,10 +260,17 @@
  */
 /obj/machinery/chrome_cradle/proc/begin_install(obj/item/organ/ware)
 	var/mob/living/carbon/patient = occupant
+	if(!istype(patient) || QDELETED(ware))
+		return
+	var/datum/component/cyberware/chrome = ware.GetComponent(/datum/component/cyberware)
+	if(!chrome)
+		return
+	pick_cradle_arm(ware, patient)
+	if(!cyberware_insert_check(ware, patient))
+		return
 	if(ware.loc != src && !patient.transferItemToLoc(ware, src))
 		balloon_alert(patient, "[ware.name] is stuck to you!")
 		return
-	var/datum/component/cyberware/chrome = ware.GetComponent(/datum/component/cyberware)
 	busy = TRUE
 	busy_action = "install"
 	busy_ware = ware
@@ -256,6 +288,8 @@
 /// on the marked stage a spark shower plus Splice's mid-line.
 /obj/machinery/chrome_cradle/proc/run_sequence_stage(mid_stage = FALSE)
 	playsound(src, 'sound/effects/servostep.ogg', 60, TRUE)
+	// The rig's arms move on the beat (cyberware_anim2.dm).
+	rig_beat(mid_stage)
 	var/mob/living/patient = occupant
 	if(istype(patient))
 		patient.do_jitter_animation(60)
@@ -281,8 +315,20 @@
 	var/datum/component/cyberware/chrome = ware.GetComponent(/datum/component/cyberware)
 	if(!chrome)
 		return
+	// The arms may have changed during the sequence; choose again before the recheck.
+	pick_cradle_arm(ware, patient)
+	// Recheck the final set after the sequence delay, while every incumbent is
+	// still installed. An intervening install or lost Governor must not evict it.
+	if(!cyberware_insert_check(ware, patient))
+		tray |= ware
+		balloon_alert(patient, "install refused!")
+		playsound(src, 'sound/machines/scanner/scanbuzz.ogg', 40, TRUE)
+		wake_patient(patient)
+		SStgui.update_uis(src)
+		return
 	// Same-slot incumbents come out into the tray first, never the floor.
-	for(var/obj/item/organ/incumbent in ware.cyberware_get_incumbents(patient))
+	var/list/incumbents = ware.cyberware_get_incumbents(patient)
+	for(var/obj/item/organ/incumbent in incumbents)
 		incumbent.Remove(patient, special = TRUE)
 		incumbent.forceMove(src)
 		tray += incumbent
@@ -290,12 +336,19 @@
 	tray -= ware
 	chrome.grant_install_context(patient)
 	if(!ware.Insert(patient))
-		tray += ware
+		chrome.clear_install_context()
+		// Preserve the old installation even if a later insertion gate refuses.
+		for(var/obj/item/organ/incumbent in incumbents)
+			if(!QDELETED(incumbent) && incumbent.Insert(patient, special = TRUE))
+				tray -= incumbent
+		tray |= ware
 		balloon_alert(patient, "install refused!")
 		playsound(src, 'sound/machines/scanner/scanbuzz.ogg', 40, TRUE)
 		wake_patient(patient)
+		SStgui.update_uis(src)
 		return
 	do_sparks(3, FALSE, src)
+	rig_boot_fx(patient)
 	patient.flash_act(visual = 1)
 	if(chrome.tier >= CYBERWARE_TIER_4)
 		visible_message(span_notice("The parlor's neon stutters as the rig pulls the current it needs."))
@@ -349,6 +402,7 @@
 	for(var/timer in stage_timers)
 		deltimer(timer)
 	stage_timers.Cut()
+	rig_stop()
 	busy = FALSE
 	busy_action = null
 	busy_ware = null
@@ -387,7 +441,7 @@
 	if(any_repairable)
 		return null
 	if(only_brownout && length(installed))
-		return "That chrome is browned out, not broken. Shed some load instead."
+		return "That chrome is browned out, not broken."
 	return "Nothing needs a tune-up."
 
 /obj/machinery/chrome_cradle/proc/try_tune_up(mob/living/carbon/patient)
@@ -641,13 +695,13 @@
 	else
 		projected_load += chrome.chrome_load
 		projected_capacity += chrome.capacity_bonus
+		// Show the arm the install would actually use (an uninstalled housing only).
+		pick_cradle_arm(selected_ware, patient)
 		for(var/obj/item/organ/incumbent in selected_ware.cyberware_get_incumbents(patient))
 			evicts += incumbent.name
+			projected_load -= get_installed_capacity_cost(incumbent)
 			var/datum/component/cyberware/incumbent_chrome = incumbent.GetComponent(/datum/component/cyberware)
-			if(!incumbent_chrome)
-				continue
-			projected_load -= incumbent_chrome.chrome_load
-			projected_capacity -= incumbent_chrome.capacity_bonus
+			projected_capacity -= incumbent_chrome?.capacity_bonus
 	return list(
 		"load" = projected_load,
 		"capacity" = projected_capacity,
@@ -682,6 +736,7 @@
 	data["load"] = has_patient ? get_chrome_load(patient) : 0
 	data["capacity"] = has_patient ? get_chrome_capacity(patient) : 0
 	data["brownout"] = has_patient && get_chrome_load(patient) > get_chrome_capacity(patient)
+	data["load_segments"] = has_patient ? get_neural_load_segments(patient) : list()
 	data["tuneup_denial"] = has_patient ? get_tuneup_denial(patient) : "No chrome installed."
 
 	// Settle the highlight before anything renders off it: the piece may have
@@ -697,6 +752,8 @@
 	data["projection"] = build_projection(patient, selected_ware ? available[selected_ware] : null)
 	data["ink"] = build_ink_data(patient)
 	data["tray_count"] = length(tray)
+	// Tutorial checklist: the Get it installed step pulses the part to pick, then Install.
+	data["tutorial_focus"] = tutorial_ui_focus(user, "cradle")
 	return data
 
 /obj/machinery/chrome_cradle/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
@@ -758,6 +815,7 @@
 			if(!ware.GetComponent(/datum/component/cyberware))
 				balloon_alert(patient, "not chrome!")
 				return TRUE
+			pick_cradle_arm(ware, patient)
 			if(!cyberware_insert_check(ware, patient, feedback_to = patient))
 				return TRUE
 			begin_install(ware)
@@ -786,6 +844,13 @@
 			return TRUE
 
 	return TRUE
+
+// ---- Ship saves ---------------------------------------------------------
+
+// A cradle belongs to a parlor. A saved hull must never rebuild one (an admin test kit can
+// drop one on a ship), or every load would hand that ship a free operating slab.
+/obj/machinery/chrome_cradle/checkpoint_type()
+	return null
 
 // ---- Outpost aggression ------------------------------------------------
 

@@ -1,0 +1,48 @@
+{
+ "hulls": {},
+ "modules": {
+  "phalanx/phalanx_armory_post.dmm": {
+   "connector": [
+    1,
+    1
+   ],
+   "height": 4,
+   "png": "phalanx_phalanx_armory_post.png",
+   "src_md5": "656238e9d5ebd28b2d0d73b342e8f620",
+   "themes": {
+    "hearth": {
+     "connector": [
+      1,
+      1
+     ],
+     "height": 4,
+     "png": "phalanx_phalanx_armory_post_hearth.png",
+     "src_md5": "a343c6e31aac504808f3bc9670b740b8",
+     "width": 6
+    },
+    "springs": {
+     "connector": [
+      1,
+      1
+     ],
+     "height": 4,
+     "png": "phalanx_phalanx_armory_post_springs.png",
+     "src_md5": "fa4d969daf4972c152b2f749eec978db",
+     "width": 6
+    },
+    "verdant": {
+     "connector": [
+      1,
+      1
+     ],
+     "height": 4,
+     "png": "phalanx_phalanx_armory_post_verdant.png",
+     "src_md5": "d62b63d17cb196597231ebd9038f684b",
+     "width": 6
+    }
+   },
+   "width": 6
+  }
+ },
+ "tile_px": 32
+}

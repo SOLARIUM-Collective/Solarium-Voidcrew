@@ -61,7 +61,13 @@
 				addtimer(CALLBACK(user, TYPE_PROC_REF(/atom, add_atom_colour), (i % 2)? "#a245bb" : "#7a7d82", ADMIN_COLOUR_PRIORITY), i)
 			addtimer(CALLBACK(src, PROC_REF(manual_suicide), user), 101)
 			return MANUAL_SUICIDE
-		if(SKILL_LEVEL_LEGENDARY to INFINITY) //Holy shit, look at that janny go!
+		// SOLARIUM EDIT START: preserve the level-seven tier in both skill systems.
+#ifdef ASTRAMILITARUM
+		if(SKILL_LEVEL_GRANDMASTER to INFINITY) //Holy shit, look at that janny go!
+#else
+		if(SKILL_LEVEL_LEGENDARY to INFINITY)
+#endif
+		// SOLARIUM EDIT END
 			user.visible_message(span_suicide("[user] is putting \the [src] in [user.p_their()] mouth and has epically become one with the janicart, and they're even in overdrive mode! It looks like [user.p_theyre()] trying to commit suicide!"))
 			user.AddElement(/datum/element/cleaning)
 			playsound(src, 'sound/effects/magic/lightning_chargeup.ogg', 50, TRUE, -1)
@@ -75,7 +81,13 @@
 	if(user)
 		user.remove_atom_colour(ADMIN_COLOUR_PRIORITY)
 		user.visible_message(span_suicide("[user] forgot [user.p_they()] isn't actually a janicart! That's a paddlin'!"))
-		if(user.mind?.get_skill_level(/datum/skill/cleaning) >= SKILL_LEVEL_LEGENDARY) //Janny janny janny janny janny
+		// SOLARIUM EDIT START: select the matching level-seven threshold.
+#ifdef ASTRAMILITARUM
+		if(user.mind?.get_skill_level(/datum/skill/cleaning) >= SKILL_LEVEL_GRANDMASTER) //Janny janny janny janny janny
+#else
+		if(user.mind?.get_skill_level(/datum/skill/cleaning) >= SKILL_LEVEL_LEGENDARY)
+#endif
+		// SOLARIUM EDIT END
 			playsound(src, 'sound/effects/adminhelp.ogg', 50, TRUE, -1)
 		user.adjustOxyLoss(200)
 		user.death(FALSE)

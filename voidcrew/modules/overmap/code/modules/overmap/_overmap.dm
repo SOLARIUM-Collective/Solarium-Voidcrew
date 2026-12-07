@@ -1,3 +1,6 @@
+/// Includes hidden contacts and ships nested inside other contacts.
+GLOBAL_LIST_EMPTY(overmap_objects)
+
 /obj/structure/overmap
 	name = "overmap object"
 	desc = "An unknown celestial object."
@@ -15,8 +18,8 @@
 	///List of other overmap objects in the same tile
 	var/list/close_overmap_objects
 	var/surveyed = FALSE
-	/// Research points (and credits) an orbital survey of this object banks, before the
-	/// first-survey bonus and console tier multipliers (see survey_computer.dm
+	/// Research points an orbital survey of this object banks, before console tier,
+	/// target zone and remote-storm multipliers (see survey_computer.dm
 	/// get_survey_value). Set it on the family's base type and every subtype inherits it,
 	/// so storm severities, planet terrains and star classes are all worth what their
 	/// family is worth. 0 is "nothing to learn here" - the default for everything that
@@ -113,7 +116,20 @@
  * unloaded sites both answer null.
  */
 /obj/structure/overmap/proc/get_interior_footprint()
+	RETURN_TYPE(/datum/map_footprint)
 	return null
+
+/// Whether a visitor is inside this site or one of its elevator-connected hangars.
+/// Reservations can share z-levels, so each part must use its own bounds.
+/obj/structure/overmap/proc/contains_site_turf(turf/location)
+	if(!location)
+		return FALSE
+	if(get_interior_footprint()?.contains_turf(location))
+		return TRUE
+	for(var/datum/outpost_berth/berth as anything in berths)
+		if(berth?.contains_turf(location))
+			return TRUE
+	return FALSE
 
 /**
  * Standard response to a site load that was refused for want of MAP VOLUME rather than
@@ -184,6 +200,7 @@
 
 /obj/structure/overmap/Initialize(mapload)
 	. = ..()
+	GLOB.overmap_objects += src
 	if(isnull(display_name))
 		display_name = name
 	var/static/list/loc_connections = list(
@@ -192,21 +209,30 @@
 	)
 	AddElement(/datum/element/connect_loc, loc_connections)
 
-// ===== COMBAT TARGET API =====
-// Ship weapons historically targeted only ships; these hooks let other overmap
-// objects (raidable player outposts) opt in. See voidcrew/modules/ship_combat.
+/obj/structure/overmap/Destroy()
+	GLOB.overmap_objects -= src
+	for(var/obj/structure/overmap/other as anything in close_overmap_objects)
+		LAZYREMOVE(other.close_overmap_objects, src)
+	close_overmap_objects = null
+	return ..()
 
-/// Notification hook used by combat/docking systems. Ships notify their crew,
-/// player outposts their occupants and owner. No-op by default.
+// ===== NOTIFICATIONS =====
+
+/// Notification hook used by combat, docking and service systems. Ships notify their
+/// crew, player outposts their occupants and owner. No-op by default.
 /obj/structure/overmap/proc/ship_notify(message, category = "ALERT", alert_level = SHIP_NOTIFY_NOTICE, sound_file = null, volume = 100)
 	return
+
+// ===== COMBAT TARGET API =====
+// Hooks ship weapons use on their target. See voidcrew/modules/ship_combat.
+// Only ships override these (ship.dm); nothing else can be a combat target.
 
 /// Whether ship weapons may acquire a lock on this object
 /obj/structure/overmap/proc/is_combat_targetable()
 	return FALSE
 
 /// Areas that scope combat sounds/shakes/camera static to the target.
-/// Null means "don't filter", correct for targets that own their whole z-level.
+/// Null means "don't filter".
 /obj/structure/overmap/proc/get_combat_target_areas()
 	return null
 
@@ -451,3 +477,32 @@
 			for(var/atom/movable/screen/parallax_layer/layer as anything in C.overmap_parallax_layers)
 				if(layer.scroll_loops)
 					update_parallax_motionblur(C, layer, C.parallax_movedir, scroll_transform)
+/obj/structure/overmap/proc/get_docking_ships()
+	var/list/ships = list()
+	// Include contents as well as the simulation registry during docking transitions.
+	for(var/obj/structure/overmap/ship/ship as anything in (SSovermap.simulated_ships | contents))
+		if(!istype(ship) || QDELETED(ship) || ship == src)
+			continue
+		if(ship.docked == src || ship.loc == src || ship.pending_dock_target == src)
+			ships += ship
+	return ships
+
+/// Shared by teardown guards and the admin view, so the explanation matches the gate.
+/obj/structure/overmap/proc/get_docking_blocker()
+	for(var/obj/structure/overmap/ship/ship as anything in get_docking_ships())
+		if(ship.admin_operation == "delete")
+			return "[ship.name] is being deleted. Wait for removal to finish."
+		switch(ship.presence_at(src))
+			if("Departing")
+				return "[ship.name] is departing. Wait for it to leave."
+			if("Arriving")
+				return "[ship.name] is arriving. Wait for docking to finish, then move or delete the ship."
+		return "[ship.name] is docked here. Move or delete the ship first."
+	return null
+
+/obj/structure/overmap/ship/proc/presence_at(obj/structure/overmap/site)
+	if(state == OVERMAP_SHIP_UNDOCKING)
+		return "Departing"
+	if(state == OVERMAP_SHIP_DOCKING || (pending_dock_target == site && docked != site && loc != site))
+		return "Arriving"
+	return "Docked"

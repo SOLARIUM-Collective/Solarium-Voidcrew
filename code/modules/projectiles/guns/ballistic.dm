@@ -99,6 +99,16 @@
 	var/recent_rack = 0
 	///Whether the gun can be tacloaded by slapping a fresh magazine directly on it
 	var/tac_reloads = TRUE //Snowflake mechanic no more.
+	///How long it takes to insert or swap a magazine by hand
+// SOLARIUM EDIT START: time magazine reloads and apply optional shooting proficiency.
+	var/magazine_reload_delay = 2 SECONDS
+	///How long it takes to manually remove a magazine
+	var/magazine_eject_delay = 2 SECONDS
+	///How long a tactical reload takes. Double-clicking the gun with a spare magazine in the other hand throws the old magazine away and is faster.
+	var/tactical_reload_delay = 1 SECONDS
+	///Token used to make sure an older reload cannot finish after a newer one has started
+	var/reload_token = 0
+// SOLARIUM EDIT END
 	///Whether we need to hold the gun in our off-hand to load it. FALSE means we can load it literally anywhere. Important for weapons like bows.
 	var/must_hold_to_load = FALSE
 	///Whether the gun can be sawn off by sawing tools
@@ -175,11 +185,11 @@
 	if(suppressed)
 		playsound(src, suppressed_sound, suppressed_volume, vary_fire_sound, ignore_walls = FALSE, extrarange = SILENCED_SOUND_EXTRARANGE, falloff_distance = 0)
 		if(play_click && click_on_low_ammo)
-			playsound(src, 'sound/items/weapons/gun/general/ballistic_click.ogg', suppressed_volume, vary_fire_sound, ignore_walls = FALSE, extrarange = SILENCED_SOUND_EXTRARANGE, falloff_distance = 0, frequency = click_frequency_to_use)
+			playsound(src, 'sound/items/weapons/gun/general/ballistic_click.ogg', suppressed_volume, TRUE, ignore_walls = FALSE, extrarange = SILENCED_SOUND_EXTRARANGE, falloff_distance = 0, frequency = click_frequency_to_use) // VOIDCREW EDIT CHANGE - gun_feel: powder guns no longer vary their shot (voidcrew/modules/gun_feel/sounds.dm), but the low-ammo click keeps its rising pitch. ORIGINAL vary arg: vary_fire_sound
 	else
 		playsound(src, fire_sound, fire_sound_volume, vary_fire_sound)
 		if(play_click && click_on_low_ammo)
-			playsound(src, 'sound/items/weapons/gun/general/ballistic_click.ogg', fire_sound_volume, vary_fire_sound, frequency = click_frequency_to_use)
+			playsound(src, 'sound/items/weapons/gun/general/ballistic_click.ogg', fire_sound_volume, TRUE, frequency = click_frequency_to_use) // VOIDCREW EDIT CHANGE - gun_feel: powder guns no longer vary their shot (voidcrew/modules/gun_feel/sounds.dm), but the low-ammo click keeps its rising pitch. ORIGINAL vary arg: vary_fire_sound
 
 
 /**
@@ -270,19 +280,26 @@
 	else
 		..()
 
-/obj/item/gun/ballistic/proc/burst_select()
-	var/mob/living/carbon/human/user = usr
+/obj/item/gun/ballistic/proc/burst_select(mob/living/user = null)
+	if(isnull(user))
+		user = usr
+	if(!ismob(user))
+		user = null
+
 	burst_fire_selection = !burst_fire_selection
 	if(!burst_fire_selection)
 		burst_size = 1
 		fire_delay = 0
-		balloon_alert(user, "switched to semi-automatic")
+		if(user)
+			balloon_alert(user, "switched to semi-automatic")
 	else
 		burst_size = initial(burst_size)
 		fire_delay = initial(fire_delay)
-		balloon_alert(user, "switched to [burst_size]-round burst")
+		if(user)
+			balloon_alert(user, "switched to [burst_size]-round burst")
 
-	playsound(user, 'sound/items/weapons/empty.ogg', 100, TRUE)
+	if(user)
+		playsound(user, 'sound/items/weapons/empty.ogg', 100, TRUE)
 	update_appearance()
 	update_item_action_buttons()
 
@@ -489,6 +506,165 @@
 		balloon_alert(user, "[magazine_wording] unloaded")
 	update_appearance()
 
+///Starts a timed manual magazine removal. Returns TRUE if the action was handled.
+// SOLARIUM EDIT START: time magazine reloads and apply optional shooting proficiency.
+/obj/item/gun/ballistic/proc/start_magazine_eject(mob/living/user)
+	if(!user || internal_magazine || !magazine)
+		return FALSE
+
+	var/eject_key = "magazine_eject_[REF(src)]"
+	if(LAZYACCESS(user.do_afters, eject_key))
+		return TRUE
+
+	var/obj/item/ammo_box/magazine/expected_magazine = magazine
+	var/token = ++reload_token
+	var/eject_time = magazine_eject_delay
+#ifdef ASTRAMILITARUM
+	eject_time = astramilitarum_get_magazine_eject_delay(user, eject_time)
+#endif
+	if(!do_after(
+		user,
+		eject_time,
+		src,
+		timed_action_flags = IGNORE_USER_LOC_CHANGE,
+		extra_checks = CALLBACK(src, PROC_REF(can_finish_magazine_eject), token, user, expected_magazine),
+		interaction_key = eject_key,
+	))
+		return TRUE
+	if(!can_finish_magazine_eject(token, user, expected_magazine))
+		return TRUE
+	eject_magazine(user)
+	return TRUE
+
+///Checks that nothing invalidated the manual magazine removal while it was running.
+/obj/item/gun/ballistic/proc/can_finish_magazine_eject(token, mob/living/user, obj/item/ammo_box/magazine/expected_magazine)
+	if(token != reload_token || QDELETED(user) || QDELETED(expected_magazine))
+		return FALSE
+	if(magazine != expected_magazine || !user.is_holding(src))
+		return FALSE
+	return TRUE
+
+///Returns the compatible magazine held in the user's other hand, if there is one.
+/obj/item/gun/ballistic/proc/get_spare_magazine(mob/living/user)
+	var/obj/item/other_hand = user.get_inactive_held_item()
+	if(other_hand == src)
+		other_hand = user.get_active_held_item()
+	if(istype(other_hand, accepted_magazine_type))
+		return other_hand
+	return null
+
+///Starts a regular, slower magazine swap. Returns an ITEM_INTERACT_* flag.
+/obj/item/gun/ballistic/proc/start_magazine_reload(mob/living/user, obj/item/ammo_box/magazine/new_mag)
+	if(!istype(new_mag, accepted_magazine_type))
+		balloon_alert(user, "[new_mag.name] doesn't fit!")
+		return ITEM_INTERACT_FAILURE
+	if(internal_magazine || !user.is_holding(new_mag))
+		return ITEM_INTERACT_FAILURE
+	if(magazine && !tac_reloads)
+		balloon_alert(user, "already loaded!")
+		return ITEM_INTERACT_FAILURE
+
+	var/reload_key = "magazine_reload_[REF(src)]"
+	if(LAZYACCESS(user.do_afters, reload_key))
+		return ITEM_INTERACT_SUCCESS
+	//A tactical reload is already underway, don't let an extra click cancel it.
+	if(LAZYACCESS(user.do_afters, "tactical_reload_[REF(src)]"))
+		return ITEM_INTERACT_SUCCESS
+
+	var/obj/item/ammo_box/magazine/expected_magazine = magazine
+	var/token = ++reload_token
+	var/reload_time = magazine_reload_delay
+#ifdef ASTRAMILITARUM
+	reload_time = astramilitarum_get_reload_delay(user, reload_time)
+#endif
+	SEND_SIGNAL(user, COMSIG_MOB_GUN_RELOAD_START, src)
+	if(!do_after(
+		user,
+		reload_time,
+		src,
+		extra_checks = CALLBACK(src, PROC_REF(can_finish_magazine_reload), token, user, new_mag, expected_magazine),
+		interaction_key = reload_key,
+	))
+		return ITEM_INTERACT_SUCCESS
+	if(!can_finish_magazine_reload(token, user, new_mag, expected_magazine))
+		return ITEM_INTERACT_SUCCESS
+	finish_magazine_reload(user, new_mag)
+	return ITEM_INTERACT_SUCCESS
+
+///Checks that nothing invalidated the regular reload while it was running.
+/obj/item/gun/ballistic/proc/can_finish_magazine_reload(token, mob/living/user, obj/item/ammo_box/magazine/new_mag, obj/item/ammo_box/magazine/expected_magazine)
+	if(token != reload_token || QDELETED(user) || QDELETED(new_mag))
+		return FALSE
+	if(magazine != expected_magazine || !user.is_holding(new_mag))
+		return FALSE
+	return TRUE
+
+///Performs the actual magazine swap after the regular reload delay.
+/obj/item/gun/ballistic/proc/finish_magazine_reload(mob/living/user, obj/item/ammo_box/magazine/new_mag)
+	if(magazine)
+		eject_magazine(user, FALSE, new_mag)
+	else
+		insert_magazine(user, new_mag)
+
+///Starts a tactical reload: the old magazine is thrown away and the fresh one is inserted faster.
+/obj/item/gun/ballistic/proc/start_tactical_reload(mob/living/user, obj/item/ammo_box/magazine/new_mag)
+	if(internal_magazine || !tac_reloads || !istype(new_mag, accepted_magazine_type))
+		return FALSE
+	if(!user.is_holding(src) || !user.is_holding(new_mag) || new_mag == magazine)
+		return FALSE
+
+	var/tactical_key = "tactical_reload_[REF(src)]"
+	if(LAZYACCESS(user.do_afters, tactical_key))
+		return FALSE
+
+	var/obj/item/ammo_box/magazine/expected_magazine = magazine
+	//Invalidates any slower reload that is still in progress.
+	var/token = ++reload_token
+	var/tactical_time = tactical_reload_delay
+#ifdef ASTRAMILITARUM
+	tactical_time = astramilitarum_get_tactical_reload_delay(user, tactical_time)
+#endif
+	SEND_SIGNAL(user, COMSIG_MOB_GUN_RELOAD_START, src)
+	if(!do_after(
+		user,
+		tactical_time,
+		src,
+		extra_checks = CALLBACK(src, PROC_REF(can_finish_tactical_reload), token, user, new_mag, expected_magazine),
+		interaction_key = tactical_key,
+	))
+		return FALSE
+	if(!can_finish_tactical_reload(token, user, new_mag, expected_magazine))
+		return FALSE
+	finish_tactical_reload(user, new_mag)
+	return TRUE
+
+///Checks that nothing invalidated the tactical reload while it was running.
+/obj/item/gun/ballistic/proc/can_finish_tactical_reload(token, mob/living/user, obj/item/ammo_box/magazine/new_mag, obj/item/ammo_box/magazine/expected_magazine)
+	if(token != reload_token || QDELETED(user) || QDELETED(new_mag))
+		return FALSE
+	if(magazine != expected_magazine || !user.is_holding(src) || !user.is_holding(new_mag))
+		return FALSE
+	return TRUE
+
+///Performs the actual tactical reload after the delay.
+/obj/item/gun/ballistic/proc/finish_tactical_reload(mob/living/user, obj/item/ammo_box/magazine/new_mag)
+	if(magazine)
+		var/obj/item/ammo_box/magazine/old_magazine = magazine
+		magazine = null
+		if(bolt_type == BOLT_TYPE_OPEN)
+			chambered = null
+		playsound(src, old_magazine.ammo_count() ? eject_sound : eject_empty_sound, eject_sound_volume, eject_sound_vary)
+		old_magazine.forceMove(drop_location())
+		old_magazine.update_appearance()
+		old_magazine.throw_at(get_edge_target_turf(old_magazine, pick(GLOB.alldirs)), rand(2, 4), 2)
+	if(!insert_magazine(user, new_mag, FALSE))
+		update_appearance()
+		return FALSE
+	balloon_alert(user, "[magazine_wording] swapped")
+	update_appearance()
+	return TRUE
+// SOLARIUM EDIT END
+
 /obj/item/gun/ballistic/can_shoot()
 	return chambered?.loaded_projectile
 
@@ -498,13 +674,10 @@
 		return
 
 	if (!internal_magazine && istype(tool, /obj/item/ammo_box/magazine))
-		if (!magazine)
-			insert_magazine(user, tool)
-			return ITEM_INTERACT_SUCCESS
-
-		if (tac_reloads)
-			eject_magazine(user, FALSE, tool)
-			return ITEM_INTERACT_SUCCESS
+// SOLARIUM EDIT START: time magazine reloads and apply optional shooting proficiency.
+		if (!magazine || tac_reloads)
+			return start_magazine_reload(user, tool)
+// SOLARIUM EDIT END
 
 		balloon_alert(user, "already loaded!")
 		return ITEM_INTERACT_FAILURE
@@ -639,14 +812,18 @@
 //ATTACK HAND IGNORING PARENT RETURN VALUE
 /obj/item/gun/ballistic/attack_hand(mob/user, list/modifiers)
 	if(!internal_magazine && loc == user && user.is_holding(src) && magazine)
-		eject_magazine(user)
+// SOLARIUM EDIT START: time magazine reloads and apply optional shooting proficiency.
+		start_magazine_eject(user)
+// SOLARIUM EDIT END
 		return
 	return ..()
 
 /obj/item/gun/ballistic/attack_self(mob/living/user)
 	if(!internal_magazine && magazine)
 		if(!magazine.ammo_count())
-			eject_magazine(user)
+// SOLARIUM EDIT START: time magazine reloads and apply optional shooting proficiency.
+			start_magazine_eject(user)
+// SOLARIUM EDIT END
 			return
 	if(bolt_type == BOLT_TYPE_NO_BOLT)
 		unload_ammo(user)
@@ -660,15 +837,36 @@
 	rack(user)
 	return
 
+// SOLARIUM EDIT START: time magazine reloads and apply optional shooting proficiency.
+/obj/item/gun/ballistic/DblClick(location, control, params)
+	if(!isliving(usr) || internal_magazine || !tac_reloads)
+		return ..()
+	var/mob/living/user = usr
+	if(!user.is_holding(src))
+		return ..()
+	var/obj/item/ammo_box/magazine/new_mag = get_spare_magazine(user)
+	if(!new_mag)
+		return ..()
+	start_tactical_reload(user, new_mag)
+// SOLARIUM EDIT END
+
 /obj/item/gun/ballistic/proc/unload_ammo(mob/living/user, forced = FALSE)
-	var/num_unloaded = 0
 	var/turf/drop_turf = get_turf(drop_location())
+	// SOLARIUM EDIT START: return unloaded rounds as stacks.
+#ifdef ASTRAMILITARUM
+	var/num_unloaded = ammo_stacks_to_hand(get_ammo_list(FALSE), user, src)
+	if(num_unloaded && drop_turf && is_station_level(drop_turf.z))
+		SSblackbox.record_feedback("tally", "station_mess_created", num_unloaded, cartridge_wording)
+#else
+	var/num_unloaded = 0
 	for(var/obj/item/ammo_casing/casing as anything in get_ammo_list(FALSE))
 		casing.forceMove(drop_location())
 		casing.bounce_away(FALSE, NONE)
 		num_unloaded++
 		if(drop_turf && is_station_level(drop_turf.z))
 			SSblackbox.record_feedback("tally", "station_mess_created", 1, casing.name)
+#endif
+	// SOLARIUM EDIT END
 
 	if (!num_unloaded)
 		if (!forced)

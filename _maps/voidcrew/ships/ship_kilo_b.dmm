@@ -78,16 +78,6 @@
 /obj/machinery/power/apc/auto_name/directional/north,
 /turf/open/floor/wood/large,
 /area/shuttle/voidcrew/kilo/bridge/b)
-"eN" = (
-/obj/effect/turf_decal/stripes{
-	dir = 8
-	},
-/obj/effect/turf_decal/stripes/corner{
-	dir = 4
-	},
-/obj/structure/cable,
-/turf/open/floor/wood/large,
-/area/shuttle/voidcrew/kilo/bridge/b)
 "eQ" = (
 /obj/structure/table,
 /obj/machinery/button/door{
@@ -147,6 +137,14 @@
 	},
 /turf/open/floor/wood/large,
 /area/shuttle/voidcrew/kilo/bridge/b)
+"gq" = (
+/obj/modular_map_root/ship_upgrade{
+	footprint = "###/###/#..";
+	key = "kilo_hold"
+	},
+/obj/structure/cable,
+/turf/open/floor/plating,
+/area/shuttle/voidcrew/kilo/cargo/b)
 "gx" = (
 /obj/effect/turf_decal/trimline/neutral/warning,
 /obj/machinery/door/airlock/command{
@@ -471,16 +469,6 @@
 /obj/machinery/atmospherics/components/unary/portables_connector/visible/layer4,
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/kilo/engineering/b)
-"rI" = (
-/obj/effect/turf_decal/trimline/white/filled/line{
-	dir = 1
-	},
-/obj/machinery/light/small{
-	dir = 4
-	},
-/obj/machinery/cryopod,
-/turf/open/floor/wood,
-/area/shuttle/voidcrew/kilo/dorms/b)
 "rJ" = (
 /obj/machinery/atmospherics/components/unary/vent_pump/on/layer4,
 /turf/open/floor/mineral/plastitanium,
@@ -493,21 +481,6 @@
 	},
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/plating,
-/area/shuttle/voidcrew/kilo/cargo/b)
-"sS" = (
-/obj/effect/turf_decal/bot,
-/obj/effect/turf_decal/stripes/corner{
-	dir = 1
-	},
-/obj/structure/rack,
-/obj/item/storage/toolbox/emergency,
-/obj/machinery/light/warm{
-	dir = 8
-	},
-/obj/item/circuitboard/machine/ore_redemption,
-/obj/machinery/airalarm/directional/west,
-/obj/item/instrument/guitar,
-/turf/open/floor/wood,
 /area/shuttle/voidcrew/kilo/cargo/b)
 "tY" = (
 /obj/effect/turf_decal/stripes{
@@ -523,6 +496,20 @@
 "um" = (
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/kilo/cafe/b)
+"uq" = (
+/obj/structure/closet/secure_closet/personal,
+/obj/item/gun/energy/laser/retro,
+/obj/structure/plaque/static_plaque/golden/captain{
+	pixel_x = 32
+	},
+/obj/machinery/status_display/evac{
+	pixel_y = 32
+	},
+/obj/item/pai_card,
+/obj/item/clothing/shoes/cowboy/white,
+/obj/item/clothing/head/cowboy/red,
+/turf/open/floor/carpet,
+/area/shuttle/voidcrew/kilo/dorms/b)
 "vo" = (
 /obj/effect/turf_decal/trimline/neutral/warning,
 /obj/machinery/door/airlock/shuttle{
@@ -613,6 +600,18 @@
 "xE" = (
 /obj/structure/cable,
 /turf/closed/wall/mineral/wood/nonmetal,
+/area/shuttle/voidcrew/kilo/cargo/b)
+"xR" = (
+/obj/effect/turf_decal/stripes{
+	dir = 8
+	},
+/obj/structure/cable,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
+/obj/structure/noticeboard/directional/north{
+	name = "bounty board"
+	},
+/turf/open/floor/wood,
 /area/shuttle/voidcrew/kilo/cargo/b)
 "xT" = (
 /obj/effect/turf_decal/stripes{
@@ -730,20 +729,6 @@
 "Ar" = (
 /turf/closed/wall/mineral/wood/nonmetal,
 /area/shuttle/voidcrew/kilo/cargo/b)
-"Bn" = (
-/obj/structure/closet/secure_closet/personal,
-/obj/item/gun/energy/laser/retro,
-/obj/structure/plaque/static_plaque/golden/captain{
-	pixel_x = 32
-	},
-/obj/machinery/status_display/evac{
-	pixel_y = 32
-	},
-/obj/item/pai_card,
-/obj/item/clothing/shoes/cowboy/white,
-/obj/item/clothing/head/cowboy/red,
-/turf/open/floor/carpet,
-/area/shuttle/voidcrew/kilo/dorms/b)
 "BH" = (
 /obj/effect/turf_decal/stripes{
 	dir = 4
@@ -788,33 +773,6 @@
 	},
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/kilo/engineering/b)
-"CE" = (
-/obj/structure/closet/secure_closet/personal,
-/obj/effect/turf_decal/trimline/white/filled/line{
-	dir = 1
-	},
-/obj/effect/turf_decal/stripes/corner{
-	dir = 1
-	},
-/obj/machinery/light/small{
-	dir = 8
-	},
-/obj/item/gun/energy/e_gun/mini,
-/obj/item/clothing/shoes/workboots,
-/obj/item/clothing/shoes/workboots,
-/obj/item/clothing/shoes/workboots,
-/obj/item/clothing/shoes/cowboy,
-/obj/item/clothing/shoes/cowboy,
-/obj/item/clothing/shoes/cowboy,
-/obj/machinery/firealarm/directional/west,
-/obj/item/clothing/head/cowboy/brown,
-/obj/item/clothing/head/cowboy/brown,
-/obj/item/clothing/head/cowboy/brown,
-/obj/item/clothing/head/cowboy/brown,
-/obj/item/clothing/head/cowboy/brown,
-/obj/item/clothing/head/cowboy/brown,
-/turf/open/floor/wood,
-/area/shuttle/voidcrew/kilo/dorms/b)
 "Dc" = (
 /obj/effect/turf_decal/stripes{
 	dir = 5
@@ -882,27 +840,6 @@
 /obj/machinery/power/apc/auto_name/directional/south,
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/kilo/engineering/b)
-"Fb" = (
-/obj/structure/closet/secure_closet/personal,
-/obj/effect/turf_decal/trimline/white/filled/line{
-	dir = 1
-	},
-/obj/item/gun/energy/e_gun/mini,
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 1
-	},
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 1
-	},
-/obj/item/clothing/suit/hooded/wintercoat/engineering,
-/obj/item/clothing/suit/hooded/wintercoat/engineering,
-/obj/item/clothing/suit/hooded/wintercoat/engineering,
-/obj/item/clothing/suit/hazardvest,
-/obj/item/clothing/suit/hazardvest,
-/obj/item/clothing/suit/hazardvest,
-/obj/machinery/airalarm/directional/south,
-/turf/open/floor/wood,
-/area/shuttle/voidcrew/kilo/dorms/b)
 "Gn" = (
 /obj/effect/turf_decal/stripes{
 	dir = 5
@@ -1069,13 +1006,6 @@
 	},
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/kilo/dorms/b)
-"Mv" = (
-/obj/modular_map_root/ship_upgrade{
-	key = "kilo_hold"
-	},
-/obj/structure/cable,
-/turf/open/floor/plating,
-/area/shuttle/voidcrew/kilo/cargo/b)
 "My" = (
 /obj/effect/decal/cleanable/dirt/dust,
 /obj/machinery/power/smes/engineering{
@@ -1136,6 +1066,24 @@
 /obj/structure/cable,
 /turf/open/floor/mineral/titanium/yellow,
 /area/shuttle/voidcrew/kilo/cargo/mining_dock/b)
+"NU" = (
+/obj/effect/turf_decal/bot,
+/obj/effect/turf_decal/stripes/corner{
+	dir = 1
+	},
+/obj/structure/rack,
+/obj/item/storage/toolbox/emergency,
+/obj/machinery/light/warm{
+	dir = 8
+	},
+/obj/item/circuitboard/machine/ore_redemption,
+/obj/machinery/airalarm/directional/west,
+/obj/item/instrument/guitar,
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 1
+	},
+/turf/open/floor/wood,
+/area/shuttle/voidcrew/kilo/cargo/b)
 "OQ" = (
 /obj/effect/turf_decal/bot_white,
 /obj/machinery/door/poddoor{
@@ -1228,16 +1176,6 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /turf/open/floor/mineral/plastitanium,
-/area/shuttle/voidcrew/kilo/engineering/b)
-"QP" = (
-/obj/effect/decal/cleanable/dirt,
-/obj/effect/turf_decal/stripes/corner{
-	dir = 8
-	},
-/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
-	dir = 1
-	},
-/turf/open/floor/plating,
 /area/shuttle/voidcrew/kilo/engineering/b)
 "QT" = (
 /obj/effect/turf_decal/stripes{
@@ -1380,16 +1318,6 @@
 /obj/machinery/holopad,
 /turf/open/floor/wood/large,
 /area/shuttle/voidcrew/kilo/bridge/b)
-"SM" = (
-/obj/effect/turf_decal/stripes{
-	dir = 8
-	},
-/obj/effect/turf_decal/stripes/corner,
-/obj/structure/cable,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/turf/open/floor/mineral/titanium/yellow,
-/area/shuttle/voidcrew/kilo/cargo/mining_dock/b)
 "Ta" = (
 /obj/effect/turf_decal/stripes{
 	dir = 5
@@ -1479,21 +1407,6 @@
 	},
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/kilo/cargo/b)
-"Vq" = (
-/obj/effect/turf_decal/stripes{
-	dir = 8
-	},
-/obj/structure/cable,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
-/obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
-/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
-	dir = 8
-	},
-/obj/structure/noticeboard/directional/north{
-	name = "bounty board"
-	},
-/turf/open/floor/wood,
-/area/shuttle/voidcrew/kilo/cargo/b)
 "Vy" = (
 /turf/closed/wall/mineral/plastitanium/nodiagonal,
 /area/shuttle/voidcrew/kilo/engineering/b)
@@ -1501,14 +1414,6 @@
 /obj/structure/sign/warning/vacuum/external,
 /turf/closed/wall/mineral/wood/nonmetal,
 /area/shuttle/voidcrew/kilo/cargo/mining_dock/b)
-"VK" = (
-/obj/structure/ore_box,
-/obj/effect/turf_decal/box/corners{
-	dir = 8
-	},
-/obj/structure/cable,
-/turf/open/floor/wood,
-/area/shuttle/voidcrew/kilo/cargo/b)
 "WZ" = (
 /obj/effect/turf_decal/stripes{
 	dir = 4
@@ -1522,6 +1427,27 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/orange/visible,
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/kilo/engineering/b)
+"Xe" = (
+/obj/structure/closet/secure_closet/personal,
+/obj/effect/turf_decal/trimline/white/filled/line{
+	dir = 1
+	},
+/obj/item/gun/energy/e_gun/mini,
+/obj/machinery/atmospherics/components/unary/vent_pump/on/layer4{
+	dir = 1
+	},
+/obj/machinery/atmospherics/components/unary/vent_scrubber/on/layer2{
+	dir = 1
+	},
+/obj/item/clothing/suit/hooded/wintercoat/engineering,
+/obj/item/clothing/suit/hooded/wintercoat/engineering,
+/obj/item/clothing/suit/hooded/wintercoat/engineering,
+/obj/item/clothing/suit/hazardvest,
+/obj/item/clothing/suit/hazardvest,
+/obj/item/clothing/suit/hazardvest,
+/obj/machinery/airalarm/directional/south,
+/turf/open/floor/wood,
+/area/shuttle/voidcrew/kilo/dorms/b)
 "Xf" = (
 /obj/structure/reagent_dispensers/fueltank,
 /obj/item/weldingtool/largetank,
@@ -1532,6 +1458,33 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/orange/visible,
 /turf/open/floor/plating,
 /area/shuttle/voidcrew/kilo/engineering/b)
+"Xh" = (
+/obj/structure/closet/secure_closet/personal,
+/obj/effect/turf_decal/trimline/white/filled/line{
+	dir = 1
+	},
+/obj/effect/turf_decal/stripes/corner{
+	dir = 1
+	},
+/obj/machinery/light/small{
+	dir = 8
+	},
+/obj/item/gun/energy/e_gun/mini,
+/obj/item/clothing/shoes/workboots,
+/obj/item/clothing/shoes/workboots,
+/obj/item/clothing/shoes/workboots,
+/obj/item/clothing/shoes/cowboy,
+/obj/item/clothing/shoes/cowboy,
+/obj/item/clothing/shoes/cowboy,
+/obj/machinery/firealarm/directional/west,
+/obj/item/clothing/head/cowboy/brown,
+/obj/item/clothing/head/cowboy/brown,
+/obj/item/clothing/head/cowboy/brown,
+/obj/item/clothing/head/cowboy/brown,
+/obj/item/clothing/head/cowboy/brown,
+/obj/item/clothing/head/cowboy/brown,
+/turf/open/floor/wood,
+/area/shuttle/voidcrew/kilo/dorms/b)
 "XS" = (
 /obj/effect/decal/cleanable/blood/oil,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
@@ -1693,8 +1646,8 @@ Ar
 Ar
 Ar
 Ar
-Vq
-sS
+xR
+NU
 Ny
 JS
 um
@@ -1740,7 +1693,7 @@ QV
 ZW
 ds
 ds
-Mv
+gq
 JS
 um
 um
@@ -1774,7 +1727,7 @@ xk
 Qh
 zf
 Re
-CE
+Xh
 Mh
 aa
 "}
@@ -1789,7 +1742,7 @@ Kh
 ro
 Tl
 rx
-Fb
+Xe
 Tl
 aa
 "}
@@ -1847,7 +1800,7 @@ kV
 Sc
 Rg
 Tl
-Bn
+uq
 Nx
 Mh
 aa

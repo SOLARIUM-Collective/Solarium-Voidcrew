@@ -24,6 +24,14 @@
 /obj/structure/overmap/dynamic/player_outpost/proc/is_resident(mob/user)
 	return is_owner(user) || (user?.mind && user.mind in residents)
 
+/// Commit a validated pod arrival through the same crew transaction as ship arrivals.
+/obj/structure/overmap/dynamic/player_outpost/proc/register_resident_arrival(mob/living/character, player_key)
+	var/datum/voidcrew_crew_record/crew = character.mind.recover_reputation_crew()
+	if(crew)
+		character.mind.join_reputation_crew(crew)
+	residents |= character.mind
+	resident_clearance[player_key] = resident_access_revision
+
 /obj/structure/overmap/dynamic/player_outpost/proc/has_resident_clearance(player_key)
 	return player_key && !(player_key in blocked_residents) && (player_key == founder_ckey || invited_residents[player_key] || resident_clearance[player_key] == resident_access_revision)
 
@@ -71,12 +79,12 @@
 
 /// Through the existing lobby only: respawn's delay/configuration still controls
 /// reaching this mob, and character reuse/job/population gates are checked again.
-/mob/dead/new_player/proc/join_outpost(obj/structure/overmap/dynamic/player_outpost/home)
+/// attempt: the resident password, already entered (the dock terminal's code field). Null prompts for it.
+/mob/dead/new_player/proc/join_outpost(obj/structure/overmap/dynamic/player_outpost/home, attempt = null)
 	if(spawning || spawning_ship || !client || QDELETED(home))
 		return FALSE
-	var/attempt
 	var/revision = home.resident_access_revision
-	if(home.resident_mode == "password" && !home.has_resident_clearance(ckey))
+	if(isnull(attempt) && home.resident_mode == "password" && !home.has_resident_clearance(ckey))
 		attempt = tgui_input_text(src, "Enter the resident password for [home.name].", "Resident Arrival", max_length = 64, encode = FALSE, timeout = 60 SECONDS)
 	if(QDELETED(home) || !client || spawning || spawning_ship)
 		return FALSE
@@ -149,8 +157,7 @@
 		return FALSE
 	home.arrival_reservations -= player_key
 	pod.arrival_reserved = FALSE
-	home.residents |= character.mind
-	home.resident_clearance[player_key] = home.resident_access_revision
+	home.register_resident_arrival(character, player_key)
 	SSticker.queued_players -= src
 	SSticker.queue_delay = 4
 	transfer_character()
@@ -169,9 +176,10 @@
 		if((job.job_flags & JOB_ASSIGN_QUIRKS) && CONFIG_GET(flag/roundstart_traits))
 			SSquirks.AssignQuirks(human, human.client)
 	log_manifest(character.mind.key, character.mind, character, latejoin = TRUE)
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_CREWMEMBER_JOINED, character, job.title)
 	log_shuttle("[character.ckey] arrived as a resident of [home.name]")
-	to_chat(character, span_boldnotice("You are a resident of [home.name]. Your ID keeps its own account. Management can delegate treasury and construction authority separately."))
-	try_show_orientation_briefing(character)
+	to_chat(character, span_boldnotice("You are a resident of [home.name]."))
+	try_show_tutorial_checklist(character)
 	return TRUE
 
 /// Called before create_character transfers the lobby mind, after appearance prompts.
@@ -200,4 +208,14 @@
 	var/obj/structure/overmap/dynamic/player_outpost/home = get_outpost_from_atom(src)
 	if(home?.is_resident(user))
 		return TRUE
+	return ..()
+
+/// The same resident access for mobs that carry a lock, which in practice means bots:
+/// residents unlock and set the bots working on their outpost without a robotics ID.
+/// Bots aboard a docked hull are off the claim and keep that ship's rules.
+/mob/allowed(mob/user)
+	if(length(req_access) || length(req_one_access))
+		var/obj/structure/overmap/dynamic/player_outpost/home = get_outpost_from_atom(src)
+		if(home?.is_resident(user))
+			return TRUE
 	return ..()

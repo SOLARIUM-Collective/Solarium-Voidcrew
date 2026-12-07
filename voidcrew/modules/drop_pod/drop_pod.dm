@@ -88,6 +88,16 @@
 		if(ui_user)
 			to_chat(ui_user, span_warning("Linked pad is not responding to ping. Teleport aborted."))
 		return
+	// Refused before the one-shot is spent, so the crew can fly over and try again
+	if(teleport_crosses_zone(src, linked_pad))
+		if(ui_user)
+			to_chat(ui_user, span_warning("Bluespace disruption along the zone boundary blocks the link to the pad. Teleport aborted."))
+		return
+	// The teleport below is forced, so it never meets the damper check in check_teleport_valid()
+	if(teleport_blocked_by_ship(src, linked_pad))
+		if(ui_user)
+			to_chat(ui_user, span_warning("Bluespace noise drowns out the link to the pad. Teleport aborted."))
+		return
 	teleport_used = TRUE
 
 	sparks()
@@ -103,6 +113,9 @@
 
 		// if is anchored, don't let through
 		if(ROI.anchored)
+			continue
+		// An open pod sweeps its tile without asking insertion_allowed(); the same mobs stay behind.
+		if(HAS_TRAIT(ROI, TRAIT_NO_CONTAINMENT))
 			continue
 
 		if(isliving(ROI))
@@ -319,6 +332,9 @@
 	update_static_data(ui_user)
 
 /obj/structure/closet/supplypod/drop_pod/insertion_allowed(atom/to_insert)
+	// Outpost prisoners, traders and the like belong where they stand (closet_containment.dm).
+	if(HAS_TRAIT(to_insert, TRAIT_NO_CONTAINMENT))
+		return FALSE
 	if(to_insert.invisibility == INVISIBILITY_ABSTRACT)
 		return FALSE
 	if(ismob(to_insert))

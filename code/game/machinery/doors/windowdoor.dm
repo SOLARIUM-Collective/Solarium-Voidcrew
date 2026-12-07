@@ -39,11 +39,16 @@
 	fire = 70
 	acid = 100
 
+// VOIDCREW EDIT START - PR #423: Initialize windoor atmos seals with the requested direction.
 /obj/machinery/door/window/Initialize(mapload, set_dir, unres_sides)
-	. = ..()
-	flags_1 &= ~PREVENT_CLICK_UNDER_1
+	// The parent publishes atmos adjacency, which must use the edge we actually seal.
+	// VOIDCREW EDIT START - ship access and atmos integration: initialize the sealing edge before adjacency and preserve empty access lists (voidcrew/edits/ship_access.dm)
 	if(set_dir)
 		setDir(set_dir)
+	// VOIDCREW EDIT END
+	. = ..()
+	flags_1 &= ~PREVENT_CLICK_UNDER_1
+	// VOIDCREW EDIT REMOVAL - ship access and atmos integration: initialize the sealing edge before adjacency and preserve empty access lists (voidcrew/edits/ship_access.dm)
 	if(LAZYLEN(req_access))
 		icon_state = "[icon_state]"
 		base_state = icon_state
@@ -68,6 +73,7 @@
 	AddElement(/datum/element/connect_loc, loc_connections)
 	AddElement(/datum/element/atmos_sensitive, mapload)
 
+// VOIDCREW EDIT END
 /obj/machinery/door/window/Destroy()
 	set_density(FALSE)
 	electronics = null
@@ -402,6 +408,7 @@
 	to_chat(user, span_notice("You [panel_open ? "open" : "close"] the maintenance panel."))
 	return TRUE
 
+// VOIDCREW EDIT START - PR #423: Initialize windoor atmos seals with the requested direction.
 /obj/machinery/door/window/crowbar_act(mob/living/user, obj/item/tool)
 	. = ..()
 	if(!panel_open || density || operating)
@@ -442,10 +449,10 @@
 		// no access at all has both lists null, and copying that null onto the
 		// electronics blue-screens tgui when they are opened (AirlockElectronics.tsx
 		// defaults `accesses` for undefined, not for null).
-		if(length(req_one_access))
+		if(length(req_one_access)) // VOIDCREW EDIT: ship access and atmos integration: initialize the sealing edge before adjacency and preserve empty access lists (voidcrew/edits/ship_access.dm)
 			dropped_electronics.one_access = 1
 			dropped_electronics.accesses = req_one_access
-		else if(length(req_access))
+		else if(length(req_access)) // VOIDCREW EDIT: ship access and atmos integration: initialize the sealing edge before adjacency and preserve empty access lists (voidcrew/edits/ship_access.dm)
 			dropped_electronics.accesses = req_access
 	else
 		dropped_electronics = electronics
@@ -454,6 +461,7 @@
 	qdel(src)
 	return TRUE
 
+// VOIDCREW EDIT END
 /obj/machinery/door/window/interact(mob/user) //for sillycones
 	try_to_activate_door(user)
 

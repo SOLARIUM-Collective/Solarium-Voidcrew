@@ -5,6 +5,20 @@
 */
 
 // The default UI style is the first one in the list
+// SOL-EDIT - HORIZON_DREAM - НАЧАЛО
+#ifdef HORUSHERESY
+GLOBAL_LIST_INIT(available_ui_styles, list(
+	"Midnight" = 'Horusheresy/icons/hud/screen_midnight.dmi',
+	// "Retro" = 'Horusheresy/icons/hud/screen_retro.dmi',	// Устарело
+	"Plasmafire" = 'Horusheresy/icons/hud/screen_plasmafire.dmi',
+	"Slimecore" = 'Horusheresy/icons/hud/screen_slimecore.dmi',
+	"Operative" = 'Horusheresy/icons/hud/screen_operative.dmi',
+	// "Clockwork" = 'Horusheresy/icons/hud/screen_clockwork.dmi',	// Устарело
+	"Glass" = 'Horusheresy/icons/hud/screen_glass.dmi',
+	// "Trasen-Knox" = 'Horusheresy/icons/hud/screen_trasenknox.dmi',	// Устарело
+	"Detective" = 'Horusheresy/icons/hud/screen_detective.dmi',
+))
+#else
 GLOBAL_LIST_INIT(available_ui_styles, list(
 	"Midnight" = 'icons/hud/screen_midnight.dmi',
 	"Retro" = 'icons/hud/screen_retro.dmi',
@@ -16,6 +30,8 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 	"Trasen-Knox" = 'icons/hud/screen_trasenknox.dmi',
 	"Detective" = 'icons/hud/screen_detective.dmi',
 ))
+#endif
+// SOL-EDIT - HORIZON_DREAM - КОНЕЦ
 
 /proc/ui_style2icon(ui_style)
 	return GLOB.available_ui_styles[ui_style] || GLOB.available_ui_styles[GLOB.available_ui_styles[1]]
@@ -187,12 +203,15 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 		var/datum/plane_master_group/group = master_groups[group_key]
 		group.build_planes_offset(src, current_plane_offset)
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/hud/proc/should_use_scale()
 	// A hud can outlive its mob (and plane groups can be rebuilt while detached), and this
 	// runs at the very top of build_planes_offset() - runtiming here skips the whole
 	// offset rebuild, which is how clients end up rendering to planes that have no master.
+	// VOIDCREW EDIT: Tolerate a HUD that outlives its mob during plane offset rebuilding.
 	return should_sight_scale(mymob?.sight)
 
+// VOIDCREW EDIT END
 /datum/hud/proc/should_sight_scale(sight_flags)
 	return (sight_flags & (SEE_TURFS | SEE_OBJS)) != SEE_TURFS
 
@@ -214,51 +233,6 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 	for(var/group_key as anything in master_groups)
 		var/datum/plane_master_group/group = master_groups[group_key]
 		group.build_planes_offset(src, new_offset)
-
-// VOIDCREW EDIT ADDITION BEGIN - the health doll has to be re-sent on a z change (issue #126)
-/**
- * Takes the health doll off the client's screen and puts it straight back, so the client
- * re-establishes the doll's visual contents.
- *
- * The doll draws each limb as a separate screen object in its own vis_contents
- * (/atom/movable/screen/healthdoll/human/update_body_zones in screen_objects.dm), because
- * upstream wants per-limb outline filters it can animate. On a z change - which here is
- * every single dock and undock - the BYOND client drops those children and never gets
- * them back. This is a known client-side bug class, not a DM one: BYOND id:2303806
- * ("Visual contents were not taken into account by the client-side garbage collector...
- * The objects still exist, just aren't visible unless you change an appearance var to
- * bring them back into the view") and id:2359025 ("visual contents no longer showed up
- * after changing Z levels"). Server side the limbs stay alive with correct icon_states
- * throughout - there are no runtimes for them in any round log, and nothing in DM touches
- * the doll on a z change.
- *
- * vis_contents is not part of an atom's appearance, and the doll has no icon_state and no
- * overlays of its own, so its appearance never changes for its entire life and the client
- * is never told about it a second time. That leaves a limb's own icon_state as the only
- * thing that can bring it back, which is exactly what players reported ("get damage on
- * that limb and heal it to fix it") and why the limbs surviving a dock were always the
- * ones that had taken or healed damage since.
- *
- * Re-adding the doll to client.screen re-sends it and its children. This is the same
- * treatment the parallax backdrop already gets by accident: it is the only other screen
- * object built on vis_contents, and update_parallax_pref() above tears its holder off the
- * screen and adds it back (remove_parallax/create_parallax in parallax.dm) on every z
- * change, which is why parallax does not rot the way the doll did.
- *
- * Do not "simplify" this into update_appearance() or update_body_zones(). The first
- * changes nothing about the doll's appearance so nothing is sent; the second rebuilds six
- * screen objects to repair a link that was never broken server side.
- */
-/datum/hud/proc/resend_healthdoll()
-	var/client/our_client = mymob?.client
-	if(isnull(our_client) || isnull(healthdoll))
-		return
-	// Hud hidden with F12? The doll is deliberately off the screen, leave it off.
-	if(!(healthdoll in our_client.screen))
-		return
-	our_client.screen -= healthdoll
-	our_client.screen += healthdoll
-// VOIDCREW EDIT ADDITION END
 
 /datum/hud/Destroy()
 	if(mymob.hud_used == src)
@@ -322,6 +296,7 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 /datum/hud/proc/build_plane_groups(starting_offset, ending_offset)
 	for(var/group_key in master_groups)
 		var/datum/plane_master_group/group = master_groups[group_key]
+		// VOIDCREW EDIT START: Refresh newly built HUD planes after live z-level growth (voidcrew/edits/_onclick/hud).
 		var/list/atom/movable/screen/plane_master/new_planes = group.build_plane_masters(starting_offset, ending_offset)
 		if(!length(new_planes))
 			continue
@@ -330,6 +305,7 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 		// Match what group creation does after show_hud(), so the planes we just added get the same multiz
 		// scaling and in/out of bounds treatment a client who connected after the load would have gotten
 		group.build_planes_offset(src, current_plane_offset)
+		// VOIDCREW EDIT END
 
 /// Returns the plane master that matches the input plane from the passed in group
 /datum/hud/proc/get_plane_master(plane, group_key = PLANE_GROUP_MAIN)
@@ -506,6 +482,11 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 		if (item.icon == ui_style)
 			item.icon = new_ui_style
 
+	// VOIDCREW EDIT START - update equipment using a separate wide DMI too.
+	for(var/atom/movable/screen/inventory/item in static_inventory)
+		if(item.icon == ui_inventory_icon(ui_style))
+			item.icon = ui_inventory_icon(new_ui_style)
+	// VOIDCREW EDIT END
 	ui_style = new_ui_style
 	build_hand_slots()
 
@@ -550,7 +531,7 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 	for(var/i in 1 to mymob.held_items.len)
 		hand_box = new /atom/movable/screen/inventory/hand(null, src)
 		hand_box.name = mymob.get_held_index_name(i)
-		hand_box.icon = ui_style
+		hand_box.icon = ui_inventory_icon(ui_style) // VOIDCREW EDIT - wide hand artwork
 		hand_box.icon_state = "hand_[mymob.held_index_to_dir(i)]"
 		hand_box.screen_loc = ui_hand_position(i)
 		hand_box.held_index = i
@@ -562,20 +543,18 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 	for(var/atom/movable/screen/swap_hand/swap_hands in static_inventory)
 		num_of_swaps += 1
 
+	// DROP прижат к левому краю блока слотов рук, SWAP — к правому.
+	// При двух и более кнопках SWAP (алиены) каждая центрируется над своим
+	// слотом, иначе они наезжают друг на друга у правого края. // SOL-EDIT - HORIZON_DREAM
 	var/hand_num = 1
 	for(var/atom/movable/screen/swap_hand/swap_hands in static_inventory)
-		var/hand_ind = RIGHT_HANDS
-		if (num_of_swaps > 1)
-			hand_ind = IS_RIGHT_INDEX(hand_num) ? LEFT_HANDS : RIGHT_HANDS
-		swap_hands.screen_loc = ui_swaphand_position(mymob, hand_ind)
+		if(num_of_swaps > 1)
+			swap_hands.screen_loc = ui_hand_item_position(hand_num)
+		else
+			swap_hands.screen_loc = ui_swaphand_position(mymob)
 		hand_num += 1
-	hand_num = 1
 	for(var/atom/movable/screen/drop/swap_hands in static_inventory)
-		var/hand_ind = LEFT_HANDS
-		if (num_of_swaps > 1)
-			hand_ind = IS_LEFT_INDEX(hand_num) ? LEFT_HANDS : RIGHT_HANDS
-		swap_hands.screen_loc = ui_swaphand_position(mymob, hand_ind)
-		hand_num += 1
+		swap_hands.screen_loc = ui_drophand_position(mymob)
 
 	if(ismob(mymob) && mymob.hud_used == src)
 		show_hud(hud_version)
@@ -855,21 +834,25 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 	if(!length(actions))
 		palette.set_expanded(FALSE)
 
+// VOIDCREW EDIT REMOVAL: Disable the upstream palette layout replaced by voidcrew/edits/_onclick/hud, preserving the existing override chain.
 ///Commenting out due to this being replaced in 'voidcrew\edits\_onclick\hud' and the return ..() requirement
 // /datum/action_group/palette/refresh_actions()
 // 	var/atom/movable/screen/button_palette/palette = owner.toggle_palette
 // 	var/atom/movable/screen/palette_scroll/scroll_down = owner.palette_down
 // 	var/atom/movable/screen/palette_scroll/scroll_up = owner.palette_up
 
+// VOIDCREW EDIT REMOVAL: Disable the upstream palette layout replaced by voidcrew/edits/_onclick/hud, preserving the existing override chain.
 // 	var/actions_above = round((owner.listed_actions.size() - 1) / owner.listed_actions.column_max)
 // 	north_offset = initial(north_offset) + actions_above
 
+// VOIDCREW EDIT REMOVAL: Disable the upstream palette layout replaced by voidcrew/edits/_onclick/hud, preserving the existing override chain.
 // 	palette.screen_loc = ui_action_palette_offset(actions_above)
 // 	var/action_count = length(owner?.mymob?.actions)
 // 	var/our_row_count = round((length(actions) - 1) / column_max)
 // 	if(!action_count)
 // 		palette.screen_loc = null
 
+// VOIDCREW EDIT REMOVAL: Disable the upstream palette layout replaced by voidcrew/edits/_onclick/hud, preserving the existing override chain.
 // 	if(palette.expanded && action_count && our_row_count >= max_rows)
 // 		scroll_down.screen_loc = ui_palette_scroll_offset(actions_above)
 // 		scroll_up.screen_loc = ui_palette_scroll_offset(actions_above)
@@ -877,6 +860,7 @@ GLOBAL_LIST_INIT(available_ui_styles, list(
 // 		scroll_down.screen_loc = null
 // 		scroll_up.screen_loc = null
 
+// VOIDCREW EDIT REMOVAL: Disable the upstream palette layout replaced by voidcrew/edits/_onclick/hud, preserving the existing override chain.
 // 	return ..()
 
 /datum/action_group/palette/ButtonNumberToScreenCoords(number, landing)

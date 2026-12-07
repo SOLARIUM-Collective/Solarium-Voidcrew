@@ -67,7 +67,7 @@
 	is_chart = TRUE
 	// One price at every outpost, since all three now sell the same galaxy-wide
 	// tip rather than their own band's local gossip.
-	price_credits = 1500
+	price_credits = 400
 	stock_min = 2
 	stock_max = 4
 
@@ -123,8 +123,7 @@
 		to_chat(user, span_warning("The lanes are quiet, no fresh rumors this shift."))
 		return FALSE
 
-	// Validate the credit half before consuming any vouchers. User passed so
-	// the charge matches the favor-discounted price the UI shows them.
+	// Validate the credit half before consuming any vouchers.
 	var/credit_price = get_credit_price(user)
 	var/datum/bank_account/account
 	if(credit_price > 0)
@@ -142,6 +141,7 @@
 	var/band = zone_band_name(SSovermap_zones?.get_zone_type(get_turf(target)))
 	ship.add_waypoint("rumor_[REF(target)]", "[shop?.trader_name || "Trader"]'s tip: unknown signal ([band])", coords[1], coords[2], "Rumors")
 	to_chat(user, span_notice("A new mark lands on [ship]'s helm readout: unknown signal at ([coords[1]], [coords[2]]), in the [band]."))
+	metric_shop_purchase(src, user, credit_price, price_vouchers)
 	return TRUE
 
 /**

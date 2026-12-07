@@ -332,7 +332,7 @@
 		mend_the_dead(victim)
 		return
 
-	victim.adjustToxLoss(VERDIGRIS_BOLT_ROT, forced = TRUE)
+	victim.adjustToxLoss(VERDIGRIS_BOLT_ROT)
 	victim.visible_message(
 		span_danger("The green soaks into [victim] and starts to rot [victim.p_them()]."),
 		span_userdanger("Something green gets under your skin and starts rotting you."),
@@ -439,11 +439,14 @@
 	var/list/mob/living/basic/verdigris_mirage/fresh_copies = list()
 	while(length(fresh_copies) < VERDIGRIS_MIRAGE_COUNT && length(free_steps) > 1)
 		var/turf/mirage_turf = pick_n_take(free_steps)
-		var/mob/living/basic/verdigris_mirage/mirage = new(mirage_turf, caster)
+		caster.get_npc_spawn_context()
+		var/datum/npc_spawn_context/context = new(caster)
+		var/mob/living/basic/verdigris_mirage/mirage = spawn_npc_in_zone(/mob/living/basic/verdigris_mirage, mirage_turf, context, FALSE, list(caster))
 		mirages += mirage
 		fresh_copies += mirage
 		RegisterSignals(mirage, list(COMSIG_QDELETING, COMSIG_LIVING_DEATH), PROC_REF(on_mirage_lost))
 		QDEL_IN(mirage, VERDIGRIS_MIRAGE_LIFESPAN)
+		context.finalize()
 
 	if(!length(fresh_copies))
 		to_chat(caster, span_warning("The grave-light gathers, but there's no room for it."))
@@ -633,7 +636,8 @@
 		return
 
 	stung = TRUE
-	attacker.adjustBruteLoss(VERDIGRIS_MIRAGE_STING)
+	// Through the arm that struck it, as the message says (a body without arms takes it anywhere).
+	attacker.apply_damage(npc_zone_damage(VERDIGRIS_MIRAGE_STING, src), BRUTE, attacker.get_active_hand() || null)
 	to_chat(attacker, span_userdanger("The mirage bursts, spraying green light through your arm!"))
 	new /obj/effect/temp_visual/small_smoke/halfsecond(get_turf(src))
 	QDEL_IN(src, 0)
@@ -698,7 +702,7 @@
 /obj/item/book/granter/action/spell/verdigris_bolt/recoil(mob/living/user)
 	. = ..()
 	user.visible_message(span_warning("[src] coughs out a wash of green, and the air around [user] starts to smell like wet soil."))
-	user.adjustToxLoss(15, forced = TRUE)
+	user.adjustToxLoss(15)
 
 /obj/item/book/granter/action/spell/grave_mirage
 	name = "codex of the fourth corpse"

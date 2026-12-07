@@ -139,7 +139,11 @@
 		return
 
 	if(isnull(location) || istype(_target, /atom/movable/screen)) //Clicking on a screen object.
-		if(_target.plane != CLICKCATCHER_PLANE) //The clickcatcher is a special case. We want the click to trigger then, under it.
+		//The clickcatcher is a special case. We want the click to trigger then, under it.
+		//Check the type rather than the plane: multiz offsets move the catcher off CLICKCATCHER_PLANE.
+// SOLARIUM EDIT START: keep autofire working on clickcatchers and space turfs.
+		if(!istype(_target, /atom/movable/screen/click_catcher))
+// SOLARIUM EDIT END
 			return //If we click and drag on our worn backpack, for example, we want it to open instead.
 		_target = parse_caught_click_modifiers(modifiers, get_turf(source.eye), source)
 		params = list2params(modifiers)
@@ -249,7 +253,14 @@
 	if(get_dist(shooter, target) <= 0)
 		target = get_step(shooter, shooter.dir) //Shoot in the direction faced if the mouse is on the same tile as we are.
 		target_loc = target
-	else if(!CAN_THEY_SEE(target, shooter))
+// SOLARIUM EDIT START: keep autofire working on clickcatchers and space turfs.
+	else if(!isturf(target) && !CAN_THEY_SEE(target, shooter))
+// SOLARIUM EDIT END
+		// Turfs are a location, not a target that can slip out of sight; the muzzle
+		// direction is all that matters. The visibility check also disagrees with what
+		// the client draws in the void around a ship (hull occlusion, parallax, view
+		// edges), which made autofire swallow clicks into the black. The shot still
+		// stops at whatever wall is actually in the way.
 		stop_autofiring() //Elvis has left the building.
 		return FALSE
 	shooter.face_atom(target)
@@ -298,7 +309,8 @@
 	if(fire_cd || shooter.incapacitated)
 		return NONE
 	if(!can_shoot())
-		shoot_with_empty_chamber(shooter)
+		// VOIDCREW EDIT - some guns (rebar crossbow) block in shoot_with_empty_chamber via do_after, which a signal handler must not do.
+		INVOKE_ASYNC(src, PROC_REF(shoot_with_empty_chamber), shooter)
 		return NONE
 	INVOKE_ASYNC(src, PROC_REF(do_autofire_shot), source, target, shooter, allow_akimbo, params)
 	return COMPONENT_AUTOFIRE_SHOT_SUCCESS //All is well, we can continue shooting.

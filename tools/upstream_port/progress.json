@@ -1,0 +1,1801 @@
+{
+  "selection_file": "tools/upstream_port/selection.json",
+  "branch": "upstream/selected-2026-11-29",
+  "base_head": "7d1cf952cbcc7e9b787c5047a6c81dbd2937a69c",
+  "entries": [
+    {
+      "sha": "b3f8f80b5cd6a23e76c99d4a9b61b01efa78a902",
+      "pr": null,
+      "title_ru": "Экипаж, банки и заключённые",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Existing crew, bank and prisoner implementation retained, including newer ID linking and job slot checks; discarded a duplicate define."
+    },
+    {
+      "sha": "7806e0f43edbeb616da92b8b7c86590458c007c6",
+      "pr": null,
+      "title_ru": "Вызов экипажа при заполненных местах",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "25a67dde2816ad7519fcf9b4dc144339d30b5719",
+      "pr": null,
+      "title_ru": "Текущая зона на экране",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Zone display already exists; preserved RegisterSignals and signal cleanup."
+    },
+    {
+      "sha": "6f9631affd03e22d45209553502af7594476a2ef",
+      "pr": 272,
+      "title_ru": "Изменение «smile»",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "6535aa991b557c90b4186f4082b5c2f7dee0bcab",
+      "pr": null,
+      "title_ru": "Очистка планет и лимит руин Vestige",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Planet cleanup and five-ruin limit already exist; preserved newer unvisited timers, duct cleanup and diagnostics."
+    },
+    {
+      "sha": "61dcc255184160e81e8bf54e329f81336c10f4a1",
+      "pr": null,
+      "title_ru": "Прибытие к миссии по инерции",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "70e89f135ffb06d66b19a417feeda4063812495e",
+      "pr": null,
+      "title_ru": "Руководства по картам и добыча демонов",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "38ece4e765103c34a8d11735f370c02fd6a5c601",
+      "pr": null,
+      "title_ru": "Логи мегафауны и ограничения переводчика",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Aggro logging and translation guard already exist; preserved signal declaration fix and additional species."
+    },
+    {
+      "sha": "4a0db80e0dd886c7c9d9489c89294f4d85f4a6c9",
+      "pr": null,
+      "title_ru": "Убраны автоматические стартовые припасы",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Starter supplies already removed; only a trailing blank line conflicted."
+    },
+    {
+      "sha": "1da4b4092156757a30fea33735e676849e6e7c54",
+      "pr": null,
+      "title_ru": "Архивы ресурсов BYOND в S3",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "12abefe144f693f5ca135728fdd726db28cd33f7",
+      "pr": 273,
+      "title_ru": "Переделка пляжных руин",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "3363f48121353592aeecbe8d858360b2b345f6e5",
+      "pr": null,
+      "title_ru": "Интерфейс хранилища Колизея",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "ae8234c494ab842956eae0d11448350d08cf0500",
+      "pr": null,
+      "title_ru": "Исправление изображений кораблей",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "The preview rendering fix and images already match. Retained expanded module-discovery and metadata tests; no remaining changes.",
+      "conflict_files": [
+        "tools/ship_previews/test_generate_ship_previews.py"
+      ]
+    },
+    {
+      "sha": "63c74775c04bc7777fcda87109708f4c85004b1c",
+      "pr": null,
+      "title_ru": "База данных выключена по умолчанию",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "4470c9a385e91ebee8e6eff0c3817bc9a6fc26dc",
+      "pr": 277,
+      "title_ru": "Управление глобальной картой",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Management already exists. Preserved typing fixes, timer selection, SSD grace argument and metric removal hook; no remaining changes.",
+      "conflict_files": [
+        "voidcrew/modules/admin/overmap_management.dm",
+        "voidcrew/modules/overmap/code/modules/overmap/dynamic_object_defines.dm",
+        "voidcrew/modules/overmap/code/modules/overmap/ship.dm"
+      ]
+    },
+    {
+      "sha": "a1fc301ae92c8d005599ace3f15fcf1b499d90d4",
+      "pr": 286,
+      "title_ru": "Настройки генерации в определениях планет",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Planet definitions already exist. Preserved shared-air and plumbing test includes; no remaining changes.",
+      "conflict_files": [
+        "code/modules/unit_tests/_unit_tests.dm"
+      ]
+    },
+    {
+      "sha": "1e82a275c7f6c1f27669235385ed720deff4f018",
+      "pr": 294,
+      "title_ru": "Форма комнат для редактора карт",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "13bf9f795e5ca77f0fc5978dbc2e4906c7bb0bfa",
+      "pr": 290,
+      "title_ru": "Меньше сообщений администраторам",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "a1f6dbff06c0ea76e52809c50d94ef83aa7f462a",
+      "pr": 284,
+      "title_ru": "Использование предметов в мягком крите",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "342770d10599678db4839b2cf31fdd9d71ea8939",
+      "pr": 278,
+      "title_ru": "Кириллические шрифты над головой",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "bb49882211ed5dedc3d8135cb53c522ac88dbd3f",
+      "pr": 283,
+      "title_ru": "RCD подключается к силосу между уровнями",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "f8544574dd582d8075969fa1c7c906a0cc55c9cb",
+      "pr": 279,
+      "title_ru": "Привязка ID к счёту корабля",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "2ee49bc0b924581a703a289614675889395121e3",
+      "pr": 287,
+      "title_ru": "Исправление элитного вскрытия",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "fbee526720a2b20297f5e919e31f7fca3cb99943",
+      "pr": 285,
+      "title_ru": "Таймер выгрузки каждой планеты",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Planet unload countdown already exists. Preserved duct and held-player cleanup tests; no remaining changes.",
+      "conflict_files": [
+        "code/modules/unit_tests/voidcrew_planet_cleanup.dm"
+      ]
+    },
+    {
+      "sha": "8ccf943a5365cc718149e90141f477a0936274b5",
+      "pr": 280,
+      "title_ru": "Сохранение кораблей у связанных объектов",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Empty cherry-pick: docked ship preservation already present."
+    },
+    {
+      "sha": "9dce73f0c24e6c344e7cae9c761e9809038d2787",
+      "pr": 385,
+      "title_ru": "Независимый экипаж комнат",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Empty cherry-pick: independent room crew already present."
+    },
+    {
+      "sha": "c157b8036a55f0c92108da1b5e47da090ed36e09",
+      "pr": 381,
+      "title_ru": "Взрывы больше не создают рыб в Колизее",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "8e3932af47a4a49d7563a405ca864268c5a09559",
+      "pr": 380,
+      "title_ru": "Защита торговых аванпостов",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Empty cherry-pick: trader outpost hazard protection already present."
+    },
+    {
+      "sha": "d9616d10f6b8aea91bad6f982155fada8ebd1ea2",
+      "pr": 378,
+      "title_ru": "Трубопроводы при движении корабля",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Plumbing move protection already exists. Preserved later powernet code and shared-air tests; no remaining changes.",
+      "conflict_files": [
+        "code/modules/shuttle/mobile_port/shuttle_move.dm",
+        "code/modules/unit_tests/_unit_tests.dm"
+      ]
+    },
+    {
+      "sha": "7febd85401345028be6f8acae9efffa941cee7c4",
+      "pr": 291,
+      "title_ru": "Нет верхнего лимита ядер переработки",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "501664e045505e99a3c5cbdf76a54066c3443361",
+      "reason": ""
+    },
+    {
+      "sha": "76592954633166e74cbfaaf5a4a814f9766a3def",
+      "pr": 282,
+      "title_ru": "Защита мобов при очистке планеты",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "956e54197de40e5dec999bcda197f30a459818ed",
+      "conflict_files": [
+        "code/modules/unit_tests/voidcrew_planet_cleanup.dm"
+      ],
+      "reason": "Preserved existing extended cleanup tests; added missing area protection to planet mob cleanup. Not yet compiled after this port."
+    },
+    {
+      "sha": "40bf742ffeb764cc79809887e1b86022c067d984",
+      "pr": 383,
+      "title_ru": "Доступ к управлению кораблём",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "838019a3409c2fbca09a85b902705eeba1b98dc1",
+      "reason": ""
+    },
+    {
+      "sha": "6938bcdcf68a060b187c33e25c30fdd68d18d062",
+      "pr": 295,
+      "title_ru": "Электросети корпуса переживают перемещение",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "d09d0164895c5db8b03385c62fb7a093f42e34d8",
+      "reason": ""
+    },
+    {
+      "sha": "26e1ac0eff47d77ff3bf742d0f579c4f8183dcb7",
+      "pr": 382,
+      "title_ru": "Управление торговыми аванпостами",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "conflict_files": [
+        "voidcrew/modules/trade/outpost.dm"
+      ],
+      "reason": "User approved combined loading logic: single reservation with requester, machinery and orbit on success, cleanup and completion signal on failure.",
+      "local_commit": "5f68554bb792950a150d9862d8afd51f47135de2"
+    },
+    {
+      "sha": "7b08c4317e7ff3430605aa094bbc1f3d2137caaa",
+      "pr": 388,
+      "title_ru": "Обновление превью Kilo и Scarab",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "326f08d9087ddfe81dfcd78f42f2d7ac9160db56",
+      "reason": ""
+    },
+    {
+      "sha": "f772848c78df6bddf1f971a333863e8f077663d8",
+      "pr": null,
+      "title_ru": "Бесплатные корабли по умолчанию",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "1dffb1fff0e3f9baf70ac3fb138e831879d75860",
+      "pr": 397,
+      "title_ru": "Превью модулей из Workshop",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Workshop preview support already exists; preserved split metadata tests.",
+      "conflict_files": [
+        "tools/ship_previews/test_generate_ship_previews.py"
+      ]
+    },
+    {
+      "sha": "aa71c4ef13509b60305eb93be7f7bbca4f0ea139",
+      "pr": 395,
+      "title_ru": "Направление полов в модулях",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Empty cherry-pick; mapped floor directions already preserved."
+    },
+    {
+      "sha": "530c603d1fc631973096935a333585a98bf3cb2a",
+      "pr": 288,
+      "title_ru": "NPC не отступают между выстрелами",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "ca4d745361fc7c125ada65d52ae992d134ead9ea",
+      "reason": ""
+    },
+    {
+      "sha": "5267d0af7189903a0267287df4ad10e7053a28a0",
+      "pr": 387,
+      "title_ru": "Пираты не сканируют один корабль бесконечно",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "3324197b300af54aea3a26e6f41244509bab8a47",
+      "pr": 392,
+      "title_ru": "Очистка руин после загрузки",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Ruin timers already exist; preserved async teardown in Destroy.",
+      "conflict_files": [
+        "code/modules/unit_tests/voidcrew_ruin_cleanup.dm"
+      ]
+    },
+    {
+      "sha": "5f0fd85f59d11c6f41f1a817b212438df27444b1",
+      "pr": 396,
+      "title_ru": "Турели аванпостов против фауны",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Turret targeting already exists; preserved timed aggressor marks and expiry tests.",
+      "conflict_files": [
+        "code/modules/unit_tests/voidcrew_outpost_turret_targeting.dm"
+      ]
+    },
+    {
+      "sha": "77807e2e8698f495c0e842eac524329a5bae3afc",
+      "pr": 401,
+      "title_ru": "Возрождение без задержки в нейтральной зоне",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Neutral zone respawn already exists; preserved Russian messages and later death/ghost timing fixes.",
+      "conflict_files": [
+        "voidcrew/edits/mobs/ghost_respawn.dm",
+        "voidcrew/edits/mobs/green_zone_respawn.dm"
+      ]
+    },
+    {
+      "sha": "e91c13c8f14eab037cfcba3b76e6070e0d1b88f4",
+      "pr": 398,
+      "title_ru": "Проверка серверов R&D на картах",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Research server validation already exists; preserved Russian CI labels and additional checks.",
+      "conflict_files": [
+        ".github/workflows/ci_suite.yml"
+      ]
+    },
+    {
+      "sha": "deea2ecfa9724575a412913edd96b8259c7b5b46",
+      "pr": 402,
+      "title_ru": "Пристыкованные к аванпосту корабли не исчезают",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "829d103d82c3859167192e03af7fef4cde3332c5",
+      "pr": 403,
+      "title_ru": "Истечение меток агрессоров",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Empty cherry-pick; aggressor expiry already exists."
+    },
+    {
+      "sha": "7e09a6be3e43b10e350873d9dd804f519e7d4349",
+      "pr": 399,
+      "title_ru": "Комплект R&D в виде flatpack",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Research flatpack kit already exists; preserved respawn timer test include.",
+      "conflict_files": [
+        "code/modules/unit_tests/_unit_tests.dm"
+      ]
+    },
+    {
+      "sha": "13088b8e0ec1e256502bf3664b7e0818d57d2794",
+      "pr": 425,
+      "title_ru": "Силиконы в экипаже корабля",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "305d379255d734323860cb0ad96abdd5ff5cfa31",
+      "pr": 426,
+      "title_ru": "Запрет кудзу на аванпостах",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "a1c66bf5c52cb3adfbd812bb7a420e3eead65db0",
+      "pr": 293,
+      "title_ru": "Фрегат класса Squab",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "conflict_files": [
+        "_maps/voidcrew/ship_modules/squab/mecha_paddy_cheap_frigate.dmm",
+        "_maps/voidcrew/ship_modules/squab/mecha_paddy_the_patrolboat.dmm",
+        "_maps/voidcrew/ship_modules/squab/mecha_ripley_cheap_frigate.dmm",
+        "_maps/voidcrew/ship_modules/squab/mecha_ripley_the_patrolboat.dmm",
+        "_maps/voidcrew/ship_modules/squab/mining_gear_cheap_frigate.dmm",
+        "_maps/voidcrew/ship_modules/squab/mining_gear_the_patrolboat.dmm",
+        "_maps/voidcrew/ship_modules/squab/nanite_lab.dmm",
+        "_maps/voidcrew/ship_modules/squab/robotics_lab_cheap_frigate.dmm",
+        "_maps/voidcrew/ship_modules/squab/robotics_lab_the_patrolboat.dmm",
+        "_maps/voidcrew/ship_modules/squab/security_director_cheap_frigate.dmm",
+        "_maps/voidcrew/ship_modules/squab/security_director_the_patrolboat.dmm",
+        "_maps/voidcrew/ship_modules/squab/security_gear_room_cheap_frigate.dmm",
+        "_maps/voidcrew/ship_modules/squab/security_gear_room_the_patrolboat.dmm",
+        "_maps/voidcrew/ships/ship_nanotrasen_squab.dmm",
+        "tgstation.dme",
+        "voidcrew/mapping/shuttles/nanotrasen/squab.dm",
+        "voidcrew/modules/ship_upgrades/previews/manifest.json",
+        "voidcrew/modules/ship_upgrades/previews/ship_squab_a.png",
+        "voidcrew/modules/ship_upgrades/previews/ship_squab_b.png",
+        "voidcrew/modules/ship_upgrades/previews/ship_squab_c.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_mecha_paddy_cheap_frigate.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_mecha_paddy_the_patrolboat.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_medical_lab_cheap_frigate.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_medical_lab_the_patrolboat.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_mining_gear_cheap_frigate.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_mining_gear_the_patrolboat.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_nanite_lab.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_nanite_lab_cheap_frigate.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_nanite_lab_the_patrolboat.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_security_director_cheap_frigate.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_security_director_the_patrolboat.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_security_gear_room_cheap_frigate.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_security_gear_room_the_patrolboat.png",
+        "voidcrew/modules/ship_upgrades/ships/squab.dm"
+      ],
+      "reason": "User approved selective map port. Preserved local Squab cost, suffixes, docking, themes, equipment and nanite fixes. Added only upstream atmospheric and power connectors to 6 existing mining/security maps; regenerated corresponding previews. Grid, connector and original content preservation checks plus 10 preview-generator tests passed.",
+      "local_commit": "ed5624c6eafd884d94ca91f17c0aaebd27eee38d",
+      "partial_port": true
+    },
+    {
+      "sha": "2de70aec193019fcc36fbc0a3fe4458893c0d3d2",
+      "pr": 384,
+      "title_ru": "Корабль NanoBead",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "d94c80c91e806c8910b6e63232927298012d06c0",
+      "partial_port": true,
+      "reason": "Preserved later NanoBead maps, costs, crew equipment and wiring. Added 48 missing preview PNGs referenced by existing metadata; corresponding source maps verified identical to upstream."
+    },
+    {
+      "sha": "8ba09d367078850fa97c187dd277eff2e6f9feda",
+      "pr": 423,
+      "title_ru": "Правильная герметизация стеклянных дверей",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "19eaed1427cef3de2d91104537e97c1613c66a3b",
+      "pr": 422,
+      "title_ru": "Лишний стыковочный порт Siege",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "522a790cb88d9f1d9023e626210089b3fd7e5269",
+      "pr": 420,
+      "title_ru": "Доставка карго с учётом поворота",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "6953630d341e33ea6fc644ef8e4f7315e09359bf",
+      "pr": 430,
+      "title_ru": "Удаление устаревших ресурсов Squab",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "9dd633f90978e617bc911559b78c6f04085e35b2",
+      "partial_port": true,
+      "reason": "Deleted only unreferenced legacy Squab hull. Retained four active standard module previews incorrectly matched as rename/delete."
+    },
+    {
+      "sha": "093d9cc16c765143089e0fdc7ebdf67378f9120e",
+      "pr": 412,
+      "title_ru": "Порталы арены Pandora",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Empty cherry-pick: Pandora portals already fixed."
+    },
+    {
+      "sha": "94705be98dea3b63000ff3753ccdab1190790bc2",
+      "pr": 415,
+      "title_ru": "Ночное зрение MOD",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "8b25f56b06ea86f5339a682b7addc5445704cb52",
+      "pr": 424,
+      "title_ru": "Очистка тел Legion",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "4da808d09812dc4ff0d387f731f4ed574f97a52b",
+      "pr": 421,
+      "title_ru": "Сохранение тел игроков у фауны",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "fded9f35ca5ab7b089ecc8c4c18207c1d9487203",
+      "pr": 432,
+      "title_ru": "Проверка ссылок на карты и превью",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Asset checks already exist; retained missing-submodule handling, split metadata support, extended tests and Russian CI steps.",
+      "conflict_files": [
+        ".github/workflows/ci_suite.yml",
+        "tools/ci/check_ship_assets.py",
+        "tools/ci/test_ship_assets.py"
+      ]
+    },
+    {
+      "sha": "04a9129de9bc49d9ccb9d0a7a0c9b544505ea007",
+      "pr": 431,
+      "title_ru": "Разделение метаданных превью",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "95f914946c84fd6744f9936e0a40e2368fc7340f",
+      "partial_port": true,
+      "reason": "Preserved current split metadata and migrated 3 local Squab hull entries before deleting the legacy manifest; regenerated 3 hull previews and verified complete key coverage."
+    },
+    {
+      "sha": "3df62c707e064721a01edbd428c101818d9f82eb",
+      "pr": 419,
+      "title_ru": "Инерция и стабилизация в космосе",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "cee5e27b9425681db60d82ac572b2a3c71d67f75",
+      "pr": 406,
+      "title_ru": "Меньше неиспользуемых z-уровней",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Zone packing fix already exists; preserved combined outpost loader and requester.",
+      "conflict_files": [
+        "voidcrew/modules/trade/outpost.dm"
+      ]
+    },
+    {
+      "sha": "0d5a088ad86a9de62fd7753192727d8c13527c49",
+      "pr": 405,
+      "title_ru": "Утечка данных бросаемых предметов",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "ee006714d53e1d231fdaca5c355575200d10d89f",
+      "pr": 408,
+      "title_ru": "Безопасность пассажиров карго",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "09737dcb62d4b547a82e4fbb6386fc3f57bd4c89",
+      "pr": 410,
+      "title_ru": "Автопилот обходит радиоактивные туманности",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "392d52f82c5a4d41aca083bae9e50111c78f80a9",
+      "pr": 417,
+      "title_ru": "Камера видит через лазерные пробоины",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "100ece713b56f34672ee6dd9dd9a68ddedc1fb0a",
+      "pr": 407,
+      "title_ru": "Общая атмосфера нетронутых планетарных клеток",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "81c3e9d8d354999a46431fbe91afbf34f82b557e",
+      "pr": 409,
+      "title_ru": "Улучшение брони сохраняет защиту",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Armor rating fix already exists; retained additional unit test includes and wrappers.",
+      "conflict_files": [
+        "code/modules/unit_tests/_unit_tests.dm"
+      ]
+    },
+    {
+      "sha": "f405b3709cafeb6862d4d4d72cd8ea983bd86cb9",
+      "pr": 411,
+      "title_ru": "Категории плат в imprinter",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "621237f8725611402121d0869c86fb75ced275d5",
+      "pr": 413,
+      "title_ru": "Возврат дисков улучшений при разборке",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "0adca9eff7a46064ef7b2cfedcea577ad3e7389d",
+      "pr": 414,
+      "title_ru": "Ящики не поглощают колонны головоломок",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "d2dc6338ce4cd17f47734d8293653da7d59a6371",
+      "partial_port": true,
+      "reason": "Pillar protection already present; added missing include for existing regression test."
+    },
+    {
+      "sha": "a5b95657a6724cef0b5cae4da2d19a1e4990c18d",
+      "pr": 435,
+      "title_ru": "Очистка добычи из вентиляции",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Duct cleanup already exists; preserved async teardown.",
+      "conflict_files": [
+        "code/modules/unit_tests/voidcrew_planet_cleanup.dm"
+      ]
+    },
+    {
+      "sha": "234c8616385ff09b693f0b8c22445ac4c133ba0b",
+      "pr": 437,
+      "title_ru": "Пустой каталог кораблей при старте сервера",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "f35d1ad8551b3e642c149f23de997a65791fc752",
+      "pr": 438,
+      "title_ru": "Убран канал уведомлений general-coding",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "876e6e07a4116408cc9778cadf8d9b3d58adb6f0",
+      "pr": 442,
+      "title_ru": "Переделка чёрного рынка",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "1e25eb170cd4015f5837ccfb1b33eee23e3d1371",
+      "pr": 441,
+      "title_ru": "Правила нанитного облака без диска датчика",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "6759b6f27fe480b08fb52a2445b895c25892c281",
+      "pr": 440,
+      "title_ru": "Временный сбой нанитов вместо постоянной ошибки",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "ee207c79638a25a5ec2297ae198c9433d0ad65a7",
+      "pr": 439,
+      "title_ru": "Объединение интерфейсов нанитов",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "f59d48fff04465faa3fb813786b4417e244533ba",
+      "partial_port": true,
+      "reason": "Main merged nanite UI already present; removed 4 obsolete machines from 2 themed Squab labs. Regenerated previews later matched existing files."
+    },
+    {
+      "sha": "b5cce6944733f99c5cfe9f6e236820470af91d1d",
+      "pr": 456,
+      "title_ru": "Свежесть превью проверяется в CI",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Retained Russian CI and current maps. Regenerated 6 nanite previews and checked source hashes; output identical to existing files, no new changes.",
+      "conflict_files": [
+        ".github/workflows/ci_suite.yml",
+        "voidcrew/modules/ship_upgrades/previews/modules/nanobead/nanites_north.preview.json",
+        "voidcrew/modules/ship_upgrades/previews/modules/nanobead/nanites_south.preview.json",
+        "voidcrew/modules/ship_upgrades/previews/nanobead_nanites_north_dark.png",
+        "voidcrew/modules/ship_upgrades/previews/nanobead_nanites_north_standard.png",
+        "voidcrew/modules/ship_upgrades/previews/nanobead_nanites_south_dark.png",
+        "voidcrew/modules/ship_upgrades/previews/nanobead_nanites_south_standard.png"
+      ]
+    },
+    {
+      "sha": "f76adea8381dea273d21178b5cc8bf972964c489",
+      "pr": 453,
+      "title_ru": "Новый спрайт кнопки wiki",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "c0bc18daed2b398eb9348eaffb1bc8fa33fdb15f",
+      "pr": 454,
+      "title_ru": "Таймер возрождения после повторного выхода в призрака",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "752243808a9de52fa950a651b4af5be930e64467",
+      "pr": 450,
+      "title_ru": "Модификаторы перезарядки PKA",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "5ebad25ecd0740098aea49ca935c0797dd5ad603",
+      "pr": 451,
+      "title_ru": "Фракция роли Skeleton Pile",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "b822d9ae18cbe1c5c4e1372786b1c74a7adbb535",
+      "pr": 447,
+      "title_ru": "Исследование Illegal Technology",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "c8b60afe0160f7046cca75d06846e2078399ce98",
+      "pr": 434,
+      "title_ru": "Убран demoralizer из Infiltrator MOD",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "04d508ac24a856279f64a58ddde9517df1728045",
+      "reason": ""
+    },
+    {
+      "sha": "8f3588270376f6a41671bbbf172a5fb05e55d672",
+      "pr": 448,
+      "title_ru": "Сканер для ИИ и киборгов",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "556be3453701827fed9378ade014c87874da0625",
+      "pr": 449,
+      "title_ru": "Строительная консоль и полы",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "8a43d7c499aab63d7123f471ffe4b4de46270e17",
+      "pr": 428,
+      "title_ru": "Автоматические стопки экстрактов слаймов",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "35b9ae232090ebb3f965020bc0bb3c1ff2125d28",
+      "reason": ""
+    },
+    {
+      "sha": "764d8efb46f857db9010bfaf015f7b10acbc94ba",
+      "pr": 418,
+      "title_ru": "Топливо для двигателей Phalanx",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "1e63d2ee0379b643571b10cc768b178a1f14a98e",
+      "reason": ""
+    },
+    {
+      "sha": "8dab80ed5b3d3f405d97c49011edcf730fef5223",
+      "pr": 457,
+      "title_ru": "Приглашения силиконов в экипаж",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "9d19e6040a8227a6982c537c37536591b1331daa",
+      "pr": 445,
+      "title_ru": "Безопасная генерация глобальной карты",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Safe zone generation already exists; preserved equivalent Russian onboarding text.",
+      "conflict_files": [
+        "tgui/packages/voidcrew_tgui/interfaces/OrientationBriefing.tsx",
+        "voidcrew/modules/onboarding/first_time_notice.dm",
+        "voidcrew/modules/onboarding/orientation.dm"
+      ]
+    },
+    {
+      "sha": "e43d106a7d16566c0dc419b2fb236c8c65208199",
+      "pr": 458,
+      "title_ru": "Версия совместимости Voidworks",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Compatibility version already exists; retained later CI documentation.",
+      "conflict_files": [
+        "tools/voidworks/README.md"
+      ]
+    },
+    {
+      "sha": "eba234a248d9d7231f194c2d880d4958797120de",
+      "pr": 459,
+      "title_ru": "Корректировки NanoBead",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "a75e1a28e2aac6e6244591322d0c8cc6397d92a2",
+      "pr": 436,
+      "title_ru": "CI проверяет модульность",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Modularization checks already exist; retained Russian step names and stream_update trigger.",
+      "conflict_files": [
+        ".github/workflows/modularization.yml"
+      ]
+    },
+    {
+      "sha": "7c4f0ff98aed3df0f17c57db413319248463fdee",
+      "pr": 460,
+      "title_ru": "Напоминание о версии Voidworks",
+      "preflight_status": "needs_review",
+      "status": "already_present_with_local_changes",
+      "reason": "Voidworks reminder already exists; retained Russian CI steps.",
+      "conflict_files": [
+        ".github/workflows/ci_suite.yml"
+      ]
+    },
+    {
+      "sha": "fffb6f2d001a90dd985a0d3139b5a81c22a5e5c7",
+      "pr": 470,
+      "title_ru": "Упоминание роли Discord при новом раунде",
+      "preflight_status": "patch_already_present",
+      "status": "already_present_exact_patch"
+    },
+    {
+      "sha": "74f3f4f53de778f4cb4eb08d8b0055475c848fdc",
+      "pr": 471,
+      "title_ru": "Метрики раунда в SQL",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "conflict_files": [
+        "tgstation.dme"
+      ],
+      "reason": "User approved unconditional metrics include before the existing ASTRAMILITARUM mission definitions block. Preserved translations and ported metric hooks to 7 translated replacements.",
+      "local_commit": "3a60a498b6a50622c9d3e4e9579f0e712df405a7",
+      "translation_submodule_commit": "e505a8b90e93a9a9eb8c1a9dc84057cd0cda97b6"
+    },
+    {
+      "sha": "d770ee5474cacc0fe4deb3c848c834fc97e88141",
+      "pr": 475,
+      "title_ru": "Загрузка ресурсов BYOND по запросу",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "ab2f8dc04ec7a3392d004ee3e178bdf6ded36fed",
+      "reason": ""
+    },
+    {
+      "sha": "e547c209151cce3360d2ce9760e2126feecae744",
+      "pr": 476,
+      "title_ru": "Корабельные оповещения только рядом с кораблём",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "d791d8f2ad8bc7941559098de7f4539dc252c0bd",
+      "reason": ""
+    },
+    {
+      "sha": "69c0323cb087cbee092293e816fa8698c3aa0ac0",
+      "pr": 474,
+      "title_ru": "Награды за головы и тюрьмы",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "conflict_files": [
+        "_maps/voidcrew/ship_modules/squab/mecha_paddy_cheap_frigate.dmm",
+        "_maps/voidcrew/ship_modules/squab/mecha_paddy_the_patrolboat.dmm",
+        "_maps/voidcrew/ship_modules/squab/mecha_ripley_cheap_frigate.dmm",
+        "_maps/voidcrew/ship_modules/squab/mecha_ripley_the_patrolboat.dmm",
+        "_maps/voidcrew/ship_modules/squab/medical_lab_standard.dmm",
+        "_maps/voidcrew/ship_modules/squab/mining_gear_cheap_frigate.dmm",
+        "_maps/voidcrew/ship_modules/squab/mining_gear_standard.dmm",
+        "_maps/voidcrew/ship_modules/squab/mining_gear_the_patrolboat.dmm",
+        "_maps/voidcrew/ship_modules/squab/robotics_lab_cheap_frigate.dmm",
+        "_maps/voidcrew/ship_modules/squab/robotics_lab_the_patrolboat.dmm",
+        "_maps/voidcrew/ship_modules/squab/security_director_cheap_frigate.dmm",
+        "_maps/voidcrew/ship_modules/squab/security_director_the_patrolboat.dmm",
+        "_maps/voidcrew/ship_modules/squab/security_gear_room_cheap_frigate.dmm",
+        "_maps/voidcrew/ship_modules/squab/security_gear_room_standard.dmm",
+        "_maps/voidcrew/ship_modules/squab/security_gear_room_the_patrolboat.dmm",
+        "code/game/turfs/open/water.dm",
+        "code/modules/unit_tests/voidcrew_outpost_services.dm",
+        "tgstation.dme",
+        "voidcrew/modules/player_outposts/outpost_shells.dm",
+        "voidcrew/modules/player_outposts/outpost_shield.dm",
+        "voidcrew/modules/player_outposts/player_outpost.dm",
+        "voidcrew/modules/ship_combat/research.dm",
+        "voidcrew/modules/ship_upgrades/previews/modules/squab/mining_gear.preview.json",
+        "voidcrew/modules/ship_upgrades/previews/modules/squab/security_gear_room.preview.json",
+        "voidcrew/modules/ship_upgrades/previews/squab_mecha_paddy.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_mecha_paddy_cheap_frigate.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_mecha_paddy_the_patrolboat.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_medical_lab.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_medical_lab_cheap_frigate.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_medical_lab_the_patrolboat.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_mining_gear_cheap_frigate.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_mining_gear_the_patrolboat.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_security_director_cheap_frigate.png",
+        "voidcrew/modules/ship_upgrades/previews/squab_security_director_the_patrolboat.png",
+        "voidcrew/modules/trade/outpost_amenities.dm"
+      ],
+      "reason": "Explicit user decision: accept full upstream outpost system, maps, residents, prisons and non-raidable rules; remove old local outpost shields/shells. Preserved separately agreed Squab and unrelated fixes; activated current native bounty/mission integrations instead of stale translated copies.",
+      "outpost_strategy": "accept_upstream",
+      "partial_port": true,
+      "local_commit": "92c2f36ad935a939e2983f0fef650aa04adab94f"
+    },
+    {
+      "sha": "216ab4450dcadf4892490844ceb82a60f8d18f7e",
+      "pr": 461,
+      "title_ru": "Ограничения разрастания кудзу",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "2c19d7bf5c42d5437c69e5651f94b7d9f25279c7",
+      "reason": "Applied after PR 474; batch game build and 32 resource tests passed together with PR 433."
+    },
+    {
+      "sha": "6f07457153b78f266b1cca806e4632880586ea76",
+      "pr": 462,
+      "title_ru": "Кучки экстрактов и потоки воздуха",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "640a54cdc71248aafd3eb499445d50a842a3dd7f",
+      "reason": "Applied after PR 474; batch game build and 32 resource tests passed together with PR 433."
+    },
+    {
+      "sha": "9f9c4bf0c5fbf017096c88f942662500c0ca1a6c",
+      "pr": 452,
+      "title_ru": "Свободное пространство перед оружием и двигателями",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "147fac11990645a02567f8e0505d3326221a4984",
+      "reason": "Applied after PR 474; batch game build and 32 resource tests passed together with PR 433."
+    },
+    {
+      "sha": "df1ac9314f6062b0f226fbe2b28646ef03165b9f",
+      "pr": 473,
+      "title_ru": "Строительный дрон управляется кликами",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "9346d353642ec78df1499fc9a9ee8bb1dd0a8688",
+      "reason": "Applied after PR 474; batch game build and 32 resource tests passed together with PR 433."
+    },
+    {
+      "sha": "c4cb98c9e8c474b656cc31c7784d8ca62ad473d0",
+      "pr": 463,
+      "title_ru": "Нет телепортации между зонами",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "316e544db55fb30228a0b325acfc1270748158dc",
+      "reason": "Applied after PR 474; batch game build and 32 resource tests passed together with PR 433."
+    },
+    {
+      "sha": "e49fd3a3588cdd6bf0c1717b6961881bbd58b7e5",
+      "pr": 465,
+      "title_ru": "Места в ангаре только для своего экипажа",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "5a0429919e763c781613e737364b0c1925b3d06b",
+      "reason": "Applied after PR 474; batch game build and 32 resource tests passed together with PR 433."
+    },
+    {
+      "sha": "779fd6d0889cc6e372b4a3355f9c385ea51de6da",
+      "pr": 469,
+      "title_ru": "Настенные шкафчики",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "21c977b27a7c38c345a58b23baa0fc9316f8717a",
+      "reason": "Applied after PR 474; batch game build and 32 resource tests passed together with PR 433."
+    },
+    {
+      "sha": "87500ffe979bff1e13a5a58ca803aa765e380e3d",
+      "pr": 400,
+      "title_ru": "Удобства для шахтёров",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "74369c04be8e483f9e31922350616b3c22eeb9ef",
+      "reason": "Applied after PR 474; batch game build and 32 resource tests passed together with PR 433."
+    },
+    {
+      "sha": "691d662bca16269e47470c7fd6d48ce4ec159204",
+      "pr": 379,
+      "title_ru": "Откат ослаблений мехов",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "924663f5b994a04837e39d77e40397c11cc108db",
+      "reason": "Applied after PR 474; batch game build and 32 resource tests passed together with PR 433."
+    },
+    {
+      "sha": "8589fd4b41185a4038bb3274cae09d63fddedd30",
+      "pr": 390,
+      "title_ru": "Авианосец класса Hiryu",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "fdbb7594e8351941f710594775d0ad10f5c53ad1",
+      "reason": "Applied after PR 474; batch game build and 32 resource tests passed together with PR 433."
+    },
+    {
+      "sha": "56c04a2d90292ebefa227b62e0b958d2820fc2ee",
+      "pr": 429,
+      "title_ru": "Модульный Bogatyr",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "0b671e80e646f58ba302c11adc1d47c0d692355d",
+      "reason": "Applied after PR 474; batch game build and 32 resource tests passed together with PR 433."
+    },
+    {
+      "sha": "a99840546ff3052097ffc135676d43309a161983",
+      "pr": 479,
+      "title_ru": "Ошибки Bogatyr и NanoBead",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "4d11d9b87845c3b8227a984704f5645c814a519f",
+      "reason": "Applied after PR 474; batch game build and 32 resource tests passed together with PR 433."
+    },
+    {
+      "sha": "ad91c9fd2ce2c674ccdb6d53a44685b9d75c16d5",
+      "pr": 480,
+      "title_ru": "Атмосферные группы при утечке в космос",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "bb698157287be6a55a1b01f1a753c6e06298a6c4",
+      "reason": "Applied after PR 474; batch game build and 32 resource tests passed together with PR 433."
+    },
+    {
+      "sha": "666c321c3bd5eba4c3a2746ba99b6ef7d4975931",
+      "pr": 478,
+      "title_ru": "Проверка выхода из служебной комнаты",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "ed9a7f9b91a1e602ecd11eb871b8487161e15d0c",
+      "reason": "Applied after PR 474; batch game build and 32 resource tests passed together with PR 433."
+    },
+    {
+      "sha": "854464120c66b2b08229ef5bc477e9227906c0b4",
+      "pr": 433,
+      "title_ru": "Модульность кода Voidcrew",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "reason": "User approved combining wanted cards with Russian UI and broadcasts; retained Solarium constructor, test wrappers, return contracts and Horusheresy import compatibility.",
+      "local_commit": "f0e2cde7276e2373464df0fb3978a453b3ee8146"
+    },
+    {
+      "sha": "3893bf3b899cf73c9650408ac5ed4a4ed07da19e",
+      "pr": 477,
+      "title_ru": "Джетпаки в гиперпространстве",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "9c902e8acc8b81d67c2bdbe1e42d2cced3763caf",
+      "reason": "Applied cleanly after PR 433; next batch build pending."
+    },
+    {
+      "sha": "1bc8975beb458b73b7a9b74177190634a3858959",
+      "pr": 483,
+      "title_ru": "Исправление PNG-файла",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "27e677118efb066f24d78e09f26a488dd3a3c254",
+      "reason": "Applied cleanly after PR 433; next batch build pending."
+    },
+    {
+      "sha": "0c87384b55294dc7348f83bbd3fddd9427d136de",
+      "pr": 481,
+      "title_ru": "Дополнительная модульность всего форка",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "c456c1328d14655a18b8d63728178d2b7db325f9",
+      "reason": "Applied with existing Solarium behavior preserved; PR 481 game/UI builds passed; later batch validation pending."
+    },
+    {
+      "sha": "fa1ee7e41c0ce07d6265239562fcbc2d6605e033",
+      "pr": 486,
+      "title_ru": "Переключатель маркеров экипажа",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "45271788b091f079ddd4206fc083ed39a0c43875",
+      "reason": "Applied with existing Solarium behavior preserved; PR 481 game/UI builds passed; later batch validation pending."
+    },
+    {
+      "sha": "10f6ddab7a60cf277e9c8c1ec9e7fe03d3f4a1f0",
+      "pr": 490,
+      "title_ru": "Исправления кораблей Bogatyr и Hiryu",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "97d2fda91e23d5655a203c6296a259c0e9b3150a",
+      "reason": "Applied with existing Solarium behavior preserved; PR 481 game/UI builds passed; later batch validation pending."
+    },
+    {
+      "sha": "9c25b21b4ba71602aab27c0e16ee47c394167cd0",
+      "pr": 488,
+      "title_ru": "Баланс шестичасового раунда",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "reason": "User chose upstream gear balance while retaining custom Squab themes and map layouts. Updated three security director variants and renders; synchronized 27 active translated APIs in Astramilitarum d0db7a4.",
+      "validation": {
+        "ui_build": "passed: upstream-selected-pr488-tgui-build.local.log",
+        "helper_tests": "164 tests: passed, 1 skipped",
+        "game_build": "passed: upstream-selected-pr488-build-fixed.local.log",
+        "asset_checks": "Existing Squab registration/alias/preview inconsistencies reported; see upstream-selected-pr488-assets.local.log"
+      },
+      "local_commit": "c9ce5bd86f752c7a664e45894f755b31b89407a0"
+    },
+    {
+      "sha": "bb1591023b2e13e518f596df1d4368935bcc754b",
+      "pr": 494,
+      "title_ru": "Прыжок флота по игровому времени",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "cc188b3cc46f11801e7e99b0ec5d3485ba3a7d10",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "515b63151d8e5f3a704b67883e89289da2b40fa0",
+      "pr": 495,
+      "title_ru": "NPC не заходят в кабинку Splice",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "dc162cd22599822de0b162ec22b570cc5941e058",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "9c2636c96ee8b24902da8ed14650de09784187a8",
+      "pr": 496,
+      "title_ru": "Радужный след Cascade",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "4cef7bcd6005928a532be8fe9232844661125393",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "fa010eaac95eb8c205fedbde87845a800916c2cf",
+      "pr": 497,
+      "title_ru": "Управление банами аванпостов",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "5809c013f9a25d95d1d738e9ae8027d67cbaa27f",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "70d5f75181ca9b70e755ad257def631c7824206f",
+      "pr": 498,
+      "title_ru": "Отображение нейронной нагрузки",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "65cc9d8b708378b3d498d199e47d5397caea6597",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "42fab3c1a53ca8193301dd2f9e9d076b5d4c2ffc",
+      "pr": 482,
+      "title_ru": "Патрульный шаттл Bee",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "17eed7c6f150a46f4e3ec6e5fbc8b70189254cb3",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "df0a1553e677d0b74dcff66c1f54f1f97268f7aa",
+      "pr": 505,
+      "title_ru": "Проверка XSS и экранирование чата",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "5114489210a67ab71f0a25714501fe9099c81c5b",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "eeb4232e6a960744753c31b5934a6d6595205768",
+      "pr": 511,
+      "title_ru": "Исправления уязвимостей",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "d60ccda529ada77a019df5ee551df4c8257d389e",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "86573da5f23cb153c7108d0d4929a949c1d14ab5",
+      "pr": 515,
+      "title_ru": "Закрытые ордера на розыск сгорают",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "28dc7e8c6b0a0b9b7a1200077810d185c8d8d336",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "71a7dacc0328b0bcfdaefd506763dde41ed05895",
+      "pr": 517,
+      "title_ru": "Блокировщик телепортации",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "1c2a548eef3ae315131b05ff87e189ec7a88cb1e",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "dfaa798cbcd88aedb886148a9ff3d9b1f967d5e2",
+      "pr": 514,
+      "title_ru": "Короткая подсказка Survey Hull",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "7d352c499d761e96c0548c92a059c0044d9d9f89",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "dcb12648b0f07ddd025233bd30f1169427700875",
+      "pr": 500,
+      "title_ru": "Переделка пиратского экипажа",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "8f4961a0931cb5e4dd0077d791e312b6a0a7c61f",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "c769cd37f7dee3ab254176cf4c9a9a5939d80dae",
+      "pr": 499,
+      "title_ru": "Грузовые стеллажи",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "2f3eb7da95dc4551de72f73a9322b511ef260caa",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "62f43ce3a6da59c504571fc8b16f9d35be5e0ad6",
+      "pr": 521,
+      "title_ru": "Стол охранника Undertow",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "602e094f91d6aa99951454353028abd2707bc37e",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "ad4efb5d6a97089163475c4e9c628b525926b9d0",
+      "pr": 491,
+      "title_ru": "Сохранение кораблей между раундами",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "reason": "New password parts cost retained with Russian button text.",
+      "local_commit": "eeac0e4bd432dc2cd69bcd1ca07807d9c517cf8c"
+    },
+    {
+      "sha": "177b5fe0bca10f1bd4481c84ba55b48a32f05622",
+      "pr": 513,
+      "title_ru": "Генные инъекторы в добыче зон",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "deea10c24b079c31ba332d736e977f9017928b21",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "9726d7eddf439f638ea0d23844ffe917c17ffee1",
+      "pr": 525,
+      "title_ru": "Верфи в доках торговых аванпостов",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "3208be39adee6b31e43a2d436d7a903d9bdaa322",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "5ee96be799278fc666b1a30dbc05d6e7415fea29",
+      "pr": 522,
+      "title_ru": "Лобби в виде докового терминала",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "reason": "User approved upstream lobby with faction and subfaction choice retained in new shipyard; server validates hull/style before payment and preserves ship affiliation and prefix.",
+      "validation": {
+        "ui_build": "passed: upstream-selected-pr522-affiliations-ui-checked.local.log",
+        "python_tests": "180 passed, 1 skipped",
+        "typescript": "16 existing errors outside new lobby files; upstream-selected-pr522-types.local.log",
+        "game_build": "passed: upstream-selected-pr522-affiliations-build-fixed.local.log",
+        "affiliation_tests": "4 Bun tests passed"
+      },
+      "local_commit": "a3cfd933ef53c94e38d76a0740e28e0f781a139f"
+    },
+    {
+      "sha": "8d2a5ec742a4fc4a6418dc367b6aeaf8b36d54ea",
+      "pr": 528,
+      "title_ru": "Доступ экипажа к автомату питания",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "59a7879af3c0a310db5a529b1ef9c9f7d54852ee",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "aa98d9874cca975882a48fb9e0c58d8c004a6267",
+      "pr": 524,
+      "title_ru": "Средство тестирования tgui",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "b9849fb333baee8a2a67ff5c21e146aab4e62d06",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "609a44eff5e91417d8a6a7509fccce07d5c41dfc",
+      "pr": 531,
+      "title_ru": "Исправления runtime раундов 214–216",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "cd40fe73667be78f455065b6412fe2774107b58a",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "8d90af7d8647a72fe96451c831112d8cbedcd73f",
+      "pr": 530,
+      "title_ru": "Синхронизация нанитных облаков",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "cd3d294b46c3e569369667d116591a74094d4163",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "e24e7180799c41d045bd869f0cbbc22477267a11",
+      "pr": 533,
+      "title_ru": "Шлюзы экипажа не пропускают NPC",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "f22e83157e540f894252d94883e12f5295e08cc3",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "05b200bab65900ed024378c483e75d54e2af74ab",
+      "pr": 543,
+      "title_ru": "Аванпосты в меню телепортации призрака",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "91590fdb009a3edcce889661f25445cd12270aa9",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "5c0c3e2e069a89564a3ae7d00c59fbcf64adfe23",
+      "pr": 561,
+      "title_ru": "Правильная точка прыжка Overmap Manipulator",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "f420754994ca65b7678bc2240eeff013a29ca429",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "2a3d0b2458e2923227b4a636d93f9c0633b4fb31",
+      "pr": 547,
+      "title_ru": "Обход ограничения идентификаторов BYOND",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "c3796eb64b035d7fa153fa44131a618a191e92d0",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "35103c9756b1ab9e0b11651db67482a7a1154902",
+      "pr": 548,
+      "title_ru": "Настроение, экипировка и очистка",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "e6d16b90c1da43b8685daaf07a09f4c62eec0a0e",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "b43d68a6b1e399363df136b6cccd456b69f782f5",
+      "pr": 549,
+      "title_ru": "Ощущение стрельбы",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "df88f1a4bc6d9ec3e935c4ef5e0b4522541cc5bd",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "67b831587462ac2b2a54feb2234d0244d4482d27",
+      "pr": 551,
+      "title_ru": "Оружие Nova Sector и Shiptest",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "ca0cabbc5202fd4c3b912568df25164abda8a212",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "53598f68c9ec38d28be86437a78dae4e8c7d2770",
+      "pr": 550,
+      "title_ru": "Основа Hyperviolence",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "2d5e36a889e8e4f4ad814850ea2f4843a635c0ec",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "8b7c27e3ddd6e431d36f9c5b9c2acb99d2d64848",
+      "pr": 579,
+      "title_ru": "Отчёт раунда для каждого корабля",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "4cc5637d4b3f10fb4a536f8b1b596939662a51d8",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "de3574d98f3760b7a64393ba7ac9346df5c15a5b",
+      "pr": 580,
+      "title_ru": "Плееры и кассеты",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "50b2197a0c43c32d2b354b461c66ba70baa48058",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "460e8801f31a08e4e50d35f68e51c0a5b4938990",
+      "pr": 544,
+      "title_ru": "Музыкальные автоматы аванпостов",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "11c51714963a6342cf00d9884365c69753c02419",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "233ff72ac0638119a7d5f898d33558ccd00aad03",
+      "pr": 527,
+      "title_ru": "Мгновенное попадание лазеров",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "e6c2dc17960193d972e928a079d11b1053e38fe9",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "b2a9c486f9c23137c55f45a644c813f1eaa6b2bd",
+      "pr": 583,
+      "title_ru": "Сборный пакет человекоподобных NPC",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "95183806368dd99890e99327a40087360d934ac8",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "0c05f9c7fa8affc986df183e91f7c8b4df3dc58f",
+      "pr": 584,
+      "title_ru": "Остальные части Hyperviolence",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "reason": "Preserved translation include guards and added rescue_survivor outside them; synchronized 20 active translated modules in Astramilitarum 8dacf58. Game/UI builds passed, 180 Python and 4 affiliation tests passed.",
+      "local_commit": "06a2d0d8473045d6c88ec3103211240835f11c88"
+    },
+    {
+      "sha": "e7ffb87d0599c132c5dcdd6542f82aca6affba88",
+      "pr": 585,
+      "title_ru": "Обучающий список и Sandevistan",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "reason": "Tutorial focus wrappers merged with Russian board UI and broadcasts. Old orientation files retained inactive after automatic review rejected their deletion; new tutorial is active.",
+      "local_commit": "f97d071bed10ca6ce2d50566062545599302f4e1",
+      "conflict_resolutions": {
+        "tgui/packages/voidcrew_tgui/interfaces/MissionBoard.tsx": "Incoming TutorialFocus wrappers with local Russian text and broadcasts tab.",
+        "tgui/packages/voidcrew_tgui/interfaces/OutpostMissionBoard.tsx": "Incoming tutorial wrappers with local Russian text.",
+        "tgui/packages/voidcrew_tgui/interfaces/OrientationBriefing.tsx": "Preserved legacy file after deletion was rejected.",
+        "voidcrew/modules/onboarding/orientation.dm": "Preserved legacy file without DME inclusion; new tutorial is active."
+      }
+    },
+    {
+      "sha": "11c24e10f5016b50b4c65bea10595a4f04b571c8",
+      "pr": 546,
+      "title_ru": "Атмосферные звуки планет и космоса",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "1b917d2ec6510e9309ae9569b392d27504c298ad",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "bc4715a74f73d613d3068b2b39f0f85ad7dda419",
+      "pr": 586,
+      "title_ru": "Лобби не повторяет музыку прошлого раунда",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "c749239bc316542c9d4aaf8853557e580a254e4e",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "15cdbef787ee89488a19df271e2b70faf517d41c",
+      "pr": 540,
+      "title_ru": "Плазменное и пограничное лазерное оружие",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "7257f3a1a31cbffae8ddc1e1e48587c6a57c5f6b",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "aad314b97b81b4cfbcaefe6d2e2e34eebf6353f5",
+      "pr": 539,
+      "title_ru": "Магазин мехов Rig Bay",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "abcf5f31110c7afc562548573e3fec6a337a1f06",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "992c878bdb1ee036db110618c5a9305761172b06",
+      "pr": 589,
+      "title_ru": "Совместимость с BYOND 516.1689",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "reason": "Kept our executable-equivalent comment conflicts. Applied eight individually checked compatibility changes with assertions that all other expressions and values match; no blanket incoming resolution.",
+      "local_commit": "a66ff5fc91560ee098f0013a376c96a568fdcd76",
+      "conflict_resolutions": {
+        "code/__DEFINES/food.dm": "GLOBAL_ALIST_INIT for three numeric-key globals; values unchanged.",
+        "code/datums/hud.dm": "GLOBAL_ALIST_INIT for the HUD map; values unchanged.",
+        "code/controllers/subsystem/processing/station.dm": "Typed the trait bucket as alist.",
+        "code/controllers/subsystem/timer.dm": "Positional list preserving every indexed value in both debug modes.",
+        "code/modules/atmospherics/gasmixtures/reactions.dm": "Positional list preserving priorities 1 through 4.",
+        "code/modules/mob_spawn/corpses/mining_corpses.dm": "Outer backpack list restored; weighted inner alist preserved.",
+        "code/controllers/subsystem/dynamic/dynamic_ruleset_midround.dm": "Kept local executable-equivalent block.",
+        "code/controllers/subsystem/dynamic/dynamic_ruleset_roundstart.dm": "Kept local executable-equivalent block.",
+        "code/datums/quirks/neutral_quirks/transhumanist.dm": "Kept local executable-equivalent block.",
+        "code/modules/admin/smites/boneless.dm": "Kept local executable-equivalent block."
+      }
+    },
+    {
+      "sha": "1326b537ee80826f5ad7cb8f3c7174219901e8c9",
+      "pr": 591,
+      "title_ru": "Голосование экипажа за блюспейс-прыжок",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "187e6cb11bde2e211922f8cc799790705f87706a",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "30ca4671f6a3dc36f75c91ad49da732cfade74fb",
+      "pr": 545,
+      "title_ru": "Скрытность, заложники и разборка добычи",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "dc301081dd85ee3951064c5d9ec889f354d481ad",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "a7c14e3ef28e47098fb8550cff7a40839c77d2a3",
+      "pr": 592,
+      "title_ru": "Кнопка управления кораблём после клонирования",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "94f67275ee3caffbab1af2d354a0ae9e615246b6",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "5e0a0d9dbfb307bed03c95301e80f53d3336f8b4",
+      "pr": 588,
+      "title_ru": "Анимации посадки и взлёта",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "local_commit": "8f9dd547a73fc64012862c3aeec7a499fc151415",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "66d8159d2d8f957f29b28efb5186179212dad28a",
+      "pr": 593,
+      "title_ru": "Проверка псевдонимов хакеров",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "901e04c7ef628dee1ce8210adf9e86a689e69f60",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "c7fa6a3c19b2c4647e2db326b82da042839dbddd",
+      "pr": 595,
+      "title_ru": "Руководство по Voidworks",
+      "preflight_status": "applies_cleanly",
+      "status": "applied",
+      "local_commit": "f529a487590929e11a1a463479cc562c027c29e8",
+      "reason": "Selected upstream update applied; included in the final compiled tree."
+    },
+    {
+      "sha": "8ba4cb246dbeaac5d1a301fd2bff3dec2d5f6180",
+      "pr": 596,
+      "title_ru": "История обновлений в лобби",
+      "preflight_status": "needs_review",
+      "status": "applied",
+      "reason": "Changelog archives ported; preserved absent Menu.tsx from unselected lobby redesign. Existing Bezel changelog button and server action already provide the feature.",
+      "local_commit": "17e64237ba1391ba3d669c6ebf0ea50cbb16aeb8",
+      "conflict_resolutions": {
+        "tgui/packages/voidcrew_tgui/interfaces/LobbyTerminal/Menu.tsx": "Kept its absence in HEAD; dependencies unavailable; changelog action already exists in Bezel."
+      }
+    }
+  ],
+  "preflight_note": "Initial patch checks against base_head only. Clean application is not proof of dependencies or behavior. Pending entries have not been skipped.",
+  "validation": {
+    "status": "passed_with_existing_limits",
+    "validated_head": "a7a7e61aad4d3386b65582977a15c7041cbc7b88",
+    "game_build": {
+      "status": "passed",
+      "log": "upstream-additional-three-build.local.log",
+      "result": "BYOND 516.1659 with ASTRAMILITARUM and HORUSHERESY: 0 errors, 3 direct-build warnings"
+    },
+    "client_build": {
+      "status": "passed",
+      "log": "upstream-additional-three-ui.local.log",
+      "result": "Rspack build succeeded after frozen-lockfile dependency installation"
+    },
+    "python_tests": {
+      "status": "passed",
+      "count": 180,
+      "skipped": 1,
+      "note": "Includes XSS guard tests. Does not assert clean full asset or runtime validation."
+    },
+    "typescript": {
+      "status": "existing_errors",
+      "count": 16,
+      "log": "upstream-selected-final-types.local.log",
+      "note": "Remaining diagnostics are in StripMenu, NtosPayVoidcrew and ShippingContainer; new lobby terminal has no diagnostics."
+    },
+    "runtime_tests": {
+      "status": "historical_pass_only",
+      "count": 4,
+      "tests": {
+        "/datum/unit_test/voidcrew_outpost_level_layout": {
+          "status": 0,
+          "message": "",
+          "name": "/datum/unit_test/voidcrew_outpost_level_layout"
+        },
+        "/datum/unit_test/voidcrew_outpost_shell_contract": {
+          "status": 0,
+          "message": "",
+          "name": "/datum/unit_test/voidcrew_outpost_shell_contract"
+        },
+        "/datum/unit_test/voidcrew_bounty_board/value": {
+          "status": 0,
+          "message": "",
+          "name": "/datum/unit_test/voidcrew_bounty_board/value"
+        },
+        "/datum/unit_test/voidcrew_bounty_board/refusals": {
+          "status": 0,
+          "message": "",
+          "name": "/datum/unit_test/voidcrew_bounty_board/refusals"
+        }
+      },
+      "log_directory": "data/logs/2026/11/29/round-17.43.18",
+      "harness": "UNIT_TESTS, CBT, ASTRAMILITARUM, HORUSHERESY; 4 focused tests; normal single startup ship instead of exhaustive UNIT_TESTS fleet. Test server stopped.",
+      "note": "These four results cover PR 474 only. Runtime tests and a multiplayer gameplay run were not executed on the final tree.",
+      "covered_pr": 474
+    },
+    "startup_runtime_notes": {
+      "status": "existing_atmosphere_issues_observed",
+      "messages": [
+        "addMachineryMember: empty or null machinery gasmix",
+        "return_pipenet: list index out of bounds",
+        "null.add_member()"
+      ],
+      "historical_evidence": [
+        "data/logs/2026/11/15/round-12.51.06/runtime.log",
+        "data/logs/2026/11/15/round-14.19.25/runtime.log"
+      ],
+      "note": "Same atmospheric error signatures exist before these upstream ports. Focused test results do not assert an otherwise clean startup."
+    },
+    "runtime_test_build": {
+      "status": "failed",
+      "log": "upstream-selected-pr433-smoke-build.local.log",
+      "error": "voidcrew/modules/player_outposts/outpost_network.dm:118: loc_connections: invalid variable; runtime tests not run for PR 433",
+      "note": "Historical PR 433 UNIT_TESTS compile failure; not rerun on the final tree."
+    },
+    "affiliation_tests": {
+      "status": "passed",
+      "count": 4,
+      "test": "tgui/packages/voidcrew_tgui/utils/lobbyAffiliationCatalog.test.ts"
+    },
+    "xss_guard": {
+      "status": "passed",
+      "files": 1854,
+      "log": "upstream-selected-final-xss-checked.local.log"
+    },
+    "preview_freshness": {
+      "status": "existing_issues",
+      "count": 13,
+      "log": "upstream-selected-final-previews.local.log"
+    },
+    "asset_check": {
+      "status": "issues_reported",
+      "log": "upstream-selected-final-assets.local.log",
+      "note": "Full asset registration/alias checks are not clean; see log. This does not invalidate the completed commit selection but prevents claiming full CI is clean."
+    },
+    "sql_migrations": {
+      "status": "not_applied_to_database",
+      "files": [
+        "SQL/migrations/voidcrew_round_metrics.sql",
+        "SQL/migrations/voidcrew_ship_saves.sql"
+      ]
+    },
+    "additional_discord_checks": {
+      "status": "passed",
+      "offline_cases": 6,
+      "network_requests_sent": 0,
+      "script": ".vscode/validate-discord-workflow.local.py",
+      "screenshot": ".vscode/pr522-preview/public/solarium-lobby-discord.png"
+    },
+    "discord_setup": {
+      "status": "requires_repository_secret_and_workflow_publication",
+      "repository": "SOLARIS-Collective/Solarium-Voidcrew",
+      "secret_name": "DISCORD_PR_GITHUB_WEBHOOK_URL"
+    }
+  },
+  "port_status": "complete",
+  "completed_date": "2026-11-30",
+  "summary": {
+    "already_present_with_local_changes": 31,
+    "already_present_exact_patch": 50,
+    "applied": 90
+  },
+  "additional_requests": [
+    {
+      "pr": 594,
+      "sha": "9afdc8d53edc5622ef07a38cf35caea6c837d210",
+      "status": "applied_with_local_adaptation",
+      "local_commit": "a7a7e61aad4d3386b65582977a15c7041cbc7b88",
+      "reason": "Added Discord control to the existing Bezel, public invite eAvpD6a7av, conditional visibility via DISCORDURL. Did not import Menu.tsx or unselected redesign PR 587."
+    },
+    {
+      "pr": 427,
+      "sha": "1892500b6169f37737a170ee37533e9751b26443",
+      "status": "already_present_exact_patch",
+      "reason": "station.dm exactly matches both upstream copies 1892500b616 and 1d6a7643270: no BSA station goal, BSA cargo pack contains=null."
+    },
+    {
+      "pr": null,
+      "sha": "cbce912f52caa5dea6a66c5c9a5ab6e1c026bab7",
+      "status": "adapted_existing",
+      "local_commit": "a7a7e61aad4d3386b65582977a15c7041cbc7b88",
+      "reason": "Existing translated one-channel notification workflow retargeted to SOLARIS-Collective/Solarium-Voidcrew. Discord secret remains DISCORD_PR_GITHUB_WEBHOOK_URL; no secret stored or messages sent."
+    }
+  ],
+  "ship_content_split": {
+    "date": "2026-11-30",
+    "decision": "Use official ship definitions, maps, modules and previews; discard previous Solarium Squab overrides. Keep faction/subfaction integration.",
+    "upstream_source": "8ba4cb246dbeaac5d1a301fd2bff3dec2d5f6180",
+    "content": "Horusheresy/ships",
+    "registration": "Astramilitarum/code/modules/ship_upgrades/ship_content.dm",
+    "horusheresy_commit": "64cba7acd3bd6a3f38191b29b0eecf714d6a24f3",
+    "astramilitarum_commit": "4a9b61a05454de5e8f6a109b0a7d044949eb28c2",
+    "optional_activation": "ASTRAMILITARUM && HORUSHERESY; all other combinations use root fleet definitions and maps",
+    "hulls": 12,
+    "definition_files": 23,
+    "official_snapshot_files_verified": 1116,
+    "validation": {
+      "compilation": {
+        "public": {
+          "result": "0 errors, 3 standard Dream Maker warnings",
+          "log": "ships-public-build.local.log"
+        },
+        "astra": {
+          "result": "0 errors, 3 standard Dream Maker warnings",
+          "log": "ships-astra-build.local.log"
+        },
+        "horus": {
+          "result": "0 errors, 3 standard Dream Maker warnings",
+          "log": "ships-horus-build.local.log"
+        },
+        "private": {
+          "result": "0 errors, 3 standard Dream Maker warnings",
+          "log": "ships-private-build.local.log"
+        }
+      },
+      "python_tests": "183 test cases: 182 passed, 1 skipped",
+      "asset_audit": "Standalone hull/module/PNG references valid; private include and map paths verified for all four flag combinations.",
+      "previews": "Both root and private previews match their maps; 437 private PNG references resolve.",
+      "runtime": "Not tested on a running game server."
+    },
+    "compatibility_fixes": [
+      "Guard ERP-only examine/accessory references with both module flags.",
+      "Provide a standalone mutant icon-state cache when ERP is absent.",
+      "Include chat translation for Astramilitarum-only builds without loading ERP.",
+      "Make asset audit respect optional-module include branches."
+    ]
+  }
+}

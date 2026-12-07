@@ -213,6 +213,7 @@
 		RegisterSignal(SSearly_assets, COMSIG_SUBSYSTEM_POST_INITIALIZE, PROC_REF(enable_character_setup))
 		RegisterSignal(SSatoms, COMSIG_SUBSYSTEM_POST_INITIALIZE, PROC_REF(enable_character_setup))
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /atom/movable/screen/lobby/button/character_setup/Click(location, control, params)
 	. = ..()
 	if(!.)
@@ -224,13 +225,16 @@
 	// transfer ran straight into "Cannot read null.prefs" here. The prefs datum is also
 	// per-client, and /datum/preferences/ui_status() closes the menu unless
 	// user.client == parent, so reading it off any other client's mob is wrong anyway.
+	// VOIDCREW EDIT START: Resolve preferences from the clicking client safely across logout and mob transfer.
 	var/datum/preferences/preferences = usr.client?.prefs
 	if(!preferences)
 		return
+	// VOIDCREW EDIT END
 	preferences.current_window = PREFERENCE_TAB_CHARACTER_PREFERENCES
 	preferences.update_static_data(usr)
 	preferences.ui_interact(usr)
 
+// VOIDCREW EDIT END
 /atom/movable/screen/lobby/button/character_setup/proc/enable_character_setup()
 	SIGNAL_HANDLER
 	flick("[base_icon_state]_enabled", src)
@@ -413,19 +417,23 @@
 		RegisterSignal(SSearly_assets, COMSIG_SUBSYSTEM_POST_INITIALIZE, PROC_REF(enable_settings))
 		RegisterSignal(SSatoms, COMSIG_SUBSYSTEM_POST_INITIALIZE, PROC_REF(enable_settings))
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /atom/movable/screen/lobby/button/bottom/settings/Click(location, control, params)
 	. = ..()
 	if(!.)
 		return
 
 	// Same as the Character Setup button above: the clicking client's own prefs.
+	// VOIDCREW EDIT START: Resolve preferences from the clicking client safely across logout and mob transfer.
 	var/datum/preferences/preferences = usr.client?.prefs
 	if(!preferences)
 		return
+	// VOIDCREW EDIT END
 	preferences.current_window = PREFERENCE_TAB_GAME_PREFERENCES
 	preferences.update_static_data(usr)
 	preferences.ui_interact(usr)
 
+// VOIDCREW EDIT END
 /atom/movable/screen/lobby/button/bottom/settings/proc/enable_settings()
 	SIGNAL_HANDLER
 	set_button_status(TRUE)
@@ -744,6 +752,7 @@
 	update_appearance(UPDATE_ICON)
 	update_text()
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /atom/movable/screen/lobby/new_player_info/proc/update_text()
 	if(!hud || !show_static)
 		maptext = null
@@ -759,8 +768,10 @@
 	var/new_maptext
 	var/round_started = SSticker.HasRoundStarted()
 	if(round_started)
+		// VOIDCREW EDIT START: Show fleet player count without a station map name in the lobby HUD.
 		new_maptext = "<span style='text-align: center; vertical-align: middle'>[LAZYLEN(GLOB.clients)] player\s online<br /> \
 			[ROUND_TIME()] in<br />"
+		// VOIDCREW EDIT END
 		var/datum/station_trait/overflow_job_bureaucracy/overflow = locate() in SSstation.station_traits
 		if(overflow)
 			new_maptext += "[overflow.chosen_job_name] overflow"
@@ -791,3 +802,4 @@
 #undef SHUTTER_MOVEMENT_DURATION
 #undef SHUTTER_WAIT_DURATION
 #undef MAX_STATION_TRAIT_BUTTONS_VERTICAL
+// VOIDCREW EDIT END

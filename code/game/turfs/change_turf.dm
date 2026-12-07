@@ -43,7 +43,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 		var/datum/component/wet_floor/new_wet_floor_component = copy_to_turf.AddComponent(/datum/component/wet_floor)
 		new_wet_floor_component.InheritComponent(slip)
 	if (copy_air)
-		copy_to_turf.air.copy_from(air)
+		copy_to_turf.return_air().copy_from(air) // VOIDCREW EDIT: return_air() leaves the shared planetary mix before the write
 
 //wrapper for ChangeTurf()s that you want to prevent/affect without overriding ChangeTurf() itself
 /turf/proc/TerraformTurf(path, new_baseturf, flags)
@@ -56,7 +56,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 		if(null)
 			return
 		if(/turf/baseturf_bottom)
-			// VOIDCREW EDIT: kept in lockstep with the copy in voidcrew/edits/turf.dm, which
+			// VOIDCREW EDIT START: kept in lockstep with the copy in voidcrew/edits/turf.dm, which - planetary shared air: materialize a private mixture before writes (voidcrew/edits/planetary_shared_air.dm)
 			// is the body that actually runs (it is the outermost link of the duplicate-
 			// definition chain and never calls ..()). The map FOOTPRINT under the turf is
 			// asked before the z-level: a level holds up to four planets of different biomes
@@ -166,7 +166,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	if(SSlighting.initialized)
 		// Space tiles should never have lighting objects
 		if(!space_lit)
-			// VOIDCREW EDIT: kept in lockstep with the copy in voidcrew/edits/turf.dm, which is
+			// VOIDCREW EDIT START: kept in lockstep with the copy in voidcrew/edits/turf.dm, which is - planetary shared air: materialize a private mixture before writes (voidcrew/edits/planetary_shared_air.dm)
 			// the body that actually runs (it is the outermost link of the duplicate-definition
 			// chain and never calls ..()). Two rules composed here:
 			// 1. The AREA gate that SSlighting.create_all_lighting_objects() and
@@ -234,7 +234,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 		for(var/turf/open/space/space_tile in RANGE_TURFS(1, src))
 			space_tile.enable_starlight()
 
-	// VOIDCREW EDIT: ambient bleed, the same three cases the starlight branches above
+	// VOIDCREW EDIT START: ambient bleed, the same three cases the starlight branches above - planetary shared air: materialize a private mixture before writes (voidcrew/edits/planetary_shared_air.dm)
 	// handle, generalised from "space turf" to "turf in an area that lights it wholesale".
 	// Our own capability can have flipped (we became or stopped being a cordon or a space
 	// tile), and we can have started or stopped being something for the base-lit ground
@@ -269,13 +269,20 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	if ((flags & CHANGETURF_INHERIT_AIR) && ispath(path, /turf/open))
 		var/datum/gas_mixture/stashed_air = new()
 		stashed_air.copy_from(air)
+		var/datum/gas_mixture/old_air = air // VOIDCREW EDIT: shared planetary mix, see below
 		var/stashed_state = excited
 		var/datum/excited_group/stashed_group = excited_group
 		. = ..() //If path == type this will return us, don't bank on making a new type
 		if (!.) // changeturf failed or didn't do anything
 			return
 		var/turf/open/new_turf = .
-		new_turf.air.copy_from(stashed_air)
+		// VOIDCREW EDIT: a new planetary turf that came up on the very same shared mix we had
+		// already holds this air; anything else takes a private mixture before the write.
+		if(new_turf.air != old_air)
+			// VOIDCREW EDIT START - planetary shared air: materialize a private mixture before writes (voidcrew/edits/planetary_shared_air.dm)
+			var/datum/gas_mixture/new_air = new_turf.materialize_planet_air()
+			new_air.copy_from(stashed_air)
+			// VOIDCREW EDIT END
 		new_turf.excited = stashed_state
 		new_turf.excited_group = stashed_group
 		#ifdef VISUALIZE_ACTIVE_TURFS
@@ -302,6 +309,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	else //In effect, I want closed turfs to make their tile active when sheered, but we need to queue it since they have no adjacent turfs
 		CALCULATE_ADJACENT_TURFS(src, (ispath(oldType, /turf/closed) && isopenturf(src) ? MAKE_ACTIVE : NORMAL_TURF))
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /turf/open/AfterChange(flags, oldType)
 	// A closed turf holds no gas at all, so the mix we just rolled off our initial_gas_mix is
 	// invented out of nothing, and CHANGETURF_INHERIT_AIR has nothing to inherit from either.
@@ -310,11 +318,14 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	// survives - which is how dismantling a wall dumps a full tile of breathable air into
 	// whatever the wall was sealing. Build the adjacency now and throw the invented gas away,
 	// so we take a share of what our neighbours actually have instead.
+	// VOIDCREW EDIT START - planetary atmos integration: assimilate surrounding gas after opening a closed turf (voidcrew/edits/planetary_shared_air.dm)
 	var/sheered_from_closed = ispath(oldType, /turf/closed) && !blocks_air && !planetary_atmos && !(flags & CHANGETURF_IGNORE_AIR)
 	if(sheered_from_closed)
 		flags |= CHANGETURF_RECALC_ADJACENT
 	..(flags, oldType)
+	// VOIDCREW EDIT END
 	RemoveLattice()
+	// VOIDCREW EDIT START - planetary atmos integration: assimilate surrounding gas after opening a closed turf (voidcrew/edits/planetary_shared_air.dm)
 	if(sheered_from_closed)
 		// Temperature is deliberately left alone. An emptied turf mix still carries
 		// HEAT_CAPACITY_VACUUM into Assimilate_Air's average, and TCMB there would
@@ -323,17 +334,36 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	else if(flags & (CHANGETURF_IGNORE_AIR | CHANGETURF_INHERIT_AIR))
 		return
 	Assimilate_Air()
+	// VOIDCREW EDIT END
 
 //////Assimilate Air//////
+// VOIDCREW EDIT END
 /turf/open/proc/Assimilate_Air()
 	var/turf_count = LAZYLEN(atmos_adjacent_turfs)
 	if(blocks_air || !turf_count) //if there weren't any open turfs, no need to update.
 		return
 
+	//Stolen blatently from self_breakdown
+	var/list/turf_list = atmos_adjacent_turfs + src // VOIDCREW EDIT: planetary shared air: materialize a private mixture before writes (voidcrew/edits/planetary_shared_air.dm)
+
+	// VOIDCREW EDIT START: turfs still on the shared planetary mix. When every turf here is on the - planetary shared air: materialize a private mixture before writes (voidcrew/edits/planetary_shared_air.dm)
+	// SAME shared mix the average is that mix and there is nothing to write; otherwise each
+	// of them needs a private mixture before the copy_from() below.
+	if(has_shared_planet_air())
+		var/all_same_shared = TRUE
+		for(var/turf/open/turf in atmos_adjacent_turfs)
+			if(turf.air != air)
+				all_same_shared = FALSE
+				break
+		if(all_same_shared)
+			return
+	for(var/turf/open/turf in turf_list)
+		turf.materialize_planet_air()
+	// END VOIDCREW EDIT
+
 	var/datum/gas_mixture/total = new//Holders to assimilate air from nearby turfs
 	var/list/total_gases = total.gases
-	//Stolen blatently from self_breakdown
-	var/list/turf_list = atmos_adjacent_turfs + src
+	// VOIDCREW EDIT REMOVAL - planetary shared air: materialize a private mixture before writes (voidcrew/edits/planetary_shared_air.dm)
 	var/turflen = turf_list.len
 	var/energy = 0
 	var/heat_cap = 0

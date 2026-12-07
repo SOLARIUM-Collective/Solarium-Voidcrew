@@ -80,6 +80,7 @@
 		if(!..())
 			break
 
+// VOIDCREW EDIT START - PR #272: Removes Tend Wounds Surgery Clothes-On Penalty.
 /datum/surgery_step/heal/success(mob/user, mob/living/carbon/target, target_zone, obj/item/tool, datum/surgery/surgery, default_display_results = FALSE)
 	var/user_msg = "You succeed in fixing some of [target]'s wounds" //no period, add initial space to "addons"
 	var/target_msg = "[user] fixes some of [target]'s wounds" //see above
@@ -94,11 +95,7 @@
 		brute_healed += round((target.getBruteLoss() * brute_multiplier),0.1)
 		burn_healed += round((target.getFireLoss() * burn_multiplier),0.1)
 		dead_patient = FALSE
-	if(!get_location_accessible(target, target_zone))
-		brute_healed *= 0.55
-		burn_healed *= 0.55
-		user_msg += " as best as you can while [target.p_they()] [target.p_have()] clothing on"
-		target_msg += " as best as [user.p_they()] can while [target.p_they()] [target.p_have()] clothing on"
+	// VOIDCREW EDIT REMOVAL: surgery permits treatment through clothing.
 	target.heal_bodypart_damage(brute_healed,burn_healed)
 
 	user_msg += get_progress(user, target, brute_healed, burn_healed)
@@ -119,6 +116,7 @@
 		the_surgery.antispam = TRUE
 	return ..()
 
+// VOIDCREW EDIT END
 /datum/surgery_step/heal/failure(mob/user, mob/living/carbon/target, target_zone, obj/item/tool, datum/surgery/surgery)
 	display_results(
 		user,

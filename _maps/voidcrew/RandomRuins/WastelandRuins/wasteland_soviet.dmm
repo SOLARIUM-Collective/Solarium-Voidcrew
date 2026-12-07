@@ -1,4 +1,12 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aa" = (
+/obj/structure/closet/gimmick/russian,
+/obj/item/melee/baseball_bat,
+/obj/item/storage/toolbox/ammobox/strilka310/surplus,
+/obj/item/knife/combat/survival,
+/obj/item/ammo_box/n762,
+/turf/open/floor/wood,
+/area/ruin)
 "aw" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/cable,
@@ -90,18 +98,10 @@
 	},
 /turf/open/misc/dust/lit,
 /area/overmap_encounter/planetoid/wasteland)
-"sf" = (
-/obj/structure/closet/gimmick/russian,
-/obj/item/gun/ballistic/rifle/boltaction,
-/obj/item/storage/toolbox/ammobox/strilka310/surplus,
-/obj/item/knife/combat/survival,
-/obj/item/ammo_box/n762,
-/turf/open/floor/wood,
-/area/ruin)
 "sr" = (
 /obj/effect/decal/cleanable/wrapping,
 /obj/structure/cable,
-/mob/living/basic/trooper/russian,
+/obj/effect/spawner/human_npc/ruin/russian,
 /turf/open/floor/plating/rust,
 /area/ruin)
 "sV" = (
@@ -191,7 +191,7 @@
 /area/ruin)
 "Fg" = (
 /obj/structure/chair/comfy/beige,
-/mob/living/basic/trooper/russian/ranged,
+/obj/effect/spawner/human_npc/ruin/russian/gunner,
 /obj/structure/closet/crate/zone_loot/armory,
 /turf/open/floor/wood,
 /area/ruin)
@@ -265,7 +265,7 @@
 /turf/open/misc/wasteland/lit,
 /area/overmap_encounter/planetoid/wasteland)
 "VS" = (
-/mob/living/basic/trooper/russian/ranged,
+/obj/effect/spawner/human_npc/ruin/russian/gunner,
 /turf/open/floor/plating,
 /area/ruin)
 "WB" = (
@@ -413,7 +413,7 @@ nP
 Mn
 jY
 nP
-sf
+aa
 Pg
 PI
 rW

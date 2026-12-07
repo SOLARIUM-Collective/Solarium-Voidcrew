@@ -37,6 +37,12 @@
 		playsound(src, gear.destroy_sound, 50)
 
 /obj/vehicle/sealed/mecha/take_damage(damage_amount, damage_type = BRUTE, damage_flag = "", sound_effect = TRUE, attack_dir, armour_penetration = 0)
+// SOLARIUM EDIT START: apply piloting proficiency to mech defence.
+#ifdef ASTRAMILITARUM
+	var/list/astramilitarum_phrase_drivers = return_drivers()
+	var/astramilitarum_integrity_before = get_integrity()
+#endif
+// SOLARIUM EDIT END
 	var/damage_taken = ..()
 	if(damage_taken <= 0 || atom_integrity < 0)
 		return damage_taken
@@ -47,6 +53,11 @@
 	if(damage_taken >= 5 || prob(33))
 		to_chat(occupants, "[icon2html(src, occupants)][span_userdanger("Taking damage!")]")
 	log_message("Took [damage_taken] points of damage. Damage type: [damage_type]", LOG_MECHA)
+// SOLARIUM EDIT START: apply piloting proficiency to mech defence.
+#ifdef ASTRAMILITARUM
+	astramilitarum_mecha_damage_phrases(src, astramilitarum_phrase_drivers, astramilitarum_integrity_before)
+#endif
+// SOLARIUM EDIT END
 
 	return damage_taken
 
@@ -181,6 +192,10 @@
 		use_energy(round((cell.maxcharge / 2) / mecha_explodies_vulnerability, 1))
 
 	var/how_hard_are_we_explodies = rand(MECH_EMP_DAMAGE_LOWER, MECH_EMP_DAMAGE_UPPER)
+	// VOIDCREW EDIT ADDITION START: ablative insulation halves EMP burn, as its description promises (voidcrew gear balance)
+	if(locate(/obj/item/mecha_parts/mecha_equipment/armor/antiemp_armor_booster) in equip_by_category[MECHA_ARMOR])
+		how_hard_are_we_explodies /= 2
+	// VOIDCREW EDIT ADDITION END
 	take_damage(how_hard_are_we_explodies / mecha_explodies_vulnerability, BURN)
 
 	log_message("EMP detected", LOG_MECHA, color="red")

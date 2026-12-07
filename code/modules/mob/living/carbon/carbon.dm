@@ -60,8 +60,8 @@
 			take_bodypart_damage(5 + 5 * extra_speed, check_armor = TRUE, wound_bonus = extra_speed * 5)
 		else if(!iscarbon(hit_atom) && extra_speed)
 			take_bodypart_damage(5 * extra_speed, check_armor = TRUE, wound_bonus = extra_speed * 5)
-		visible_message(span_danger("[src] crashes into [hit_atom][extra_speed ? " really hard" : ""]!"),\
-			span_userdanger("You violently crash into [hit_atom][extra_speed ? " extra hard" : ""]!"))
+		visible_message(span_danger("[src] врезается в [hit_atom][extra_speed ? " очень сильно" : ""]!"),\
+			span_userdanger("Вы со всей силы врезаетесь в [hit_atom][extra_speed ? " особенно сильно" : ""]!"))
 		log_combat(hit_atom, src, "crashes ")
 		oof_noise = TRUE
 
@@ -81,21 +81,21 @@
 		oof_noise = TRUE
 
 		if(blocked)
-			visible_message(span_danger("[src] crashes into [victim][extra_speed ? " really hard" : ""], but [victim] blocked the worst of it!"),\
-				span_userdanger("You violently crash into [victim][extra_speed ? " extra hard" : ""], but [victim] managed to block the worst of it!"))
+			visible_message(span_danger("[src] врезается в [victim][extra_speed ? " очень сильно" : ""], но [victim] смягчает удар!"),\
+				span_userdanger("Вы со всей силы врезаетесь в [victim][extra_speed ? " особенно сильно" : ""], но [victim] удаётся смягчить удар!"))
 			log_combat(src, victim, "crashed into and was blocked by")
 			return
 		else if(HAS_TRAIT(victim, TRAIT_BRAWLING_KNOCKDOWN_BLOCKED))
 			victim.take_bodypart_damage(10 + 5 * extra_speed, check_armor = TRUE, wound_bonus = extra_speed * 5)
 			victim.apply_damage(10 + 10 * extra_speed, STAMINA)
 			victim.adjust_staggered_up_to(STAGGERED_SLOWDOWN_LENGTH * 2, 10 SECONDS)
-			visible_message(span_danger("[src] crashes into [victim][extra_speed ? " really hard" : ""], but [victim] was able to stay on their feet!"),\
-				span_userdanger("You violently crash into [victim][extra_speed ? " extra hard" : ""], but [victim] managed to stay on their feet!"))
+			visible_message(span_danger("[src] врезается в [victim][extra_speed ? " очень сильно" : ""], но [victim] удаётся устоять на ногах!"),\
+				span_userdanger("Вы со всей силы врезаетесь в [victim][extra_speed ? " особенно сильно" : ""], но [victim] удаётся устоять на ногах!"))
 		else
 			victim.Paralyze(2 SECONDS)
 			victim.take_bodypart_damage(10 + 5 * extra_speed, check_armor = TRUE, wound_bonus = extra_speed * 5)
-			visible_message(span_danger("[src] crashes into [victim][extra_speed ? " really hard" : ""], knocking them both over!"),\
-				span_userdanger("You violently crash into [victim][extra_speed ? " extra hard" : ""]!"))
+			visible_message(span_danger("[src] врезается в [victim][extra_speed ? " очень сильно" : ""], сбивая обоих с ног!"),\
+				span_userdanger("Вы со всей силы врезаетесь в [victim][extra_speed ? " особенно сильно" : ""]!"))
 		log_combat(src, victim, "crashed into")
 
 	if(oof_noise)
@@ -1118,7 +1118,7 @@
 		return TRUE
 	if(HAS_TRAIT(src, TRAIT_DUMB))
 		return TRUE
-	if(mob_mood.sanity < SANITY_UNSTABLE)
+	if(mob_mood && mob_mood.sanity < SANITY_UNSTABLE) // VOIDCREW EDIT CHANGE: human NPCs have no mood datum (voidcrew/modules/human_npcs)
 		return TRUE
 
 /mob/living/carbon/wash(clean_types)

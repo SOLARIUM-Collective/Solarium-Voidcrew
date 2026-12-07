@@ -238,13 +238,14 @@
 /obj/machinery/ore_silo/ui_static_data(mob/user)
 	return materials.ui_static_data()
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /obj/machinery/ore_silo/ui_data(mob/user)
 	var/list/data = list()
 
 	data["materials"] =  materials.ui_data()
 
 	data["machines"] = list()
-	// VOIDCREW EDIT: a connection whose machine died (or hard-deleted to a null entry)
+	// VOIDCREW EDIT START: research - a connection whose machine died (or hard-deleted to a null entry)
 	// must not crash the whole window. Pruned from the real list, not skipped in the
 	// data, because ui_act's hold/remove actions index into ore_connected_machines -
 	// a display list that skips entries would point those buttons at the wrong machine.
@@ -278,10 +279,12 @@
 			)
 		)
 	data["banned_users"] = banned_users
-	data["id_required"] = ID_required
+	data["id_required"] = ID_required // VOIDCREW EDIT: research prunes dead silo links and matches the UI data contract.
 
 	return data
 
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /obj/machinery/ore_silo/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
@@ -338,12 +341,16 @@
 
 		if("toggle_ban")
 			var/list/banned_user_data = params["user_data"]
+			// VOIDCREW EDIT ADDITION START - the name comes from the client and is printed to chat and radio (XSS)
+			if(islist(banned_user_data))
+				banned_user_data["name"] = STRIP_HTML_SIMPLE("[banned_user_data["name"]]", MAX_NAME_LEN)
+			// VOIDCREW EDIT ADDITION END
 			attempt_ban_toggle(usr, banned_user_data)
 			return TRUE
 
 		if("toggle_restrict")
 			attempt_toggle_restrict(usr)
-			return TRUE
+			return TRUE // VOIDCREW EDIT: research prunes dead silo links and matches the UI data contract.
 /**
  * Called from the ore silo's UI, when someone attempts to (un)ban a user from using the ore silo.
  * The person doing the banning should have at least QM access. Unless this is emagged. Not modifiable by silicons unless emagged.
@@ -353,6 +360,7 @@
  * * target_user_data - Data in the form rendered from ID_DATA(target), passed into the ore silo logs by whatever the target did such
  * 	 as removing/adding sheets, printing items, etc
  */
+// VOIDCREW EDIT END
 /obj/machinery/ore_silo/proc/attempt_ban_toggle(mob/living/user, list/target_user_data)
 	if(!istype(user) || !istype(target_user_data))
 		CRASH("Bad arguments passed to [callee]")

@@ -41,6 +41,7 @@ SUBSYSTEM_DEF(atoms)
 
 	return SS_INIT_SUCCESS
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/controller/subsystem/atoms/proc/InitializeAtoms(list/atoms, list/atoms_to_return)
 	if(initialized == INITIALIZATION_INSSATOMS)
 		return
@@ -56,16 +57,19 @@ SUBSYSTEM_DEF(atoms)
 	clear_tracked_initalize(source)
 	SSicon_smooth.free_deferred(source)
 
+	// VOIDCREW EDIT START: Give nested live template loads separate late-initialization queues.
 	while(length(late_loaders))
 		// Late callbacks can load another map. Give that load its own queue so it
 		// cannot repeat or clear the callbacks this invocation is still processing.
 		var/list/current_late_loaders = late_loaders
 		late_loaders = list()
 		for(var/atom/A as anything in current_late_loaders)
+	// VOIDCREW EDIT END
 			//I hate that we need this
 			if(QDELETED(A))
 				continue
 			A.LateInitialize()
+		// VOIDCREW EDIT: Give nested live template loads separate late-initialization queues.
 		testing("Late initialized [length(current_late_loaders)] atoms")
 
 	if (created_atoms)
@@ -83,6 +87,7 @@ SUBSYSTEM_DEF(atoms)
 	#endif
 
 /// Actually creates the list of atoms. Exists solely so a runtime in the creation logic doesn't cause initialized to totally break
+// VOIDCREW EDIT END
 /datum/controller/subsystem/atoms/proc/CreateAtoms(list/atoms, list/atoms_to_return = null, mapload_source = null)
 	if (atoms_to_return)
 		LAZYINITLIST(created_atoms)
@@ -107,6 +112,13 @@ SUBSYSTEM_DEF(atoms)
 					stoplag()
 					if(mapload_source)
 						set_tracked_initalized(INITIALIZATION_INNEW_MAPLOAD, mapload_source)
+					// VOIDCREW EDIT: stoplag() yields the world, and a nested template load
+					// running off that yield can Initialize this very atom (list templates
+					// overlap on turfs the parent and its modules both own). Re-check the
+					// flag so we don't Initialize it a second time - that double run is what
+					// produced "the floor initialized multiple times!".
+					if(A.flags_1 & INITIALIZED_1)
+						continue
 				PROFILE_INIT_ATOM_BEGIN()
 				InitAtom(A, TRUE, mapload_arg)
 				PROFILE_INIT_ATOM_END(A)

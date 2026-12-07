@@ -154,6 +154,7 @@ GLOBAL_LIST_INIT(blacklisted_cargo_types, typecacheof(list(
 		for(var/datum/orderable_item/item as anything in SSshuttle.chef_groceries)//every order
 			for(var/amt in 1 to SSshuttle.chef_groceries[item])//every order amount
 				new item.purchase_path(grocery_crate)
+		mark_trader_goods(grocery_crate) // VOIDCREW EDIT: trade resale rule covers cook-console deliveries.
 		SSshuttle.chef_groceries.Cut() //This lets the console know it can order another round.
 
 	if(!SSshuttle.shopping_list.len)
@@ -292,7 +293,7 @@ GLOBAL_LIST_INIT(blacklisted_cargo_types, typecacheof(list(
 	for(var/area/shuttle/shuttle_area as anything in shuttle_areas)
 		for (var/list/zlevel_turfs as anything in shuttle_area.get_zlevel_turf_lists())
 			for(var/turf/shuttle_turf as anything in zlevel_turfs)
-				for(var/atom/movable/exporting_atom in shuttle_turf)
+				for(var/atom/movable/exporting_atom in expand_slime_extract_piles(shuttle_turf.contents)) // VOIDCREW EDIT: sell the extracts, not their anchored floor pile.
 					if(iseyemob(exporting_atom))
 						continue
 					if(exporting_atom.anchored)

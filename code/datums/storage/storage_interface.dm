@@ -106,9 +106,25 @@
 		for(var/content_type in numbered_contents)
 			var/datum/numbered_display/numberdisplay = numbered_contents[content_type]
 			storage_contents[numberdisplay.sample_object] = MAPTEXT("<font color='white'>[(numberdisplay.number > 1)? "[numberdisplay.number]" : ""]</font>")
+			// SOLARIUM EDIT START: draw the total round count in the casing's usual position.
+#ifdef ASTRAMILITARUM
+			if(isammocasing(numberdisplay.sample_object))
+				var/obj/item/ammo_casing/casing = numberdisplay.sample_object
+				var/count_maptext = casing.get_stack_count_maptext(numberdisplay.number)
+				if(count_maptext)
+					storage_contents[casing] = count_maptext
+#endif
+			// SOLARIUM EDIT END
 	else
-		for(var/obj/item as anything in real_location)
+		for(var/obj/item/item as anything in real_location)
 			storage_contents[item] = ""
+			// SOLARIUM EDIT START: preserve individual stack counts in plain storage.
+#ifdef ASTRAMILITARUM
+			if(isammocasing(item))
+				var/obj/item/ammo_casing/casing = item
+				storage_contents[item] = casing.get_stack_count_maptext() || ""
+#endif
+			// SOLARIUM EDIT END
 
 	for(var/obj/item as anything in storage_contents)
 		item.mouse_opacity = MOUSE_OPACITY_OPAQUE

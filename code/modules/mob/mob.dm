@@ -280,6 +280,11 @@
  * * visible_message_flags (optional) is the type of message being sent.
  */
 /atom/proc/visible_message(message, self_message, blind_message, vision_distance = DEFAULT_MESSAGE_RANGE, list/ignored_mobs, visible_message_flags = NONE)
+	#ifdef ASTRAMILITARUM
+	message = ru_translate_ui(message)
+	self_message = ru_translate_ui(self_message)
+	blind_message = ru_translate_ui(blind_message)
+	#endif
 	var/turf/T = get_turf(src)
 	if(!T)
 		return
@@ -752,11 +757,16 @@
 	DEFAULT_QUEUE_OR_CALL_VERB(VERB_CALLBACK(src, PROC_REF(execute_mode)))
 
 ///proc version to finish /mob/verb/mode() execution. used in case the proc needs to be queued for the tick after its first called
+// VOIDCREW EDIT START - PR #284: Port MonkeStation soft-crit item use.
 /mob/proc/execute_mode()
 	if(ismecha(loc))
 		return
 
-	if(incapacitated)
+	// VOIDCREW EDIT START - soft crit interaction: permit selected actions while retaining other incapacitation checks (voidcrew/edits/modules/mob/mob.dm)
+	if(incapacitated_except_softcrit() || HAS_TRAIT(src, TRAIT_HANDS_BLOCKED))
+		return
+	if(stat == SOFT_CRIT && next_move > world.time)
+	// VOIDCREW EDIT END
 		return
 
 	var/obj/item/I = get_active_held_item()
@@ -774,6 +784,8 @@
  *
  * Only works if flag/allow_respawn is allowed in config
  */
+// VOIDCREW EDIT END
+// VOIDCREW EDIT START - PR #284: Port MonkeStation soft-crit item use.
 /mob/verb/abandon_mob()
 	set name = "Respawn"
 	set category = "OOC"
@@ -801,6 +813,7 @@
 		return
 
 	usr.log_message("used the respawn button.", LOG_GAME)
+// VOIDCREW EDIT REMOVAL - Voidcrew mob interaction: omit the generic roleplay admonition (voidcrew/edits/mobs)
 
 	if(!client)
 		usr.log_message("respawn failed due to disconnect.", LOG_GAME)
@@ -820,6 +833,7 @@
 	M.PossessByPlayer(key)
 
 /// Checks if the mob can respawn yet according to the respawn delay
+// VOIDCREW EDIT END
 /mob/proc/check_respawn_delay(override_delay = 0)
 	if(!override_delay && !CONFIG_GET(number/respawn_delay))
 		return TRUE
@@ -1649,7 +1663,9 @@
 
 /mob/verb/view_skills()
 	set category = "IC"
-	set name = "View Skills"
+// SOLARIUM EDIT START: save optional character-slot XP before ghosting.
+	set name = "Навыки"
+// SOLARIUM EDIT END
 
 	mind?.print_levels(src)
 

@@ -39,6 +39,12 @@
 	return no_nulls_ammo
 
 /obj/item/ammo_box/magazine/internal/cylinder/give_round(obj/item/ammo_casing/R, replace_spent = 0)
+	// SOLARIUM EDIT START: insert one round from a loose stack.
+#ifdef ASTRAMILITARUM
+	if(!ispath(R) && !QDELETED(R) && R.amount > 1)
+		return give_round_from_stack(R, replace_spent)
+#endif
+	// SOLARIUM EDIT END
 	if(!R || !(caliber ? (caliber == R.caliber) : (ammo_type == R.type)))
 		return FALSE
 

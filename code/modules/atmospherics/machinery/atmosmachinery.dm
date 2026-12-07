@@ -200,8 +200,10 @@
 	// braces with the guards in SSair.add_to_rebuild_queue()/process_rebuilds(): this one
 	// also covers any caller that reaches rebuild_pipes() without going through the queue.
 	if(QDELETED(src))
+		// VOIDCREW EDIT START: Avoid new pipelines for dying atmos machines and tolerate asymmetric node teardown.
 		rebuilding = FALSE
 		return
+		// VOIDCREW EDIT END
 	var/list/targets = get_rebuild_targets()
 	rebuilding = FALSE
 	for(var/datum/pipeline/build_off as anything in targets)
@@ -219,7 +221,8 @@
  * * i - is the current iteration of the node, based on the device_type (from 1 to 4)
  */
 /obj/machinery/atmospherics/proc/nullify_node(i)
-	if(!nodes[i])
+	// VOIDCREW EDIT: length(null) is 0, so this also covers an atom that never initialized.
+	if(!length(nodes) || !nodes[i])
 		return
 	var/obj/machinery/atmospherics/node_machine = nodes[i]
 	node_machine.disconnect(src)
@@ -313,6 +316,11 @@
  * * obj/machinery/atmospherics/target - the machine we are connecting to
  */
 /obj/machinery/atmospherics/proc/can_be_node(obj/machinery/atmospherics/target)
+	// VOIDCREW EDIT: SOLARIUM - nested ship modules can border the parent map's atoms before
+	// their Initialize() creates nodes/parents/airs. The parent load reconnects
+	// them after initialization; do not build a pipeline through them early.
+	if (!(target.flags_1 & INITIALIZED_1) || QDELETED(target))
+		return FALSE
 	return connection_check(target, piping_layer)
 
 /**
@@ -419,8 +427,10 @@
 	// VOIDCREW EDIT: Find() returns 0 on an asymmetric link, and nodes[0] runtimes -
 	// aborting the caller's Destroy() chain before any of its cleanup runs
 	var/node_index = nodes.Find(reference)
+	// VOIDCREW EDIT START: Avoid new pipelines for dying atmos machines and tolerate asymmetric node teardown.
 	if(node_index)
 		nodes[node_index] = null
+	// VOIDCREW EDIT END
 	update_appearance()
 
 /obj/machinery/atmospherics/attackby(obj/item/W, mob/user, list/modifiers, list/attack_modifiers)
@@ -668,6 +678,11 @@
 /obj/machinery/atmospherics/proc/update_cap_visuals()
 	if(!has_cap_visuals)
 		return
+
+	// VOIDCREW EDIT ADDITION START - a sweep can delete our cap before us; never put a deleted one back (outpost zone wipes)
+	if(QDELETED(cap_overlay))
+		cap_overlay = null
+	// VOIDCREW EDIT ADDITION END
 
 	cap_overlay?.moveToNullspace()
 

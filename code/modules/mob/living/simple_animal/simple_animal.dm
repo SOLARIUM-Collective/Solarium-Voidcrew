@@ -220,7 +220,7 @@
 	QDEL_NULL(access_card)
 	GLOB.simple_animals[AIStatus] -= src
 	SSnpcpool.currentrun -= src
-	SSidlenpcpool.currentrun -= src // voidcrew: same deal, an in-flight idle scan would hold us past Destroy
+	SSidlenpcpool.currentrun -= src // voidcrew: same deal, an in-flight idle scan would hold us past Destroy // VOIDCREW EDIT: overmap NPC lifecycle: remove dying mobs from the in-flight idle scan
 
 	return ..()
 
@@ -492,7 +492,7 @@
 	for(var/obj/item/I in held_items)
 		var/index = get_held_index_of_item(I)
 		SET_PLANE(I, ABOVE_HUD_PLANE, our_turf)
-		I.screen_loc = ui_hand_position(index)
+		I.screen_loc = ui_hand_item_position(index)
 		client.screen |= I
 
 //ANIMAL RIDING

@@ -40,10 +40,10 @@
 #define R_SPAWN (1<<12)
 #define R_AUTOADMIN (1<<13)
 #define R_DBRANKS (1<<14)
-#define R_ECONOMY (1<<15)
 
 #define R_DEFAULT R_AUTOADMIN
 
+// VOIDCREW EDIT: Include the Economy permission in the complete admin permission mask (voidcrew/modules/admin).
 #define R_EVERYTHING (1<<16)-1 //the sum of all other rank permissions, used for +EVERYTHING
 
 #define ADMIN_QUE(user) "(<a href='byond://?_src_=holder;[HrefToken(forceGlobal = TRUE)];adminmoreinfo=[REF(user)]'>?</a>)"
@@ -146,17 +146,6 @@
 // below is INVENTED and UNPLAYTESTED; they were picked to survive the round 6 (2026-08-15)
 // case where ckey viterfly was autokicked twice in 40 seconds, both times while the server
 // was over its tick budget.
-/// How many separate over-threshold seconds a client must rack up before it is autokicked.
-/// A real flood (a plugged-in game controller, a scripted client) trips every consecutive
-/// second and reaches this in about three seconds; a lag spike flushes one buffered burst.
-#define KEYPRESS_FLOOD_STRIKES_TO_KICK 3
-/// Strikes older than this are forgiven, so unrelated spikes minutes apart never add up.
-#define KEYPRESS_FLOOD_STRIKE_MEMORY (30 SECONDS)
-/// Strike count at which the client gets a warning, before any kick.
-#define KEYPRESS_FLOOD_STRIKES_TO_WARN 2
-/// Tick usage above which a keysend burst is assumed to be the server flushing queued
-/// input rather than the client flooding, and so does not earn a strike.
-#define KEYPRESS_FLOOD_LAG_TICK_USAGE 80
 // VOIDCREW EDIT ADDITION END
 ///Length of held key buffer
 #define HELD_KEY_BUFFER_LENGTH 15

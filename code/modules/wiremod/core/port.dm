@@ -123,21 +123,6 @@
  * Sends a signal whenever the output value is changed
  */
 /datum/port/output
-	//VOIDCREW EDIT ADDITION: singular outputs, for the chemistry circuits.
-	/// How many input ports are currently reading from this output.
-	var/connected_inputs = 0
-	/// How many input ports may read from this output at once. Unlimited by default,
-	/// which is the historic behaviour and what every stock component still gets.
-	var/max_inputs = INFINITY
-	//VOIDCREW EDIT END
-
-//VOIDCREW EDIT ADDITION: an output only one input may connect to.
-//The chemistry components move a *quantity* of reagent down a wire rather than a
-//readable value, so fanning one output into two inputs would silently duplicate the
-//payload. Capping the fan-out at one makes that impossible to wire up in the first place.
-/datum/port/output/singular
-	max_inputs = 1
-//VOIDCREW EDIT END
 
 /**
  * Disconnects a port from all other ports.
@@ -202,7 +187,7 @@
 /datum/port/input/proc/connect(datum/port/output/output)
 	if(output in connected_ports)
 		return
-	//VOIDCREW EDIT ADDITION: refuse the connection if the output is already at its fan-out cap.
+	//VOIDCREW EDIT ADDITION START: circuits - refuse the connection if the output is already at its fan-out cap.
 	if(output.connected_inputs >= output.max_inputs)
 		return
 	output.connected_inputs++

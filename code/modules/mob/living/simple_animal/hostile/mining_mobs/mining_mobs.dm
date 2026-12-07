@@ -3,7 +3,7 @@
 	vision_range = 2
 	atmos_requirements = null
 	faction = list(FACTION_MINING)
-	// VOIDCREW EDIT: TRAIT_SNOWSTORM_IMMUNE added. /mob/living/basic/mining - the newer
+	// VOIDCREW EDIT START: TRAIT_SNOWSTORM_IMMUNE added. /mob/living/basic/mining - the newer - overmap planets: legacy mining wildlife shares plasma-river immunity with basic mining mobs
 	// base every other icemoon mob already sits on - grants all THREE of these
 	// (see its Initialize), and this one being two-thirds of that list is an oversight
 	// upstream never felt because on icemoon the plasma rivers are mapped, not carved.
@@ -53,10 +53,11 @@
 	var/static/list/vulnerable_projectiles
 	if(!vulnerable_projectiles)
 		vulnerable_projectiles = string_list(MINING_MOB_PROJECTILE_VULNERABILITY)
+	// VOIDCREW EDIT CHANGE - mining QoL reduces projectile damage resistance from 70% to 25%.
 	AddElement(\
 		/datum/element/ranged_armour,\
 		minimum_projectile_force = 30,\
-		below_projectile_multiplier = 0.3,\
+		below_projectile_multiplier = 0.75,\
 		vulnerable_projectile_types = vulnerable_projectiles,\
 		minimum_thrown_force = 20,\
 		throw_blocked_message = throw_message,\

@@ -1,9 +1,10 @@
 /**
  * Bounty - Global competitive bounty for pirate ships
  *
- * Bounties are created for each active pirate ship and can be claimed
- * by multiple player ships simultaneously. First ship to turn in the
- * captain's key wins the bounty reward.
+ * SSbounty puts bounties on a share of the pirate ships at a time, and they
+ * can be claimed by multiple player ships simultaneously. First ship to turn
+ * in the captain's key wins the bounty reward. One nobody is hunting comes
+ * down once expires_at passes (expire()).
  *
  * Bounties fail when:
  * - The captain's key is destroyed (gibbed, spaced, etc.)
@@ -53,11 +54,22 @@
 	/// Whether this is a heavy-threat bounty (determines loot quality)
 	var/is_heavy_bounty = FALSE
 
+	/// world.time it comes down if nobody is hunting it (set by SSbounty; 0 = never)
+	var/expires_at = 0
+
+	/// This bounty's one reputation claim. A REF could be reused by a later datum.
+	var/work_serial
+	/// The zone its pirate was in when posted, for when it is somewhere with no zone at the end.
+	var/posted_zone
+
 /datum/pirate_bounty/New(obj/structure/overmap/ship/npc/target_ship, obj/item/ship_key/captain_key)
 	. = ..()
 	if(!target_ship || !captain_key)
 		qdel(src)
 		return
+
+	work_serial = ++GLOB.mission_work_serial
+	posted_zone = SSovermap_zones?.get_zone_type(get_turf(target_ship))
 
 	// Store references
 	target_ship_ref = WEAKREF(target_ship)
@@ -77,6 +89,7 @@
 
 	// Register for ship destruction signal
 	RegisterSignal(target_ship, COMSIG_SHIP_DESTROYED, PROC_REF(on_ship_destroyed))
+	npc_metric_bounty_posted(src)
 
 /datum/pirate_bounty/Destroy()
 	// Remove from global tracking first (prevents memory leak)
@@ -109,7 +122,7 @@
  * Note: Ships are confined to their spawn zone (BB_NPC_SPAWN_ZONE),
  * so the zone at spawn time is the zone for the ship's lifetime.
  */
-/datum/pirate_bounty/proc/calculate_reward(obj/structure/overmap/ship/npc/ship)
+/datum/pirate_bounty/proc/calculate_reward(obj/structure/overmap/ship/npc/ship, reward_roll = rand(80, 120))
 	// Base reward - yellow zone pirates
 	var/base_reward = 5000
 
@@ -120,8 +133,8 @@
 		base_reward = 15000
 		is_heavy_bounty = TRUE
 
-	// Add some variance (80-120%)
-	return round(base_reward * rand(80, 120) / 100)
+	// Reduce pirate bounty cash to 80%, retaining the usual 80-120% variance.
+	return round(base_reward * 0.8 * reward_roll / 100)
 
 /**
  * Checks if the bounty is still valid (target exists and not resolved).
@@ -176,6 +189,7 @@
 		return FALSE
 
 	claiming_ships += WEAKREF(ship)
+	npc_metric_bounty_accepted(src, ship)
 	return TRUE
 
 /**
@@ -334,6 +348,31 @@
 
 	return TRUE
 
+/// The zone its pirate is in now, which is also its difficulty, as for any targeted job.
+/datum/pirate_bounty/proc/get_reputation_band()
+	var/obj/structure/overmap/ship/npc/ship = get_target_ship()
+	var/band = (ship ? SSovermap_zones?.get_zone_type(get_turf(ship)) : null) || posted_zone
+	return (band in list(ZONE_GREEN, ZONE_YELLOW, ZONE_RED)) ? band : null
+
+/// What completing it would add to `ship`'s crew right now.
+/datum/pirate_bounty/proc/get_reputation_worth(obj/structure/overmap/ship/ship)
+	var/datum/voidcrew_crew_record/crew = ship?.get_crew_record()
+	var/band = get_reputation_band()
+	if(completed || failed || QDELETED(crew) || !band)
+		return 0
+	return crew.reputation_worth(band, band)
+
+/// The bounty's one claim, against the zone its pirate is in. Called once, before anything can yield.
+/datum/pirate_bounty/proc/claim_reputation(obj/structure/overmap/ship/winner)
+	var/datum/voidcrew_crew_record/crew = winner?.get_crew_record()
+	var/band = get_reputation_band()
+	if(QDELETED(crew) || !band)
+		return 0
+	var/permission_before = crew.get_zone_permission()
+	var/gain = crew.claim_zone_work(band, band, "pirate:[work_serial]")
+	record_zone_work_rows(winner, ship_type_path, band, zone_work_reward(band), gain, permission_before, crew.get_zone_permission(), usr, list("pirate_bounty" = name))
+	return gain
+
 /**
  * Completes the bounty, awarding the winner.
  * @param winner The ship that turned in the key
@@ -345,6 +384,7 @@
 		return 0
 
 	completed = TRUE
+	var/reputation_gain = claim_reputation(winner)
 	clear_tracking_waypoints()
 
 	// Award credits to winning ship (reduced if they used tracking)
@@ -366,7 +406,9 @@
 		reward_text += " + [english_list(item_rewards)]"
 
 	if(winner)
-		winner.ship_notify("BOUNTY COMPLETE: [name] - [reward_text] awarded!", "MISSION CONTROL", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
+		var/reputation_text = reputation_gain > 0 ? " Reputation +[reputation_gain]." : ""
+		winner.ship_notify("BOUNTY COMPLETE: [name] - [reward_text] awarded![reputation_text]", "MISSION CONTROL", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
+	npc_metric_bounty_paid(src, winner, winner ? actual_reward : 0, item_rewards)
 
 	// Notify other claimants of failure
 	for(var/datum/weakref/ref in claiming_ships)
@@ -465,6 +507,7 @@
 	failed = TRUE
 	failure_reason = reason
 	clear_tracking_waypoints()
+	npc_metric_bounty_failed(src, reason)
 
 	// Notify all claimants
 	for(var/datum/weakref/ref in claiming_ships)
@@ -474,6 +517,17 @@
 
 	// Remove from global tracker
 	SSbounty?.remove_bounty(src)
+
+/**
+ * Nobody took it up in time: it comes down quietly, and its ship carries no
+ * new bounty for PIRATE_BOUNTY_REST, so the next one goes up somewhere else.
+ */
+/datum/pirate_bounty/proc/expire()
+	var/obj/structure/overmap/ship/npc/ship = get_target_ship()
+	fail("The bounty was withdrawn.")
+	if(ship && SSbounty)
+		SSbounty.pirate_bounty_rest[WEAKREF(ship)] = world.time + PIRATE_BOUNTY_REST
+	qdel(src)
 
 // ========== SIGNAL HANDLERS ==========
 

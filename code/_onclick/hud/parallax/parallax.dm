@@ -177,6 +177,7 @@
 		return
 	C.parallax_animate_timers -= layer
 	if(!layer.scroll_loops) // VOIDCREW EDIT ADDITION - see set_parallax_movedir()
+		// VOIDCREW EDIT: Do not reschedule parallax animation after its scroll loop has been disabled (voidcrew/edits/_onclick/hud).
 		return
 
 	// If we are moving in a direction, we used the QUAD_EASING function with EASE_IN
@@ -291,7 +292,6 @@ INITIALIZE_IMMEDIATE(/atom/movable/screen/parallax_layer)
 	// VOIDCREW EDIT ADDITION - whether this layer joins the shuttle-transit scroll loop.
 	// Only layers update_o() tiles at a 480px period can loop seamlessly; untiled
 	// backdrops (the station planet, voidcrew overmap_backdrop layers) must opt out
-	var/scroll_loops = TRUE
 	appearance_flags = APPEARANCE_UI | KEEP_TOGETHER
 	blend_mode = BLEND_ADD
 	plane = PLANE_SPACE_PARALLAX

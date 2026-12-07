@@ -29,6 +29,7 @@
 	return "doubled strikes when below 70% health"
 
 /obj/item/crusher_trophy/war_paw/on_mark_detonation(mob/living/target, mob/living/user)
+	. = ..()
 	if(user.health / user.maxHealth > 0.7)
 		return
 	var/obj/item/held_item = user.get_active_held_item()
@@ -39,5 +40,5 @@
 /mob/living/simple_animal/hostile/asteroid/polarbear/random/Initialize()
 	. = ..()
 	if(prob(15))
-		new /mob/living/simple_animal/hostile/asteroid/polarbear/warrior(loc)
+		spawn_npc_in_zone(/mob/living/simple_animal/hostile/asteroid/polarbear/warrior, loc, get_npc_spawn_context(), FALSE)
 		return INITIALIZE_HINT_QDEL

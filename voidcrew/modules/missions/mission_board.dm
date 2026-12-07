@@ -105,15 +105,19 @@
 			continue
 		if(mission.link_gps_unit(gps_unit))
 			linked++
+	// The last sightings of the criminals this ship hunts (voidcrew/modules/bounties/bounty_placement.dm)
+	linked += bounty_link_gps(ship, gps_unit)
 
 	var/live_beacons = LAZYLEN(gps_unit.linked_mission_signals)
 	if(live_beacons)
 		balloon_alert(user, "[live_beacons] beacon[live_beacons > 1 ? "s" : ""] linked")
 		playsound(src, 'sound/machines/ding.ogg', 50, TRUE)
 	else if(linked)
-		balloon_alert(user, "linked - no objective marked yet")
+		balloon_alert(user, "signal pending")
 	else
-		balloon_alert(user, "no beacons to upload!")
+		// A hunt at a trader outpost has no tracker by design: say so rather than sound broken
+		var/why_none = bounty_gps_refusal(ship)
+		balloon_alert(user, why_none ? "[why_none]!" : "no beacons to upload!")
 	return ITEM_INTERACT_SUCCESS
 
 /obj/machinery/computer/mission_board/ui_interact(mob/user, datum/tgui/ui)
@@ -125,24 +129,28 @@
 
 /obj/machinery/computer/mission_board/ui_data(mob/user)
 	var/list/data = list()
+	// Tutorial checklist pointer (voidcrew/modules/tutorials)
+	data["tutorial_focus"] = tutorial_ui_focus(user, "board")
 
 	var/obj/structure/overmap/ship/ship = get_ship()
 	data["has_ship"] = !!ship
 	if(!ship)
 		return data
 
+	// Sent as null too, so a stale number never lingers in tgui's merged data
+	data["reputation"] = (ship in get_crew_ships(user)) ? reputation_ui_data(ship.get_crew_record()) : null
 	data["max_missions"] = ship.max_missions
 	data["active_count"] = length(ship.active_missions)
 	data["has_pad"] = !!linked_pad
 	data["has_mod_gps"] = !!get_worn_mod_gps(user)
-	data["refresh_cooldown_remaining"] = max(0, round((MISSION_REFRESH_COOLDOWN - (world.time - ship.last_mission_refresh)) / 10))
+	data["refresh_cooldown_remaining"] = max(0, round((ship.next_mission_refresh - world.time) / 10))
 
 	// Available missions
 	data["available_missions"] = list()
 	for(var/datum/mission/mission as anything in ship.available_missions)
-		if(QDELETED(mission))
+		if(QDELETED(mission) || !mission.can_accept_work(ship))
 			continue
-		data["available_missions"] += list(mission.get_ui_data())
+		data["available_missions"] += list(mission.get_ui_data(ship.get_crew_record()))
 
 	// Active missions
 	data["active_missions"] = list()
@@ -170,7 +178,6 @@
 	data["has_claimed_player_bounty"] = SSbounty?.ship_has_claimed_player_bounty(ship) || FALSE
 	data["ship_balance"] = ship.ship_account?.account_balance || 0
 
-	// Live player-outpost advertisements (see voidcrew/modules/player_outposts/outpost_adverts.dm)
 	data["outpost_adverts"] = list()
 	for(var/datum/outpost_advert/advert as anything in GLOB.outpost_adverts)
 		data["outpost_adverts"] += list(list(
@@ -178,8 +185,11 @@
 			"blurb" = advert.blurb,
 			"x" = advert.coord_x,
 			"y" = advert.coord_y,
-			"remaining_minutes" = CEILING(advert.get_remaining_seconds() / 60, 1),
+			"remaining_minutes" = round(advert.get_remaining_seconds() / 60),
 		))
+
+	// Wanted criminals: `wanted`. Mugshots are in ui_static_data(). (voidcrew/modules/bounties/bounty_board.dm)
+	board_add_wanted_data(data, ship, user)
 
 	return data
 
@@ -191,6 +201,11 @@
 	var/obj/structure/overmap/ship/ship = get_ship()
 	if(!ship)
 		balloon_alert(usr, "console not on a ship!")
+		return TRUE
+	if(!is_operational || !ui.user.can_perform_action(src, FORBID_TELEKINESIS_REACH))
+		return TRUE
+	if(!ship.is_ship_crew(ui.user))
+		balloon_alert(ui.user, "Crew access only.")
 		return TRUE
 
 	switch(action)
@@ -236,14 +251,18 @@
 			return TRUE
 
 		if("refresh")
-			var/cooldown_remaining = MISSION_REFRESH_COOLDOWN - (world.time - ship.last_mission_refresh)
-			if(cooldown_remaining > 0)
-				balloon_alert(usr, "wait [round(cooldown_remaining / 10)]s")
+			if(world.time < ship.next_mission_refresh)
+				balloon_alert(usr, "Offer closed.")
 				return TRUE
-			ship.last_mission_refresh = world.time
+			record_mission_board_refreshed(ship, usr) // round metrics, voidcrew/modules/metrics/mission_metrics.dm
 			SSmissions.force_refresh_ship_missions(ship)
 			balloon_alert(usr, "missions refreshed!")
 			return TRUE
+
+		// ========== WANTED CRIMINALS (voidcrew/modules/bounties/bounty_board.dm) ==========
+
+		if("hunt_wanted", "abandon_wanted", "print_warrant", "turn_in_wanted")
+			return board_wanted_act(action, params, ship, ui.user)
 
 		// ========== BOUNTY ACTIONS ==========
 
@@ -263,6 +282,7 @@
 				return TRUE
 
 			if(bounty.add_claimant(ship))
+				record_pirate_bounty_metric("pirate_bounty_accepted", bounty, ship, usr) // round metrics, voidcrew/modules/metrics/mission_metrics.dm
 				balloon_alert(usr, "bounty accepted!")
 				playsound(src, 'sound/machines/ding.ogg', 50, TRUE)
 				ship.ship_notify("BOUNTY ACCEPTED: [bounty.name] - [bounty.reward] credit reward", "MISSION CONTROL", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
@@ -277,6 +297,7 @@
 				return TRUE
 
 			if(bounty.remove_claimant(ship))
+				record_pirate_bounty_metric("pirate_bounty_cancelled", bounty, ship, usr) // round metrics, voidcrew/modules/metrics/mission_metrics.dm
 				balloon_alert(usr, "bounty cancelled")
 				ship.ship_notify("BOUNTY CANCELLED: [bounty.name]", "MISSION CONTROL", SHIP_NOTIFY_WARNING, 'voidcrew/sound/notify2.ogg', 50)
 			else
@@ -318,7 +339,7 @@
 
 			var/obj/item/ship_key/key = locate() in linked_pad.get_items_on_pad()
 			if(!key)
-				balloon_alert(usr, "place captain's key on pad!")
+				balloon_alert(usr, "captain's key missing!")
 				return TRUE
 
 			// Find what bounty this ship is hunting (ships can only have one)
@@ -348,6 +369,7 @@
 			key.mark_destruction_reason(KEY_DESTROYED_BOUNTY)
 			qdel(key)
 			if(reward > 0)
+				record_pirate_bounty_metric("pirate_bounty_completed", bounty, ship, usr, reward) // round metrics, voidcrew/modules/metrics/mission_metrics.dm
 				balloon_alert(usr, "[reward] credits awarded!")
 				playsound(src, 'sound/effects/cashregister.ogg', 50, TRUE)
 			else
@@ -402,6 +424,7 @@
 				balloon_alert(usr, "failed to setup bounty!")
 				return TRUE
 
+			record_player_bounty_posted(new_bounty, ship, usr) // round metrics, voidcrew/modules/metrics/mission_metrics.dm
 			balloon_alert(usr, "bounty created!")
 			playsound(src, 'sound/machines/ding.ogg', 50, TRUE)
 			ship.ship_notify("BOUNTY POSTED: [new_bounty.name] - [reward_amount] credit reward", "MISSION CONTROL", SHIP_NOTIFY_NOTICE, 'voidcrew/sound/notify.ogg', 50)
@@ -464,7 +487,7 @@
 			// Get items on pad
 			var/list/items_on_pad = linked_pad.get_items_on_pad()
 			if(!length(items_on_pad))
-				balloon_alert(usr, "place items on pad first!")
+				balloon_alert(usr, "shipment missing!")
 				return TRUE
 
 			// Create the offer

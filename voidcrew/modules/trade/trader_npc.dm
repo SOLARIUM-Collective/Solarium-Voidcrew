@@ -11,8 +11,16 @@
  * (one interface per tgui src_object) so both can be open at once.
  *
  * Unkillable AND protected: godmode makes violence pointless, and attacking a
- * trader is aggression against outpost property. Embargo rules apply (unlike
- * the loiterers, who are squatters, not staff).
+ * trader is aggression against outpost property. Embargo rules apply. The
+ * ambient NPCs milling about are killable, and hurting them counts as violence too.
+ *
+ * A documented fixture, not a person (owner ruling OC-1, human NPC migration, 2026-11-08): every
+ * other humanoid NPC is a real human body that bleeds, goes into crit and dies
+ * (voidcrew/modules/human_npcs/), but traders and the checkpoint guards (a subtype,
+ * outpost_checkpoint_guard.dm) stay invulnerable basic mobs. A dead shopkeeper would cut every crew
+ * off that shop for the rest of a six-hour round; the outpost's own answer to an attack (aggression,
+ * the embargo, the turrets) is the consequence instead. Keep the exception to the counter staff:
+ * everyone else at an outpost can be killed.
  *
  * Speech lines come from the outpost's shop datum, so each trader has their
  * own voice (see the trader_lines lists on the /datum/outpost_shop subtypes).
@@ -21,6 +29,8 @@
 #define TRADER_NPC_OPTION_TRADE "Trade"
 #define TRADER_NPC_OPTION_TALK "Talk"
 #define TRADER_NPC_OPTION_CONTRACTS "Contracts"
+/// Bounty hunting (bounty_outpost.dm): a ship hunting a fugitive here asks for a clue
+#define TRADER_NPC_OPTION_ASK "Ask about the wanted person"
 
 /// How far a customer may stand from a trader and still be served, in tiles.
 /// Two, so the counter itself doesn't have to be walked around.
@@ -28,7 +38,7 @@
 
 /mob/living/basic/outpost_trader
 	name = "trader"
-	desc = "An independent merchant. The prices aren't negotiable, and the turrets are on their side."
+	desc = "An independent merchant behind a well-worn counter."
 	icon = 'icons/mob/simple/simple_human.dmi'
 	unique_name = FALSE
 	combat_mode = FALSE
@@ -118,7 +128,7 @@
 /mob/living/basic/outpost_trader/examine(mob/user)
 	. = ..()
 	if(shop)
-		. += span_notice("[name] runs the counter at [shop.outpost_name]. Click them from anywhere along the counter to do business.")
+		. += span_notice("[name] runs the counter at [shop.outpost_name].")
 	if(outpost?.is_user_barred(user))
 		. += span_warning("[name] is pointedly ignoring you.")
 
@@ -178,6 +188,8 @@
 		TRADER_NPC_OPTION_TRADE = image(icon = 'icons/hud/radial.dmi', icon_state = "radial_buy"),
 		TRADER_NPC_OPTION_TALK = image(icon = 'icons/hud/radial.dmi', icon_state = "radial_talk"),
 	)
+	if(bounty_outpost_ask_posting(src, user))
+		options[TRADER_NPC_OPTION_ASK] = image(icon = 'voidcrew/icons/hud/radial.dmi', icon_state = "radial_crime")
 	if(isnull(shop_type)) // the main trader also runs the contract ledger
 		options[TRADER_NPC_OPTION_CONTRACTS] = image(icon = 'voidcrew/icons/hud/radial.dmi', icon_state = "radial_quest")
 	// No require_near: that one is hardcoded to adjacency, so check_menu does the
@@ -189,7 +201,9 @@
 		if(TRADER_NPC_OPTION_TRADE)
 			shop_ui.ui_interact(user)
 		if(TRADER_NPC_OPTION_TALK)
-			speak_line(TRADER_LINE_IDLE)
+			speak_line(TRADER_LINE_IDLE, shop.get_back_room_line(user))
+		if(TRADER_NPC_OPTION_ASK)
+			bounty_outpost_ask(src, user)
 		if(TRADER_NPC_OPTION_CONTRACTS)
 			outpost.ensure_shop_offers()
 			contracts_ui.ui_interact(user)
@@ -207,12 +221,12 @@
  * Rate-limited except for aggression lines, which always go through. Barks
  * fire automatically through the mob's say() (see modules/voice_barks).
  */
-/mob/living/basic/outpost_trader/proc/speak_line(category)
+/mob/living/basic/outpost_trader/proc/speak_line(category, line)
 	if(!shop)
 		return
 	if(category != TRADER_LINE_AGGRESSION && !COOLDOWN_FINISHED(src, speak_cooldown))
 		return
-	var/line = shop.get_line(category)
+	line ||= shop.get_line(category)
 	if(!line)
 		return
 	COOLDOWN_START(src, speak_cooldown, 3 SECONDS)
@@ -317,6 +331,24 @@
 /datum/outpost_trader_ui/ui_state(mob/user)
 	return GLOB.trader_counter_state
 
+/// Account choices contain only live hulls belonging to the viewer's current crew.
+/datum/outpost_trader_ui/proc/add_crew_context_data(list/data, mob/user)
+	var/list/ships = list()
+	for(var/obj/structure/overmap/ship/ship in get_crew_ships(user))
+		ships += list(list("ref" = REF(ship), "name" = ship.name))
+	var/obj/structure/overmap/ship/selected = get_crew_ship(user)
+	data["crew_ships"] = ships
+	data["crew_ship_ref"] = selected ? REF(selected) : null
+	return selected
+
+/datum/outpost_trader_ui/proc/select_service_ship(mob/living/user, ship_ref)
+	if(QDELETED(npc) || !npc.check_menu(user) || npc.outpost?.is_user_barred(user))
+		return FALSE
+	if(npc.outpost && !npc.outpost.contains_site_turf(get_turf(npc)))
+		return FALSE
+	var/obj/structure/overmap/ship/selected = locate(ship_ref) in get_crew_ships(user)
+	return selected && user.mind.select_crew_service_ship(selected)
+
 /**
  * # tgui state: the trader's counter
  *
@@ -348,8 +380,8 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
  *
  * The buy/sell tgui, sold against the outpost's shared /datum/outpost_shop
  * stock. Payment is stateless. Nothing is inserted or escrowed. At purchase
- * time it checks the buyer's hands for vouchers / barter goods and their ID's
- * bank account for credits, then charges and dispenses.
+ * time it checks the buyer's hands for vouchers / barter goods and the selected
+ * ship's bank account for credits, then charges and dispenses.
  */
 /datum/outpost_trader_ui/shop/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
@@ -381,10 +413,10 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 				"price_credits" = sku.price_credits,
 				"final_credits" = sku.get_credit_price(),
 				"price_vouchers" = sku.price_vouchers,
+				// Today's special; the convoy can change it, so final_credits also rides ui_data
 				"discount_pct" = sku.discount_pct,
 				"price_text" = sku.get_price_text(),
 				"barter" = istype(sku, /datum/shop_sku/barter),
-				"favor_required" = sku.favor_required,
 				"crew_limit" = sku.crew_limit,
 			))
 	data["catalog"] = catalog
@@ -409,6 +441,8 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 
 /datum/outpost_trader_ui/shop/ui_data(mob/user)
 	var/list/data = list()
+	// Tutorial checklist pointer (voidcrew/modules/tutorials)
+	data["tutorial_focus"] = tutorial_ui_focus(user, "trader")
 	var/datum/outpost_shop/shop = npc.shop
 
 	data["barred"] = npc.outpost ? npc.outpost.is_user_barred(user) : FALSE
@@ -417,28 +451,15 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 	var/restock_remaining = timeleft(npc.outpost?.restock_timer)
 	data["restock_remaining"] = isnull(restock_remaining) ? null : max(0, restock_remaining)
 
-	// The viewer's crew standing with this trader, for the header and the
-	// back-room shelf. Everything favor is per-viewer, so it all rides ui_data.
-	var/obj/structure/overmap/ship/crew_ship = isliving(user) ? get_crew_ship(user) : null
-	if(shop)
-		var/tier = shop.get_favor_tier(crew_ship)
-		data["favor"] = list(
-			"points" = shop.get_favor(crew_ship),
-			"tier" = tier,
-			"tier_name" = shop.get_favor_tier_name(tier),
-			"discount_pct" = shop.get_discount_pct(crew_ship),
-			"next_at" = shop.get_next_tier_threshold(crew_ship),
-			"trader" = shop.favor_trader_name(),
-		)
+	var/obj/structure/overmap/ship/crew_ship = add_crew_context_data(data, user)
+	// Sent as null too, so a stale number never lingers in tgui's merged data
+	data["reputation"] = reputation_ui_data(crew_ship?.get_crew_record())
 
-	// Buyer's wallet snapshot, for the header. Vouchers count from the whole
-	// inventory, same as payment accepts them
+	// The same selected ship account used for purchases. Vouchers remain personal.
 	data["held_vouchers"] = isliving(user) ? count_trade_vouchers(user) : 0
-	var/obj/item/card/id/id_card
-	if(isliving(user))
-		var/mob/living/living_user = user
-		id_card = living_user.get_idcard(TRUE)
-	data["account_credits"] = id_card?.registered_account ? id_card.registered_account.account_balance : null
+	data["account_credits"] = crew_ship?.ship_account?.account_balance
+	var/datum/bank_account/sell_account = isliving(user) ? get_shop_buyback_account(user) : null
+	data["sell_account_credits"] = sell_account?.account_balance
 
 	var/list/stock_states = list()
 	if(shop)
@@ -450,13 +471,13 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 				"stock" = sku.stock,
 				"can_buy" = !data["barred"] && in_supply && isnull(denial),
 				"denial" = denial,
-				// Per-viewer price: favor discounts depend on who's asking
+				// Per-viewer price: a peddler's thanks depends on who's asking
 				"final_credits" = isliving(user) ? sku.get_credit_price(user) : sku.get_credit_price(),
-				// Favor shelf only: units this crew may still buy this round
+				// Back room only: units this crew may still buy this round
 				"crew_remaining" = (sku.shelf == SHELF_FAVOR && sku.crew_limit > 0 && shop) \
 					? max(0, sku.crew_limit - shop.get_crew_purchases(crew_ship, sku.type)) \
 					: null,
-				// TRUE when the standing gate specifically is what's refusing them
+				// TRUE when the reputation gate or crew cap is what's refusing them
 				"favor_locked" = isliving(user) && !isnull(sku.get_favor_denial(user)),
 			))
 	data["stock_states"] = stock_states
@@ -483,23 +504,29 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 		return
 
 	var/mob/living/user = ui.user
+	if(action == "select_ship")
+		return select_service_ship(user, params["ref"])
 	var/datum/outpost_shop/shop = npc.shop
-	if(!istype(user) || !shop)
+	if(!istype(user) || !shop || !npc.check_menu(user))
+		return
+	if(npc.outpost && !npc.outpost.contains_site_turf(get_turf(npc)))
 		return
 
 	switch(action)
 		if("buy")
 			if(npc.outpost?.is_user_barred(user))
 				npc.speak_line(TRADER_LINE_REFUSAL)
-				to_chat(user, span_warning("Trade embargo in effect. Service refused."))
+				to_chat(user, span_warning("Service refused."))
 				npc.play_denial()
 				return TRUE
 			var/datum/shop_sku/sku = locate(params["ref"]) in shop.skus
 			if(!sku)
 				return TRUE
-			if(sku.stock <= 0)
+			if(sku.stock <= 0 && sku.shelf != SHELF_FAVOR)
 				to_chat(user, span_warning("Out of stock."))
 				npc.play_denial()
+				return TRUE
+			if(!sku.can_trade(user, npc))
 				return TRUE
 			var/denial = sku.get_denial_reason(user)
 			if(denial)
@@ -513,7 +540,7 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 		if("sell")
 			if(npc.outpost?.is_user_barred(user))
 				npc.speak_line(TRADER_LINE_REFUSAL)
-				to_chat(user, span_warning("Trade embargo in effect. Service refused."))
+				to_chat(user, span_warning("Service refused."))
 				npc.play_denial()
 				return TRUE
 			var/datum/shop_buyback/buyback = locate(params["ref"]) in shop.buybacks
@@ -535,7 +562,7 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 		if("sell_all")
 			if(npc.outpost?.is_user_barred(user))
 				npc.speak_line(TRADER_LINE_REFUSAL)
-				to_chat(user, span_warning("Trade embargo in effect. Service refused."))
+				to_chat(user, span_warning("Service refused."))
 				npc.play_denial()
 				return TRUE
 			var/datum/shop_buyback/buyback = locate(params["ref"]) in shop.buybacks
@@ -569,6 +596,8 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 
 /datum/outpost_trader_ui/contracts/ui_data(mob/user)
 	var/list/data = list()
+	// Tutorial checklist pointer (voidcrew/modules/tutorials)
+	data["tutorial_focus"] = tutorial_ui_focus(user, "board")
 	var/obj/structure/overmap/trader_outpost/outpost = npc.outpost
 
 	var/datum/outpost_shop/shop = outpost?.shop
@@ -576,28 +605,18 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 	data["trader_name"] = shop ? shop.trader_name : ""
 	data["barred"] = outpost ? outpost.is_user_barred(user) : FALSE
 
-	var/obj/structure/overmap/ship/ship = get_crew_ship(user)
+	var/obj/structure/overmap/ship/ship = add_crew_context_data(data, user)
 	data["ship_name"] = ship ? ship.name : null
 	data["ship_mission_slots_free"] = ship ? (ship.max_missions - length(ship.active_missions)) : 0
-
-	// Standing with this trader, so the board shows what the contracts build toward
-	if(shop)
-		var/tier = shop.get_favor_tier(ship)
-		data["favor"] = list(
-			"points" = shop.get_favor(ship),
-			"tier" = tier,
-			"tier_name" = shop.get_favor_tier_name(tier),
-			"discount_pct" = shop.get_discount_pct(ship),
-			"next_at" = shop.get_next_tier_threshold(ship),
-			"trader" = shop.favor_trader_name(),
-		)
+	data["reputation"] = reputation_ui_data(ship?.get_crew_record())
 
 	var/list/offers = list()
 	if(outpost)
-		for(var/datum/mission/offer as anything in outpost.shop_offers)
+		for(var/datum/mission/offer as anything in outpost.get_contract_offers_for(ship))
 			if(QDELETED(offer))
 				continue
-			var/list/offer_data = offer.get_ui_data()
+			var/list/offer_data = offer.get_ui_data(ship.get_crew_record())
+			offer_data["quote_value"] = offer.contract_quote
 			offer_data["wanted_text"] = offer.get_progress_string()
 			offers += list(offer_data)
 	data["offers"] = offers
@@ -611,6 +630,7 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 			if(QDELETED(mission))
 				continue
 			var/list/mission_data = mission.get_ui_data()
+			mission_data["quote_value"] = mission.contract_quote
 			mission_data["from_this_shop"] = (mission.shop == outpost?.shop)
 			var/location_ok = mission.can_turn_in_at(npc)
 			mission_data["location_ok"] = location_ok
@@ -625,7 +645,7 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 			else if(!location_ok)
 				turn_in_hint = mission.get_wrong_location_reason(npc)
 			else if(!holding_valid)
-				turn_in_hint = offered ? mission.get_failure_reason(offered) : "Hold the contract goods in hand."
+				turn_in_hint = offered ? mission.get_failure_reason(offered) : "Shipment declined."
 			mission_data["turn_in_hint"] = turn_in_hint
 			ship_missions += list(mission_data)
 	data["ship_missions"] = ship_missions
@@ -638,23 +658,25 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 		return
 
 	var/mob/living/user = ui.user
+	if(action == "select_ship")
+		return select_service_ship(user, params["ref"])
 	var/obj/structure/overmap/trader_outpost/outpost = npc.outpost
-	if(!istype(user) || !outpost?.shop)
+	if(!istype(user) || !outpost?.shop || !npc.can_use_contracts(user))
 		return
 
 	switch(action)
 		if("accept")
 			if(outpost.is_user_barred(user))
 				npc.speak_line(TRADER_LINE_REFUSAL)
-				to_chat(user, span_warning("Trade embargo in effect. Service refused."))
+				to_chat(user, span_warning("Service refused."))
 				return TRUE
 			var/obj/structure/overmap/ship/ship = get_crew_ship(user)
 			if(!ship)
 				npc.balloon_alert(user, "you have no ship!")
 				return TRUE
 			var/datum/mission/offer = locate(params["ref"]) in outpost.shop_offers
-			if(!offer || QDELETED(offer))
-				npc.balloon_alert(user, "offer no longer posted!")
+			if(!offer || QDELETED(offer) || offer.active || offer.failed || offer.completed || world.time - offer.posted_at >= OUTPOST_CONTRACT_EXPIRY)
+				npc.balloon_alert(user, "offer closed!")
 				return TRUE
 
 			// Ride the standard accept path so limits/bookkeeping all apply
@@ -667,7 +689,6 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 				return TRUE
 
 			outpost.shop_offers -= offer
-			outpost.ensure_shop_offers()
 			npc.balloon_alert(user, "contract accepted!")
 			playsound(npc, 'sound/machines/ding.ogg', 50, TRUE)
 			npc.speak_line(TRADER_LINE_GREETING)
@@ -676,7 +697,7 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 		if("turn_in")
 			if(outpost.is_user_barred(user))
 				npc.speak_line(TRADER_LINE_REFUSAL)
-				to_chat(user, span_warning("Trade embargo in effect. Service refused."))
+				to_chat(user, span_warning("Service refused."))
 				return TRUE
 			var/obj/structure/overmap/ship/ship = get_crew_ship(user)
 			if(!ship)
@@ -700,7 +721,19 @@ GLOBAL_DATUM_INIT(trader_counter_state, /datum/ui_state/trader_counter, new)
 			npc.speak_line(TRADER_LINE_SALE)
 			return TRUE
 
+/// Stale UI actions must still originate from a crew member at the actual counter.
+/mob/living/basic/outpost_trader/proc/can_use_contracts(mob/living/user)
+	if(!check_menu(user) || QDELETED(outpost) || outpost.trader != src || shop != outpost.shop)
+		return FALSE
+	if(!outpost.contains_site_turf(get_turf(src)))
+		return FALSE
+	if(!get_crew_ship(user))
+		to_chat(user, span_warning("Crew access only."))
+		return FALSE
+	return TRUE
+
 #undef TRADER_COUNTER_RANGE
 #undef TRADER_NPC_OPTION_TRADE
 #undef TRADER_NPC_OPTION_TALK
 #undef TRADER_NPC_OPTION_CONTRACTS
+#undef TRADER_NPC_OPTION_ASK

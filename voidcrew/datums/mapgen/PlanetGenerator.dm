@@ -73,6 +73,12 @@
 	var/throttled = TRUE
 	var/mountain_height = 0.85
 	var/perlin_zoom = 65
+	/// Each climate band's share of the map, coldest to hottest and driest to
+	/// wettest. The lookup normalizes them, so they read as percentages, and a
+	/// zero share removes that band. The defaults are the historical cut points.
+	var/list/heat_shares = list(20, 20, 20, 5, 15, 20)
+	var/list/cave_heat_shares = list(25, 25, 25, 25)
+	var/list/humidity_shares = list(20, 20, 20, 20, 20)
 	var/initial_closed_chance = 45
 	var/smoothing_iterations = 20
 	var/birth_limit = 4
@@ -140,6 +146,8 @@
 		if(isnull(cave_area))
 			cave_area = new
 			minted_cave_area = TRUE
+		cave_area.planet_type = planet_type
+		cave_area.prepare_planet_definition()
 		cave_area.map_generator = src
 	// This is needed because planet surfaces start as /area/overmap_encounter/planetoid/planet_type
 	// If we're starting with an /area/overmap_encounter/planetoid/cave, we want to ignore overworld_biomes
@@ -210,17 +218,7 @@
 			if(!(A.area_flags & CAVES_ALLOWED))
 				continue
 
-		switch(humidity)
-			if(0 to 0.20)
-				humidity_level = BIOME_LOWEST_HUMIDITY
-			if(0.20 to 0.40)
-				humidity_level = BIOME_LOW_HUMIDITY
-			if(0.40 to 0.60)
-				humidity_level = BIOME_MEDIUM_HUMIDITY
-			if(0.60 to 0.80)
-				humidity_level = BIOME_HIGH_HUMIDITY
-			if(0.80 to 1)
-				humidity_level = BIOME_HIGHEST_HUMIDITY
+		humidity_level = GLOB.planet_humidity_bands[planet_climate_band(humidity, humidity_shares)]
 
 		if(height <= mountain_height)
 			if(overworld)
@@ -249,19 +247,7 @@
 	var/heat_level
 	var/datum/biome/selected_biome
 
-	switch(heat)
-		if(0 to 0.20)
-			heat_level = planet_type.overworld_biomes[BIOME_COLDEST]
-		if(0.20 to 0.40)
-			heat_level = planet_type.overworld_biomes[BIOME_COLD]
-		if(0.40 to 0.60)
-			heat_level = planet_type.overworld_biomes[BIOME_WARM]
-		if(0.60 to 0.65)
-			heat_level = planet_type.overworld_biomes[BIOME_TEMPERATE]
-		if(0.65 to 0.80)
-			heat_level = planet_type.overworld_biomes[BIOME_HOT]
-		if(0.80 to 1)
-			heat_level = planet_type.overworld_biomes[BIOME_HOTTEST]
+	heat_level = planet_type.overworld_biomes[GLOB.planet_heat_bands[planet_climate_band(heat, heat_shares)]]
 	selected_biome = heat_level[humidity_level]
 	selected_biome = SSmapping.biomes[selected_biome]
 	var/turf/picked_turf = pickweight(selected_biome.open_turf_types)
@@ -382,15 +368,7 @@
 	var/datum/biome/cave/selected_cave_biome
 	var/heat_level
 
-	switch(heat)
-		if(0 to 0.25)
-			heat_level = planet_type.cave_biomes[BIOME_COLDEST_CAVE]
-		if(0.25 to 0.5)
-			heat_level = planet_type.cave_biomes[BIOME_COLD_CAVE]
-		if(0.5 to 0.75)
-			heat_level = planet_type.cave_biomes[BIOME_WARM_CAVE]
-		if(0.75 to 1)
-			heat_level = planet_type.cave_biomes[BIOME_HOT_CAVE]
+	heat_level = planet_type.cave_biomes[GLOB.planet_cave_heat_bands[planet_climate_band(heat, cave_heat_shares)]]
 	selected_cave_biome = heat_level[humidity_level]
 	selected_cave_biome = SSmapping.biomes[selected_cave_biome]
 	var/closed = text2num(string_gen[world.maxx * (gen_turf.y - 1) + gen_turf.x])
@@ -458,7 +436,7 @@
 
 	for(var/turf/target_turf as anything in turfs)
 
-		if(!target_turf.generating_biome)
+		if(target_turf.planet_river || !target_turf.generating_biome)
 			continue
 
 		var/datum/biome/selected_biome = target_turf.generating_biome
@@ -573,7 +551,8 @@
 					break
 
 				if(can_spawn)
-					new picked_mob(target_turf)
+					var/datum/npc_spawn_context/context = new(src, zone_band, "auto", source_turf = target_turf)
+					spawn_npc_in_zone_or_queue(picked_mob, target_turf, context)
 					spawned_something = TRUE
 		// The expensive half of a planet build - every iteration runs several range()
 		// scans - and the one that most needs to stop hogging the tick. See
@@ -582,8 +561,8 @@
 		// forward-progress floor than the default, to keep its tick overshoot in line.
 		SSovermap.worldgen_yield(throttled, min_iterations = 8)
 
-	var/spawners_placed = place_budgeted_spawners(spawner_candidates, spawner_budget)
-	var/megafauna_placed = place_planet_megafauna(megafauna_candidates)
+	var/spawners_placed = place_budgeted_spawners(spawner_candidates, spawner_budget, zone_band)
+	var/megafauna_placed = place_planet_megafauna(megafauna_candidates, zone_band)
 	var/anomalies_placed = place_budgeted_anomalies(turfs, anomaly_budget)
 
 	log_world("[name] terrain population finished in [(REALTIMEOFDAY - start_time)/10]s! \
@@ -599,7 +578,7 @@
  * row-major, so taking the first N would put every tendril on the planet in the same
  * corner. Returns how many were placed.
  */
-/datum/map_generator/planet_generator/proc/place_budgeted_spawners(list/candidates, budget)
+/datum/map_generator/planet_generator/proc/place_budgeted_spawners(list/candidates, budget, zone_band)
 	if(!length(candidates) || budget <= 0)
 		return 0
 
@@ -621,7 +600,8 @@
 			continue
 
 		var/spawner_type = candidates[candidate]
-		new spawner_type(candidate)
+		var/datum/npc_spawn_context/context = new(src, zone_band, "auto", source_turf = candidate)
+		spawn_npc_in_zone(spawner_type, candidate, context)
 		placed_at += candidate
 		placed++
 		CHECK_TICK
@@ -638,29 +618,28 @@
  * instead: pick() is O(1), where walking the list in order would put every anomaly in the
  * low corner of the map, get_block() handing out turfs row-major.
  *
- * The draw is attempt-bounded rather than exhaustive. A planet whose open ground is
- * nearly all spoken for seeds fewer anomalies than its budget, which is the right way to
- * fail: this is optional scenery, not something worth stalling a build over.
+ * If random sampling misses safe ground, scan the supplied planet turfs to fill the
+ * remainder. Both passes yield to the worldgen budget and use the same safety checks.
  *
  * The landing strip is off limits, the same as it is to spawners and megafauna. A rejected
- * draw costs one of PLANET_ANOMALY_PLACEMENT_ATTEMPTS attempts and the budget is re-spent
- * on the next roll, so this moves anomalies off the berths rather than losing any. The
- * strip is the bottom 54 rows of a 123-row planet, so a bit under half the draws land in it
- * - against 400 attempts for a budget of at most three, which is not close to tight.
+ * draw is re-spent on another tile. If the geometry cannot fit the budget safely, report
+ * the shortfall rather than relaxing the spacing or putting a hazard on reserved ground.
  */
 /datum/map_generator/planet_generator/proc/place_budgeted_anomalies(list/turfs, budget)
-	if(!length(turfs) || budget <= 0)
+	if(budget <= 0)
 		return 0
 
 	var/list/placed_at = list()
 	var/placed = 0
 
-	for(var/attempt in 1 to PLANET_ANOMALY_PLACEMENT_ATTEMPTS)
+	var/random_attempts = length(turfs) ? PLANET_ANOMALY_PLACEMENT_ATTEMPTS : 0
+	for(var/attempt in 1 to random_attempts + length(turfs))
 		if(placed >= budget)
 			break
+		SSovermap.worldgen_yield(throttled)
 
-		var/turf/candidate = pick(turfs)
-		if(!isturf(candidate) || candidate.density)
+		var/turf/candidate = attempt <= random_attempts ? pick_anomaly_turf(turfs) : turfs[attempt - random_attempts]
+		if(!isturf(candidate) || candidate.density || candidate.planet_river)
 			continue
 
 		// Reserved ground: the planet's landing strip (reserve_dock_strip() flags the berth
@@ -693,13 +672,18 @@
 		new anomaly_type(candidate)
 		placed_at += candidate
 		placed++
-		CHECK_TICK
 
+	if(placed < budget)
+		log_world("[name] anomaly placement shortfall: [placed]/[budget] safe sites.")
 	return placed
+
+/// Samples the planet's supplied turf list before the exhaustive placement pass.
+/datum/map_generator/planet_generator/proc/pick_anomaly_turf(list/turfs)
+	return pick(turfs)
 
 /// Places a single megafauna from the banked candidates. One per planet, and only where
 /// the zone band allows them at all - see megafauna_allowed in populate_terrain().
-/datum/map_generator/planet_generator/proc/place_planet_megafauna(list/candidates)
+/datum/map_generator/planet_generator/proc/place_planet_megafauna(list/candidates, zone_band)
 	if(!length(candidates))
 		return 0
 
@@ -709,7 +693,31 @@
 		if(!isturf(candidate) || candidate.density)
 			continue
 		var/megafauna_type = candidates[candidate]
-		new megafauna_type(candidate)
+		var/datum/npc_spawn_context/context = new(src, zone_band, "boss", source_turf = candidate)
+		spawn_npc_in_zone(megafauna_type, candidate, context)
 		return 1
 
 	return 0
+
+GLOBAL_LIST_INIT(planet_heat_bands, list(BIOME_COLDEST, BIOME_COLD, BIOME_WARM, BIOME_TEMPERATE, BIOME_HOT, BIOME_HOTTEST))
+GLOBAL_LIST_INIT(planet_cave_heat_bands, list(BIOME_COLDEST_CAVE, BIOME_COLD_CAVE, BIOME_WARM_CAVE, BIOME_HOT_CAVE))
+GLOBAL_LIST_INIT(planet_humidity_bands, list(BIOME_LOWEST_HUMIDITY, BIOME_LOW_HUMIDITY, BIOME_MEDIUM_HUMIDITY, BIOME_HIGH_HUMIDITY, BIOME_HIGHEST_HUMIDITY))
+
+/**
+ * The 1-based band a 0..1 noise value falls in, given each band's share of the
+ * map. Shares are accumulated before dividing so a boundary lands on the same
+ * tile as the editor preview. Shares that total zero split the map evenly.
+ */
+/proc/planet_climate_band(value, list/shares)
+	var/count = length(shares)
+	var/total = 0
+	for(var/share in shares)
+		total += max(share, 0)
+	if(total <= 0)
+		return clamp(round(value * count) + 1, 1, count)
+	var/accumulated = 0
+	for(var/i in 1 to count - 1)
+		accumulated += max(shares[i], 0)
+		if(value <= accumulated / total)
+			return i
+	return count

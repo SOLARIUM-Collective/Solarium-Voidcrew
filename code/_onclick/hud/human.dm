@@ -50,6 +50,7 @@
 	var/mob/living/carbon/carbon_user = usr
 	carbon_user.unset_sting()
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/hud/human/New(mob/living/carbon/human/owner)
 	..()
 
@@ -64,11 +65,13 @@
 	using = new /atom/movable/screen/navigate(null, src)
 	using.icon = ui_style
 	using.screen_loc = ui_human_navigate
+	// VOIDCREW EDIT START: Install the skill-report HUD shortcut defined in voidcrew/edits/_onclick/hud/screen_extensions.dm.
 	static_inventory += using
 
 	using = new /atom/movable/screen/skills(null, src)
 	using.icon = ui_style
 	using.screen_loc = ui_human_skills
+	// VOIDCREW EDIT END
 	static_inventory += using
 
 	using = new /atom/movable/screen/area_creator(null, src)
@@ -114,20 +117,20 @@
 
 	using = new /atom/movable/screen/drop(null, src)
 	using.icon = ui_style
-	using.screen_loc = ui_swaphand_position(owner, 1)
+	using.screen_loc = ui_drophand_position(owner)
 	static_inventory += using
 
 	using = new /atom/movable/screen/swap_hand(null, src)
-	using.icon = ui_style
+	using.icon = ui_style  // SOL-EDIT - HORIZON_DREAM - Замена ui_style
 	using.icon_state = "act_swap"
-	using.screen_loc = ui_swaphand_position(owner, 2)
+	using.screen_loc = ui_swaphand_position(owner)
 	static_inventory += using
 
 	inv_box = new /atom/movable/screen/inventory(null, src)
 	inv_box.name = "id"
-	inv_box.icon = ui_style
+	inv_box.icon = ui_inventory_icon(ui_style) // VOIDCREW EDIT - wide slot artwork
 	inv_box.icon_state = "id"
-	inv_box.icon_full = "template_small"
+	inv_box.icon_full = inv_box.icon != ui_style ? "id" : "template_small" // VOIDCREW EDIT - supplied wide background
 	inv_box.screen_loc = ui_id
 	inv_box.slot_id = ITEM_SLOT_ID
 	static_inventory += inv_box
@@ -152,9 +155,9 @@
 
 	inv_box = new /atom/movable/screen/inventory(null, src)
 	inv_box.name = "back"
-	inv_box.icon = ui_style
+	inv_box.icon = ui_inventory_icon(ui_style) // VOIDCREW EDIT - wide slot artwork
 	inv_box.icon_state = "back"
-	inv_box.icon_full = "template_small"
+	inv_box.icon_full = inv_box.icon != ui_style ? "back" : "template_small" // VOIDCREW EDIT - supplied wide background
 	inv_box.screen_loc = ui_back
 	inv_box.slot_id = ITEM_SLOT_BACK
 	static_inventory += inv_box
@@ -179,9 +182,9 @@
 
 	inv_box = new /atom/movable/screen/inventory(null, src)
 	inv_box.name = "suit storage"
-	inv_box.icon = ui_style
+	inv_box.icon = ui_inventory_icon(ui_style) // VOIDCREW EDIT - wide slot artwork
 	inv_box.icon_state = "suit_storage"
-	inv_box.icon_full = "template"
+	inv_box.icon_full = inv_box.icon != ui_style ? "suit_storage" : "template" // VOIDCREW EDIT - supplied wide background
 	inv_box.screen_loc = ui_sstore1
 	inv_box.slot_id = ITEM_SLOT_SUITSTORE
 	static_inventory += inv_box
@@ -243,9 +246,9 @@
 
 	inv_box = new /atom/movable/screen/inventory(null, src)
 	inv_box.name = "belt"
-	inv_box.icon = ui_style
+	inv_box.icon = ui_inventory_icon(ui_style) // VOIDCREW EDIT - wide slot artwork
 	inv_box.icon_state = "belt"
-	inv_box.icon_full = "template_small"
+	inv_box.icon_full = inv_box.icon != ui_style ? "belt" : "template_small" // VOIDCREW EDIT - supplied wide background
 	inv_box.screen_loc = ui_belt
 	inv_box.slot_id = ITEM_SLOT_BELT
 	static_inventory += inv_box
@@ -298,6 +301,7 @@
 
 	update_locked_slots()
 
+// VOIDCREW EDIT END
 /datum/hud/human/update_locked_slots()
 	if(!mymob)
 		return
@@ -390,7 +394,6 @@
 			screenmob.client.screen -= H.head
 
 
-
 /datum/hud/human/persistent_inventory_update(mob/viewer)
 	if(!mymob)
 		return
@@ -402,16 +405,16 @@
 	if(screenmob.hud_used)
 		if(screenmob.hud_used.hud_shown)
 			if(H.s_store)
-				H.s_store.screen_loc = ui_sstore1
+				H.s_store.screen_loc = ui_inventory_item_position(ui_sstore1) // VOIDCREW EDIT - center item
 				screenmob.client.screen += H.s_store
 			if(H.wear_id)
-				H.wear_id.screen_loc = ui_id
+				H.wear_id.screen_loc = ui_inventory_item_position(ui_id) // VOIDCREW EDIT - center item
 				screenmob.client.screen += H.wear_id
 			if(H.belt)
-				H.belt.screen_loc = ui_belt
+				H.belt.screen_loc = ui_inventory_item_position(ui_belt) // VOIDCREW EDIT - center item
 				screenmob.client.screen += H.belt
 			if(H.back)
-				H.back.screen_loc = ui_back
+				H.back.screen_loc = ui_inventory_item_position(ui_back) // VOIDCREW EDIT - center item
 				screenmob.client.screen += H.back
 			if(H.l_store)
 				H.l_store.screen_loc = ui_storage1
@@ -435,7 +438,7 @@
 
 	if(hud_version != HUD_STYLE_NOHUD)
 		for(var/obj/item/I in H.held_items)
-			I.screen_loc = ui_hand_position(H.get_held_index_of_item(I))
+			I.screen_loc = ui_hand_item_position(H.get_held_index_of_item(I))
 			screenmob.client.screen += I
 	else
 		for(var/obj/item/I in H.held_items)

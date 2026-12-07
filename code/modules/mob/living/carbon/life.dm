@@ -78,7 +78,7 @@
 
 	var/datum/gas_mixture/environment
 	if(loc)
-		environment = loc.return_air()
+		environment = loc.return_air_readonly() // VOIDCREW EDIT: only read for its mole count; the breath itself goes through remove_air()
 
 	var/datum/gas_mixture/breath
 
@@ -440,10 +440,11 @@
 	breath.temperature = bodytemperature
 
 /// Attempts to take a breath from the external or internal air tank.
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /mob/living/carbon/proc/get_breath_from_internal(volume_needed)
 	if(invalid_internals())
 		// Unexpectely lost breathing apparatus and ability to breathe from the internal air tank.
-		cutoff_internals("invalid internals on breath")
+		cutoff_internals("invalid internals on breath") // VOIDCREW EDIT: shuttle internals diagnostics: identify the disconnect call site (voidcrew/edits/modules/mob/living/carbon/inventory.dm)
 		return
 	if (external)
 		. = external.remove_air_volume(volume_needed)
@@ -455,6 +456,7 @@
 	// To differentiate between no internals and active, but empty internals.
 	return . || FALSE
 
+// VOIDCREW EDIT END
 /mob/living/carbon/proc/handle_blood(seconds_per_tick, times_fired)
 	return
 

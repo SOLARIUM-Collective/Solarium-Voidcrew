@@ -21,6 +21,7 @@ export const Terminal = (props) => {
           return (
             <Box
               key={message.key}
+              // biome-ignore lint/security/noDangerouslySetInnerHtml: terminal content is trusted map-authored HTML
               dangerouslySetInnerHTML={{ __html: message }}
             />
           );

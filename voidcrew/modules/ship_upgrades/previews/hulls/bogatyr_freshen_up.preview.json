@@ -1,0 +1,30 @@
+{
+ "hulls": {
+  "bogatyr_freshen_up": {
+   "height": 20,
+   "png": "ship_bogatyr_freshen_up.png",
+   "slots": {
+    "engineering": [
+     9,
+     1
+    ],
+    "eva_bay": [
+     2,
+     5
+    ],
+    "laboratory": [
+     10,
+     16
+    ],
+    "medical_bay": [
+     14,
+     8
+    ]
+   },
+   "src_md5": "20ddf423c6cd4e39afa9f4533ab3e67b",
+   "width": 17
+  }
+ },
+ "modules": {},
+ "tile_px": 32
+}

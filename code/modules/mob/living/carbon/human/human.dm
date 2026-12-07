@@ -37,6 +37,11 @@
 	GLOB.human_list += src
 	ADD_TRAIT(src, TRAIT_CAN_MOUNT_HUMANS, INNATE_TRAIT)
 	ADD_TRAIT(src, TRAIT_CAN_MOUNT_CYBORGS, INNATE_TRAIT)
+// SOLARIUM EDIT START: attach the optional skill, suppression and agony systems.
+#ifdef ASTRAMILITARUM
+	astra_init_human(src)
+#endif
+// SOLARIUM EDIT END
 
 /mob/living/carbon/human/proc/setup_physiology()
 	physiology = new()

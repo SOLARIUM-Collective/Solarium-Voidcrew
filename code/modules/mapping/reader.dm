@@ -684,6 +684,7 @@ GLOBAL_LIST_EMPTY(map_model_default)
 		return tgm_build_cache(no_changeturf, bad_paths)
 	return dmm_build_cache(no_changeturf, bad_paths)
 
+// VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/parsed_map/proc/tgm_build_cache(no_changeturf, bad_paths=null)
 	if(modelCache && !bad_paths)
 		return modelCache
@@ -777,9 +778,11 @@ GLOBAL_LIST_EMPTY(map_model_default)
 			if(!ispath(atom_def, /atom)) // Skip the item if the path does not exist.  Fix your crap, mappers!
 				// Attributes were appended before resolving this path. Remove their slot too,
 				// or every later atom receives the preceding atom's mapped variables.
+				// VOIDCREW EDIT START: Keep map attribute slots aligned and instantiate repeated planetary ruin areas separately (voidcrew/modules/overmap).
 				members_attributes.len--
 				if(bad_paths)
 					LAZYOR(bad_paths[path_to_init], model_key)
+				// VOIDCREW EDIT END
 				continue
 			// Index is already incremented either way, just gotta set the path and all
 			members += atom_def
@@ -812,6 +815,7 @@ GLOBAL_LIST_EMPTY(map_model_default)
 /// Builds key caches for general formats
 /// Slower then the proc above, tho it could still be optimized slightly. it's just not a priority
 /// Since we don't run DMM maps, ever.
+// VOIDCREW EDIT END
 /datum/parsed_map/proc/dmm_build_cache(no_changeturf, bad_paths=null)
 	if(modelCache && !bad_paths)
 		return modelCache
@@ -933,9 +937,11 @@ GLOBAL_LIST_EMPTY(map_model_default)
 			if(instance_ruin_area)
 				area_instance = new_planet_ruin_area(area_type)
 			// VOIDCREW EDIT ADDITION END
+			// VOIDCREW EDIT START: Keep map attribute slots aligned and instantiate repeated planetary ruin areas separately (voidcrew/modules/overmap).
 			else
 				// If this parsed map doesn't have that area already, we check the global cache
 				area_instance = GLOB.areas_by_type[area_type]
+			// VOIDCREW EDIT END
 			// If the global list DOESN'T have this area it's either not a unique area, or it just hasn't been created yet
 			if (!area_instance)
 				area_instance = new area_type(null)
