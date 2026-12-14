@@ -176,12 +176,14 @@ PROCESSING_SUBSYSTEM_DEF(quirks)
 /// be valid.
 /// If no changes need to be made, will return the same list.
 /// Expects all quirk names to be unique, but makes no other expectations.
-/datum/controller/subsystem/processing/quirks/proc/filter_invalid_quirks(list/quirks)
+// SOLARIUM EDIT START: share the character budget with augmentations.
+/datum/controller/subsystem/processing/quirks/proc/filter_invalid_quirks(list/quirks, augmentation_cost = 0)
 	var/list/new_quirks = list()
 	var/list/positive_quirks = list()
 	var/points_enabled = !CONFIG_GET(flag/disable_quirk_points)
 	var/max_positive_quirks = CONFIG_GET(number/max_positive_quirks)
-	var/balance = 0
+	var/balance = augmentation_cost
+// SOLARIUM EDIT END
 
 	var/list/all_quirks = get_quirks()
 

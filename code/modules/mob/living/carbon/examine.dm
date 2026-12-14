@@ -299,15 +299,12 @@
 	if(flavor_text_link)
 		. += flavor_text_link
 
-	if(!isnull(dna?.species))
-		for(var/genital in GLOB.possible_genitals)
-			var/list/genital_feature = dna.features[genital]
-			if(!islist(genital_feature))
-				continue
-			var/datum/sprite_accessory/genital/genital_accessory = SSaccessories.sprite_accessories[genital]?[genital_feature["name"]]
-			if(genital_accessory && !genital_accessory.is_hidden(src))
-				. += span_notice("[t_He] [t_has] exposed genitals... <a href='byond://?src=[REF(src)];lookup_info=genitals'>\[Look closer...\]</a>")
-				break
+// SOLARIUM EDIT START: show the private examine link only for currently visible organs.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	if(has_visible_genital_accessory())
+		. += span_notice("[t_He] [t_has] exposed genitals... <a href='byond://?src=[REF(src)];lookup_info=genitals'>\[Look closer...\]</a>")
+#endif
+// SOLARIUM EDIT END
 
 	// ERP port: ERP status and round removal lines in chat examine
 	if(client?.prefs && !CONFIG_GET(flag/disable_erp_preferences))

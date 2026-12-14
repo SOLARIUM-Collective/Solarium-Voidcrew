@@ -104,6 +104,12 @@
 				mod_link.end_call()
 		if("activate")
 			toggle_activate(ui.user)
+// SOLARIUM EDIT START: route the projection toggle through the existing MOD UI checks.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+		if("toggle_hardlight")
+			return toggle_accessory_hardlight(ui.user)
+#endif
+// SOLARIUM EDIT END
 		if("select")
 			var/obj/item/mod/module/module = locate(params["ref"]) in modules
 			if(!module)

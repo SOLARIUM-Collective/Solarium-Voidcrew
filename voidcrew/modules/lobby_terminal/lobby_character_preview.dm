@@ -130,8 +130,10 @@ GLOBAL_VAR_INIT(lobby_char_forge_serial, 0)
 
 /// The job category the mannequin wears (C1's resolver); Silicon wears Assistant.
 /datum/lobby_terminal/proc/char_preview_category()
-	if(char_dress == "undressed" || (char_preview_parts && !char_dress))
-		return null
+	if(char_dress in list("undressed", "naked", "naked_aroused", "loadout"))
+		return char_dress
+	if(char_preview_parts && !char_dress)
+		return "undressed"
 	var/category = char_resolved_dress(owner?.prefs)
 	if(!(category in GLOB.job_categories) || category == JOB_CAT_SILICON)
 		category = JOB_CAT_ASSISTANT
@@ -345,11 +347,22 @@ GLOBAL_VAR_INIT(lobby_char_forge_serial, 0)
 /proc/lobby_char_dress(datum/preferences/prefs, category, client/player)
 	if(GLOB.lobby_char_rendering) // the last render runtimed while holding the dummy
 		unset_busy_human_dummy(LOBBY_CHAR_DUMMY)
-	var/datum/job/job = category ? lobby_char_dress_job(category) : null
+	var/datum/job/job = (category in GLOB.job_categories) ? lobby_char_dress_job(category) : null
 	var/mob/living/carbon/human/dummy/mannequin = generate_or_wait_for_human_dummy(LOBBY_CHAR_DUMMY)
 	GLOB.lobby_char_rendering = TRUE
 	prefs.apply_prefs_to(mannequin, TRUE)
-	if(job)
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	mannequin.set_genital_preview_arousal(category == "naked_aroused")
+#endif
+	// SOLARIUM EDIT: these are mannequin-only dress modes and never modify saved preferences.
+	if(category in list("naked", "naked_aroused"))
+		mannequin.underwear = "Nude"
+		mannequin.undershirt = "Nude"
+		mannequin.socks = "Nude"
+		mannequin.update_body(is_creating = TRUE)
+	else if(category == "loadout")
+		mannequin.equip_outfit_and_loadout(preference_source = prefs, visuals_only = TRUE)
+	else if(job)
 		mannequin.job = job.title
 		mannequin.dress_up_as_job(job, visual_only = TRUE, player_client = player, consistent = TRUE)
 	if(SSquirks?.initialized)

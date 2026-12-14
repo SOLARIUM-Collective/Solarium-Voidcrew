@@ -97,7 +97,7 @@ export function TraitsEditor(props: CellBox) {
     classSet.has(info[key]?.name || '');
 
   const taken = (char.quirks || []).filter((k) => !!info[k]);
-  let balance = 0;
+  let balance = char.augmentation?.cost ?? 0;
   let good = 0;
   for (const k of taken) {
     balance += info[k].value;

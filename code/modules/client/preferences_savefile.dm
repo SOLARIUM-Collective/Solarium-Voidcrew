@@ -357,7 +357,9 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 		if(job_preferences[j] != JP_LOW && job_preferences[j] != JP_MEDIUM && job_preferences[j] != JP_HIGH)
 			job_preferences -= j
 
-	all_quirks = SSquirks.filter_invalid_quirks(SANITIZE_LIST(all_quirks))
+	// SOLARIUM EDIT START: validate saved quirks against the shared budget.
+	all_quirks = SSquirks.filter_invalid_quirks(SANITIZE_LIST(all_quirks), character_augmentation_cost())
+	// SOLARIUM EDIT END
 	validate_quirks()
 
 	return TRUE

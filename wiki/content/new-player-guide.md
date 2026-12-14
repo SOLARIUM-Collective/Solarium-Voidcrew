@@ -25,6 +25,14 @@ If you join after the round has started, press **JOIN** on the dock terminal. Th
 
 The keys along the bottom of the terminal open your character setup, the game settings, the crew manifest, polls, the changelog and this wiki. **OBSERVE** lets you watch as a ghost instead.
 
+In the private build, open **Анатомия → Markings** in character setup to add body patterns and tattoos. A preset replaces the current patterns across body regions. Each region holds up to three patterns. Use **+** to add one, the dropdown or arrows to choose its design, the color swatch to tint it, **E** to toggle its emissive layer, and **−** to remove it. Patterns are saved with the current character slot.
+
+Open **Анатомия → Organs/Augmentation** to choose starting organs, implants, or prosthetic limbs and limb styles. These choices share the **Traits** point balance. A negative price grants points, while a positive price spends them. The editor shows the remaining balance and disables changes that would leave it below zero, including removing a prosthesis that is funding other choices.
+
+The character preview menu includes **Голый: нижнее бельё** with your selected underwear, **Голый** without clothes or underwear, and **Loadout** with the equipment chosen in **Kit**.
+
+In the private build, MOD boots fit digitigrade legs and supported helmets adapt to snouts. Active MODs with hardlight project a shell over supported features such as ears, horns, tails and wings. Use **Suit Status → Hardlight** to toggle the shell while keeping the suit active.
+
 ## What is already on your ship
 
 Every hull with real rooms launches with the same core kit, wherever the mapper put it. (The two free Pill-class hulls are the exception. They are four tiles, a helm and a cryopod, and nothing else.)

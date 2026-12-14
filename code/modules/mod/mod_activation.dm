@@ -92,6 +92,11 @@
 	if(wearer.equip_to_slot_if_possible(part, part.slot_flags, qdel_on_fail = FALSE, disable_warning = TRUE))
 		ADD_TRAIT(part, TRAIT_NODROP, MOD_TRAIT)
 		wearer.update_clothing(slot_flags|part.slot_flags)
+// SOLARIUM EDIT START: redraw body coverage when MOD parts change.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+		wearer.update_body_parts()
+#endif
+// SOLARIUM EDIT END
 		SEND_SIGNAL(src, COMSIG_MOD_PART_DEPLOYED, user, part_datum)
 		if(user)
 			wearer.visible_message(span_notice("[wearer]'s [part.name] deploy[part.p_s()] with a mechanical hiss."),
@@ -145,6 +150,11 @@
 		if(!QDELING(wearer) && !wearer.equip_to_slot_if_possible(overslot, overslot.slot_flags, qdel_on_fail = FALSE, disable_warning = TRUE))
 			wearer.dropItemToGround(overslot, force = TRUE, silent = TRUE)
 	wearer.update_clothing(slot_flags|part.slot_flags)
+// SOLARIUM EDIT START: redraw body coverage when MOD parts change.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	wearer.update_body_parts()
+#endif
+// SOLARIUM EDIT END
 	if(!user)
 		return TRUE
 	wearer.visible_message(span_notice("[wearer]'s [part.name] retract[part.p_s()] back into [src] with a mechanical hiss."),
@@ -273,6 +283,11 @@
 	update_speed()
 	wearer.update_clothing(part.slot_flags | slot_flags)
 	wearer.update_obscured_slots(part.visor_flags_inv)
+// SOLARIUM EDIT START: redraw body coverage when MOD parts change.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	wearer.update_body_parts()
+#endif
+// SOLARIUM EDIT END
 	if((part.clothing_flags & (MASKINTERNALS|HEADINTERNALS)) && wearer.invalid_internals())
 		wearer.cutoff_internals("MOD part [part.type] [is_sealed ? "sealed" : "unsealed"]") // VOIDCREW EDIT: shuttle internals diagnostics: identify the disconnect call site (voidcrew/edits/modules/mob/living/carbon/inventory.dm)
 	SEND_SIGNAL(src, COMSIG_MOD_PART_SEALED, part_datum)
@@ -317,6 +332,11 @@
 	for (var/slot_key in mod_parts)
 		updated_slots |= text2num(slot_key)
 	wearer.update_clothing(updated_slots)
+// SOLARIUM EDIT START: redraw body coverage when MOD parts change.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	wearer.update_body_parts()
+#endif
+// SOLARIUM EDIT END
 
 /// Quickly deploys all the suit parts and if successful, seals them and turns on the suit. Intended mostly for outfits.
 /obj/item/mod/control/proc/quick_activation()

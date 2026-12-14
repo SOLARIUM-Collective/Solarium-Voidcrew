@@ -1,5 +1,7 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { features as erpFeatures } from 'solarium_erp';
+// SOLARIUM EDIT: the optional private package supplies the anatomy panels.
+import { AugmentsEditor, MarkingsEditor } from 'solarium_tgui';
 import { useBackend } from 'tgui/backend';
 import { features } from 'tgui/interfaces/PreferencesMenu/preferences/features';
 import { useGrid } from './term';
@@ -31,10 +33,17 @@ export function AppearanceEditor({ box, group, setGroup, children }: {
   const { data, act } = useBackend<LobbyData>();
   const { cw, ch } = useGrid();
   const catalog = usePrefsCatalog();
+  const [anatomySection, setAnatomySection] = useState<'genitals' | 'markings' | 'organs'>();
+  const anatomy = group === 'Анатомия';
+  const selectGroup = (next: AppearanceGroup) => {
+    if (next !== group) setAnatomySection(undefined);
+    setGroup(next);
+  };
   const char = data.char!;
   const categories = data.char_static?.categories || {};
   const account = group === 'Аккаунт';
   const entries = Object.entries(account ? char.account || {} : char.prefs)
+    .filter(([key]) => key !== 'solarium_markings')
     .filter(([key]) => account || groupOf(key, categories[key]) === group ||
       (group === 'Голова' && ['allow_mismatched_parts_toggle', 'allow_emissives_toggle'].includes(key)))
     .sort(([a], [b]) => Number(b.startsWith('allow_') || b === 'master_erp_pref') -
@@ -78,16 +87,30 @@ export function AppearanceEditor({ box, group, setGroup, children }: {
     }}>
       <nav aria-label="Группы настроек">
         {box.w >= 76 ? groups.map(g =>
-          <button key={g} aria-pressed={g === group} onClick={() => setGroup(g)}>{g}</button>
-        ) : <select aria-label="Группа настроек" value={group} onChange={e => setGroup(e.target.value as AppearanceGroup)}>
+          <button key={g} aria-pressed={g === group} onClick={() => selectGroup(g)}>{g}</button>
+        ) : <select aria-label="Группа настроек" value={group} onChange={e => selectGroup(e.target.value as AppearanceGroup)}>
           {groups.map(g => <option key={g}>{g}</option>)}
         </select>}
       </nav>
-      {group !== 'Основное' && <div className="lt-appearance-fields" key={group}>
+      {anatomy && <nav className="lt-anatomy-nav" aria-label="Разделы анатомии">
+        <button type="button" aria-pressed={anatomySection === 'genitals'} onClick={() => setAnatomySection('genitals')}>
+          Genitals
+        </button>
+        <button type="button" aria-pressed={anatomySection === 'markings'} onClick={() => setAnatomySection('markings')}>
+          Markings
+        </button>
+        <button type="button" aria-pressed={anatomySection === 'organs'} onClick={() => setAnatomySection('organs')}>
+          Organs/Augmentation
+        </button>
+      </nav>}
+      {anatomy && anatomySection === 'markings' && <MarkingsEditor />}
+      {anatomy && anatomySection === 'organs' && <AugmentsEditor />}
+      {group !== 'Основное' && (!anatomy || anatomySection === 'genitals') && <div className="lt-appearance-fields" key={group}>
         {(!catalog || !entries.length) && <p>{catalog ? 'Нет доступных параметров' : 'Загрузка параметров…'}</p>}
         {catalog && entries.map(([key, value]) => {
-          const label = features[key]?.name || key.replaceAll('_', ' ');
-          return <div className="lt-appearance-field" key={key} title={features[key]?.description}>
+          const feature = erpFeatures[key] || features[key];
+          const label = feature?.name || key.replaceAll('_', ' ');
+          return <div className="lt-appearance-field" key={key} title={feature?.description}>
             <div>{label}</div><div>{field(key, value, label)}</div>
           </div>;
         })}

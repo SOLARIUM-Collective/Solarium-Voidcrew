@@ -140,6 +140,9 @@ GLOBAL_LIST_EMPTY(lobby_char_static)
 		if("char_open")
 			return char_open_tab(user, prefs)
 #if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+		// SOLARIUM EDIT: keep private augmentation writes behind the lobby action checks.
+		if("char_set_augment")
+			return char_set_augment(user, prefs, params)
 		if("char_preview_parts")
 			char_preview_parts = !!params["enabled"]
 			char_preview_request(char_facing)
@@ -516,7 +519,7 @@ GLOBAL_LIST_EMPTY(lobby_char_static)
 /datum/lobby_terminal/proc/char_set_dress(mob/user, datum/preferences/prefs, category)
 	if(!category)
 		category = null
-	else if(category != "undressed" && (!istext(category) || !(category in GLOB.job_categories) || category == JOB_CAT_SILICON))
+	else if(!(category in list("undressed", "naked", "naked_aroused", "loadout")) && (!istext(category) || !(category in GLOB.job_categories) || category == JOB_CAT_SILICON))
 		return FALSE
 	if(char_dress == category)
 		return FALSE
@@ -588,7 +591,9 @@ GLOBAL_LIST_EMPTY(lobby_char_static)
 		"rev" = char_rev,
 #if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
 		"account" = account,
+		"augmentation" = prefs.solarium_augment_ui_data(),
 #endif
+		"quirk_balance" = prefs.GetQuirkBalance(),
 		"slot" = prefs.default_slot,
 		"slots" = prefs.create_character_profiles(),
 		"prefs" = prefs.lobby_compile_char(user),

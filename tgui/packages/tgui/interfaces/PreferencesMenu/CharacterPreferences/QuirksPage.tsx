@@ -332,7 +332,9 @@ export function QuirksPage(props) {
     }
   });
 
-  let balance = 0;
+  // SOLARIUM EDIT START: show the shared character budget.
+  let balance = data.augmentation_cost ?? 0;
+  // SOLARIUM EDIT END
   let positiveQuirks = 0;
 
   for (const selectedQuirkName of selectedQuirks) {

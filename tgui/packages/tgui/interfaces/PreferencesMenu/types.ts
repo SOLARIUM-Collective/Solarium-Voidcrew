@@ -188,6 +188,9 @@ export type PreferencesMenuData = {
   keybindings: Record<string, string[]>;
   overflow_role: string;
   selected_quirks: string[];
+  // SOLARIUM EDIT START: private augments can change the quirk budget.
+  augmentation_cost?: number;
+  // SOLARIUM EDIT END
   species_disallowed_quirks: string[];
 
   antag_bans?: string[];
