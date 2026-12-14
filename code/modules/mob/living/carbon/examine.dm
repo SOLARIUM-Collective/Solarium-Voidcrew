@@ -323,7 +323,7 @@
 		.[1] = "<span class='info'>" + .[1]
 		.[length(.)] += "</span>"
 	return .
-// бибуптест
+
 /mob/living/carbon/examine_more(mob/user)
 	. = ..()
 	if(HAS_TRAIT(src, TRAIT_INVISIBLE_MAN))
