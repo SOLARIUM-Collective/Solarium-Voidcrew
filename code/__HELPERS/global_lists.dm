@@ -17,6 +17,11 @@
 	GLOB.emote_list = init_emote_list() // WHY DOES THIS NEED TO GO HERE? IT JUST INITS DATUMS
 	init_crafting_recipes()
 	init_crafting_recipes_atoms()
+// SOLARIUM EDIT START: initialize the private catalogs after global zone lists are ready.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	init_solarium_character_catalogs()
+#endif
+// SOLARIUM EDIT END
 
 /// Inits crafting recipe lists
 /proc/init_crafting_recipes(list/crafting_recipes)

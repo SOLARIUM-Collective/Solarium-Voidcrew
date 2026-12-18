@@ -45,7 +45,7 @@ const LABELS: Record<string, string> = {
   hair_gradient_color: 'ГРАДИЕНТ',
   facial_style_name: 'БОРОДА',
   facial_hair_color: 'БОРОДА',
-  feature_mcolor: 'ЧЕШУЯ',
+  feature_mcolor: 'ПОКРОВ',
   feature_ethcolor: 'СВЕЧЕНИЕ',
   eye_color: 'ГЛАЗА',
   voice_pack: 'ГОЛОС',

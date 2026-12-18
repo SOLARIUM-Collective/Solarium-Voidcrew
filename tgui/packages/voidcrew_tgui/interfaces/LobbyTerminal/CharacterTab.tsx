@@ -150,7 +150,7 @@ export function CharacterTab(props: { home: number }) {
     }
     if (char?.dress && w > 10) {
       const role = topRole(char, stat);
-      const automatic = showParts ? 'Обнажённое тело' : role && role !== 'Silicon' ? role : 'Assistant';
+      const automatic = showParts ? 'Голый: нижнее бельё' : role && role !== 'Silicon' ? role : 'Assistant';
       out.push(
         <select key="dress" aria-label="Одежда куклы" data-appearance-controls=""
           className="lt-dress-select"
@@ -158,7 +158,12 @@ export function CharacterTab(props: { home: number }) {
           value={char.dress_override || ''}
           onChange={e => act('char_dress', { category: e.target.value })}>
           <option value="">Авто · {automatic}</option>
-          <option value="undressed">Обнажённое тело</option>
+          <option value="undressed">Голый: нижнее бельё</option>
+          <option value="naked">Голый</option>
+          {'allow_genitals_toggle' in char.prefs && (
+            <option value="naked_aroused">Голый (Возб.)</option>
+          )}
+          <option value="loadout">Loadout</option>
           {stat?.roles.filter(([role]) => role !== 'Silicon').map(([role]) =>
             <option key={role} value={role}>{role}</option>)}
         </select>,
@@ -352,7 +357,7 @@ export function CharacterTab(props: { home: number }) {
       add('ВОЛОСЫ', parseHex(p.hair_color));
     }
     if ('feature_mcolor' in p) {
-      add('ЧЕШУЯ', parseHex(p.feature_mcolor));
+      add('ПОКРОВ', parseHex(p.feature_mcolor));
     }
     if ('feature_ethcolor' in p) {
       add('СВЕЧЕНИЕ', namedHex(cat, 'feature_ethcolor', p.feature_ethcolor));
@@ -378,10 +383,16 @@ export function CharacterTab(props: { home: number }) {
         </Put>,
       );
     });
-    let sx = cx;
-    const sy = cy + Math.min(body.lines.length, Math.max(0, rh - 1));
+    const chipLeft = cx - 1;
+    const chipRight = cx + cw + 1;
+    let sx = chipLeft;
+    let sy = cy + Math.min(body.lines.length, Math.max(0, rh - 1));
     for (const [k, hex] of body.chips) {
-      if (sx + k.length + 3 > cx + cw) {
+      if (sx + k.length + 3 > chipRight && sx !== chipLeft) {
+        sx = chipLeft;
+        sy++;
+      }
+      if (sy >= cy + rh || sx + k.length + 3 > chipRight) {
         break;
       }
       out.push(
@@ -441,7 +452,7 @@ export function CharacterTab(props: { home: number }) {
     if (!char) {
       return null;
     }
-    const pts = points();
+    const pts = char.quirk_balance ?? points();
     const out: ReactNode[] = char.quirks
       .slice(0, Math.max(0, rh - 2))
       .map((q, i) => {

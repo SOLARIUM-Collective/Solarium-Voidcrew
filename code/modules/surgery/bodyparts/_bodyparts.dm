@@ -1163,7 +1163,16 @@
 	if(!dropped && ((body_zone == BODY_ZONE_R_LEG) || (body_zone == BODY_ZONE_L_LEG)))
 		//Legs are a bit goofy in regards to layering, and we will need two images instead of one to fix that
 		var/obj/item/bodypart/leg/leg_source = src
+// SOLARIUM EDIT START: clip covered leg pixels before splitting the limb by render layer.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+		var/digitigrade_coverage = digitigrade_gear_coverage()
+#endif
 		for(var/image/limb_image in .)
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+			if(digitigrade_coverage)
+				clip_digitigrade_limb_to_gear(limb_image, digitigrade_coverage)
+#endif
+// SOLARIUM EDIT END
 			//remove the old, unmasked image
 			. -= limb_image
 			//add two masked images based on the old one

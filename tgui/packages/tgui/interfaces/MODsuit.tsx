@@ -1,4 +1,6 @@
 import { useState } from 'react';
+// SOLARIUM EDIT: use the private control when its package is present.
+import { HardlightControl } from 'solarium_tgui';
 import {
   AnimatedNumber,
   Box,
@@ -438,6 +440,8 @@ const SuitStatusSection = (props) => {
             onClick={() => act('call')}
           />
         </LabeledList.Item>
+        {/* SOLARIUM EDIT: optional private MOD projection control. */}
+        <HardlightControl />
         {!!open && (
           <LabeledList.Item label="Cover">
             <Box color="red">Open</Box>

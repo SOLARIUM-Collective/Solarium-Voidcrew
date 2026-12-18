@@ -78,6 +78,11 @@ There are several things that need to be remembered:
 //vvvvvv UPDATE_INV PROCS vvvvvv
 
 /mob/living/carbon/human/update_worn_undersuit(update_obscured = TRUE)
+// SOLARIUM EDIT START: refresh anatomy overlays when uniform coverage changes.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	refresh_genital_overlays()
+#endif
+// SOLARIUM EDIT END
 	remove_overlay(UNIFORM_LAYER)
 
 	if(client && hud_used)
@@ -109,8 +114,10 @@ There are several things that need to be remembered:
 		var/icon_file
 		var/woman
 		//BEGIN SPECIES HANDLING
-		if((bodyshape & BODYSHAPE_DIGITIGRADE) && (uniform.supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION))
+		// SOLARIUM EDIT START: use the regular uniform sprite for squished legs.
+		if((bodyshape & BODYSHAPE_DIGITIGRADE) && !is_digitigrade_squished() && (uniform.supports_variations_flags & CLOTHING_DIGITIGRADE_VARIATION))
 			icon_file = DIGITIGRADE_UNIFORM_FILE
+		// SOLARIUM EDIT END
 		//Female sprites have lower priority than digitigrade sprites
 		else if(dna.species.sexes && (bodyshape & BODYSHAPE_HUMANOID) && physique == FEMALE && !(uniform.female_sprite_flags & NO_FEMALE_UNIFORM)) //Agggggggghhhhh
 			woman = TRUE
@@ -432,6 +439,11 @@ There are several things that need to be remembered:
 	apply_overlay(BELT_LAYER)
 
 /mob/living/carbon/human/update_worn_oversuit(update_obscured = TRUE)
+// SOLARIUM EDIT START: refresh anatomy overlays when suit coverage changes.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	refresh_genital_overlays()
+#endif
+// SOLARIUM EDIT END
 	remove_overlay(SUIT_LAYER)
 
 	if(client && hud_used)
@@ -811,6 +823,16 @@ generate/load female uniform sprites matching all previously decided variables
 
 	var/mob/living/carbon/wearer = loc
 	var/is_digi = istype(wearer) && (wearer.bodyshape & BODYSHAPE_DIGITIGRADE) && !wearer.is_digitigrade_squished()
+	// SOLARIUM EDIT START: select the private MOD sprite for the wearer body shape.
+	var/mod_shape_icon
+	var/worn_overlay_file = file2use
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	if(!isinhands && istype(wearer))
+		mod_shape_icon = solarium_mod_shape_icon(t_state, is_digi, wearer.bodyshape & BODYSHAPE_SNOUTED)
+		if(mod_shape_icon)
+			file2use = mod_shape_icon
+#endif
+	// SOLARIUM EDIT END
 
 	var/mutable_appearance/draw_target // MA of the item itself, not the final result
 	var/icon/building_icon // used to construct an icon across multiple procs before converting it to MA
@@ -821,7 +843,9 @@ generate/load female uniform sprites matching all previously decided variables
 			type = female_uniform,
 			greyscale_colors = greyscale_colors,
 		)
-	if(!isinhands && is_digi && (supports_variations_flags & CLOTHING_DIGITIGRADE_MASK))
+	// SOLARIUM EDIT START: skip generic masking when a fitted MOD sprite exists.
+	if(!isinhands && is_digi && !mod_shape_icon && (supports_variations_flags & CLOTHING_DIGITIGRADE_MASK))
+	// SOLARIUM EDIT END
 		building_icon = wear_digi_version(
 			base_icon = building_icon || icon(file2use, t_state),
 			item = src,
@@ -835,7 +859,9 @@ generate/load female uniform sprites matching all previously decided variables
 
 	//Get the overlays for this item when it's being worn
 	//eg: ammo counters, primed grenade flashes, etc.
-	var/list/worn_overlays = worn_overlays(draw_target, isinhands, file2use)
+	// SOLARIUM EDIT START: keep worn overlays on their original sprite sheet.
+	var/list/worn_overlays = worn_overlays(draw_target, isinhands, worn_overlay_file)
+	// SOLARIUM EDIT END
 	if(length(worn_overlays))
 		draw_target.overlays += worn_overlays
 	draw_target = color_atom_overlay(draw_target)

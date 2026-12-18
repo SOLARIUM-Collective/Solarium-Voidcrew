@@ -293,6 +293,8 @@ export type CharData = {
    */
   prefs: Record<string, any>;
   account?: Record<string, unknown>;
+  augmentation?: AugmentData;
+  quirk_balance?: number;
   /** Taken quirks, sanitize_css_class_name keys as tg sends. */
   quirks: string[];
   /** Quirks the current species can't take. */
@@ -466,4 +468,20 @@ export type LobbyActions = {
   char_face: { dir: CharDir };
   /** Answers CharData.confirm. */
   char_confirm: { ok: 0 | 1 };
+};
+
+type AugmentOption = {
+  id: string;
+  name: string;
+  cost: number;
+  styles: string[];
+};
+type AugmentSlot = { slot: string; limb: boolean; options: AugmentOption[] };
+
+export type AugmentData = {
+  slots: AugmentSlot[];
+  selection: Record<string, { id: string; style?: string }>;
+  cost: number;
+  balance: number;
+  pointsEnabled: boolean;
 };

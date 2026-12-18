@@ -49,6 +49,9 @@
 	var/list/data = list()
 
 	data["selected_quirks"] = get_selected_quirks()
+	// SOLARIUM EDIT START: include the augment cost in client-side balance calculations.
+	data["augmentation_cost"] = preferences.character_augmentation_cost()
+	// SOLARIUM EDIT END
 	data["species_disallowed_quirks"] = get_species_compatibility()
 
 	return data
@@ -102,7 +105,9 @@
 
 	preferences.validate_quirks()
 	var/list/new_quirks = preferences.all_quirks | quirk_name
-	if (SSquirks.filter_invalid_quirks(new_quirks) != new_quirks)
+	// SOLARIUM EDIT START: reject purchases when the shared budget is exhausted.
+	if (SSquirks.filter_invalid_quirks(new_quirks, preferences.character_augmentation_cost()) != new_quirks || (!CONFIG_GET(flag/disable_quirk_points) && preferences.GetQuirkBalance(new_quirks) < 0))
+	// SOLARIUM EDIT END
 		// If the client is sending an invalid give_quirk, that means that
 		// something went wrong with the client prediction, so we should
 		// catch it back up to speed.
@@ -120,7 +125,10 @@
 	var/list/new_quirks = preferences.all_quirks - quirk_name
 	if ( \
 		!(quirk_name in preferences.all_quirks) \
-		|| SSquirks.filter_invalid_quirks(new_quirks) != new_quirks \
+		// SOLARIUM EDIT START: prevent removing a quirk that funds an installed augment.
+		|| SSquirks.filter_invalid_quirks(new_quirks, preferences.character_augmentation_cost()) != new_quirks \
+		|| (!CONFIG_GET(flag/disable_quirk_points) && preferences.GetQuirkBalance(new_quirks) < 0) \
+		// SOLARIUM EDIT END
 	)
 		// If the client is sending an invalid remove_quirk, that means that
 		// something went wrong with the client prediction, so we should
