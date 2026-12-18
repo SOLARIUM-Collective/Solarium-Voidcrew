@@ -34,6 +34,8 @@ export DREAMLUAU_REPO="tgstation/dreamluau"
 
 #dreamluau git tag
 export DREAMLUAU_VERSION=0.1.2
+# Dreamluau 0.1.2 dependencies rely on the never type fallback before Rust 1.100.
+export DREAMLUAU_RUST_VERSION=1.93.1
 
 #hypnagogic repo
 export CUTTER_REPO=spacestation13/hypnagogic
