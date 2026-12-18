@@ -53,13 +53,15 @@ RUN tools/build/build.sh \
 
 # rust = base + rustc and i686 target
 FROM base AS rust
-RUN apt-get install -y --no-install-recommends \
+COPY dependencies.sh ./
+RUN . ./dependencies.sh \
+    && apt-get install -y --no-install-recommends \
         curl \
     && curl -q --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
         -o /tmp/rustup-init https://static.rust-lang.org/rustup/archive/1.28.2/x86_64-unknown-linux-gnu/rustup-init \
     && printf '%s  %s\n' 20a06e644b0d9bd2fbdbfd52d42540bdde820ea7df86e92e533c073da0cdd43c /tmp/rustup-init | sha256sum --check \
     && chmod 755 /tmp/rustup-init \
-    && /tmp/rustup-init -y --profile minimal --default-toolchain 1.88.0 --target i686-unknown-linux-gnu \
+    && /tmp/rustup-init -y --profile minimal --default-toolchain "$RUST_G_RUST_VERSION" --target i686-unknown-linux-gnu \
     && rm -f /tmp/rustup-init
 
 # rust_g = base + rust_g compiled to /rust_g
@@ -81,7 +83,7 @@ RUN . ./dependencies.sh \
     && git checkout --detach FETCH_HEAD \
     && test "$(git rev-parse HEAD)" = "$RUST_G_COMMIT" \
     && env PKG_CONFIG_ALLOW_CROSS=1 PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig:/usr/share/pkgconfig \
-        ~/.cargo/bin/cargo +1.88.0 build --locked --release --target i686-unknown-linux-gnu
+        ~/.cargo/bin/cargo "+$RUST_G_RUST_VERSION" build --locked --release --target i686-unknown-linux-gnu
 
 # final = byond + runtime deps + rust_g + build
 FROM byond

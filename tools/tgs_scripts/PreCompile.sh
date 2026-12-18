@@ -18,17 +18,16 @@ if [ ! -d "rust-g" ]; then
 	echo "Cloning rust-g..."
 	git clone https://github.com/tgstation/rust-g
 	cd rust-g
-	~/.cargo/bin/rustup target add i686-unknown-linux-gnu
 else
 	echo "Fetching rust-g..."
 	cd rust-g
-	git fetch
-	~/.cargo/bin/rustup target add i686-unknown-linux-gnu
+	git fetch origin tag "$RUST_G_VERSION"
 fi
 
 echo "Deploying rust-g..."
-git checkout "$RUST_G_VERSION"
-env PKG_CONFIG_ALLOW_CROSS=1 ~/.cargo/bin/cargo build --ignore-rust-version --release --target=i686-unknown-linux-gnu
+git checkout --detach "refs/tags/$RUST_G_VERSION"
+~/.cargo/bin/rustup toolchain install "$RUST_G_RUST_VERSION" --profile minimal --target i686-unknown-linux-gnu
+env PKG_CONFIG_ALLOW_CROSS=1 ~/.cargo/bin/cargo "+$RUST_G_RUST_VERSION" build --locked --release --target=i686-unknown-linux-gnu
 cp -f target/i686-unknown-linux-gnu/release/librust_g.so "$1/librust_g.so"
 cd ..
 

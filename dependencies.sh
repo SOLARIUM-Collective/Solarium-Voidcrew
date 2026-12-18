@@ -5,15 +5,16 @@
 
 # byond version. Also must be updated in .tgs.yml
 export BYOND_MAJOR=516
-export BYOND_MINOR=1659
+export BYOND_MINOR=1687
 # SHA-256 of the HTTPS release archives from www.byond.com/download/build/516/.
 export BYOND_LINUX_SHA256=8e65eb7063a0fdf0091f60599d0020f0c3a936e93b17441869c897d85ec6a1cd
 export BYOND_WINDOWS_SHA256=9deb2704a818aa034d4b562b391a047fe0a5b3ff07e0dd85d4a6ec938cc0c5fe
 
 #rust_g git tag
-export RUST_G_VERSION=4.0.0
-export RUST_G_COMMIT=ca4586efd75b092d6df0fecc591135cb6e5a23b2
-export RUST_G_LINUX_SHA256=f30bad233ef9d2798aa8cc4154903376fb14414194d92a06603f57345e31f984
+export RUST_G_VERSION=7.0.0
+export RUST_G_COMMIT=7ba42e2cb84c0fe28862b830d95fa095933f86f4
+export RUST_G_LINUX_SHA256=380bfd23e56f8574bca25760866c77f6e5040a4ca3107a6587a5dafae21caccf
+export RUST_G_RUST_VERSION=1.93.1
 
 # node version
 export NODE_VERSION_LTS=22.11.0
