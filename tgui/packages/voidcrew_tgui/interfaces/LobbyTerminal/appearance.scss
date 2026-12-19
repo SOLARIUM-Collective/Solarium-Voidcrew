@@ -43,6 +43,64 @@
   input[type='color'] { width: 29%; }
 }
 
+.lt-hair-picker button {
+  border: 1px solid currentColor;
+  background: var(--lt-bg, #07130f);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+
+
+.lt-hair-picker {
+  .lt-hair-title { flex: none; margin-bottom: .5em; }
+  overflow: hidden;
+  border: 1px solid currentColor;
+  background: var(--lt-bg, #07130f);
+  padding: .5em;
+
+  .lt-hair-toolbar {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35em;
+    margin-bottom: .5em;
+  }
+  input[type='search'] { flex: 1; min-width: 7em; }
+  input[type='color'] { width: 2em; }
+  button:disabled { opacity: .5; cursor: default; }
+  .lt-hair-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(3.25em, 1fr));
+    gap: .3em;
+    overflow-y: auto;
+    min-height: 0;
+    flex: 1 1 0;
+    grid-auto-rows: max(42px, 2.5em);
+    align-content: start;
+    padding: 2px;
+  }
+  .lt-hair-grid button {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    padding: .2em;
+    overflow-wrap: anywhere;
+  }
+  .lt-hair-grid button:hover { background: #193d31; }
+  .lt-hair-grid button[aria-pressed='true'] {
+    background: #75e2b0;
+    color: #07130f;
+  }
+  .preferences32x32 {
+    display: block;
+    position: static;
+    pointer-events: none;
+    image-rendering: pixelated;
+  }
+}
+
 .lt-dress-select {
   position: absolute;
   z-index: 5;

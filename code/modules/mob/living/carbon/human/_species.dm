@@ -536,10 +536,19 @@ GLOBAL_LIST_EMPTY(features_by_species)
 				working_shirt = mutable_appearance(undershirt.icon, undershirt.icon_state, layer = -BODY_LAYER)
 			standing += working_shirt
 
-	if(species_human.socks && species_human.num_legs >= 2 && !(species_human.bodyshape & BODYSHAPE_DIGITIGRADE))
+	// SOLARIUM EDIT START: use the fitted socks overlay for digitigrade legs.
+	if(species_human.socks && species_human.num_legs >= 2)
 		var/datum/sprite_accessory/socks/socks = SSaccessories.socks_list[species_human.socks]
-		if(socks)
-			standing += mutable_appearance(socks.icon, socks.icon_state, -BODY_LAYER)
+		if(socks?.icon_state)
+			if(!(species_human.bodyshape & BODYSHAPE_DIGITIGRADE))
+				standing += mutable_appearance(socks.icon, socks.icon_state, -BODY_LAYER)
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+			else
+				var/mutable_appearance/digitigrade_socks = socks.digitigrade_overlay()
+				if(digitigrade_socks)
+					standing += digitigrade_socks
+#endif
+	// SOLARIUM EDIT END
 
 	if(standing.len)
 		species_human.overlays_standing[BODY_LAYER] = standing

@@ -12,6 +12,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { useBackend } from 'tgui/backend';
 
 import { ColorEntry, parseHex } from './ColorEntry';
+import { HairstylePicker } from './HairstylePicker';
 import { useBack } from './nav';
 import { Btn, Cycler, Field, Panel, Put, pad, Swatch, wrap } from './term';
 import {
@@ -139,7 +140,28 @@ export function BodyEditor(props: CellBox) {
     return null;
   }
 
+  const hairstyles = (choicesOf(cat, 'hairstyle_name') || []).filter(
+    style => typeof style === 'string' && style.trim() && style.trim().toLowerCase() !== 'null',
+  );
   const set = (key: string, value: unknown) => act('char_set', { key, value });
+  if (picker === 'hairstyle_name') {
+    return (
+      <HairstylePicker
+        box={props}
+        choices={hairstyles.map(value => ({
+          value,
+          name: nameOf(cat, picker, value),
+          icon: (cat?.hairstyle_name as { icons?: Record<string, string> })?.icons?.[value],
+        }))}
+        value={String(prefs[picker])}
+        color={typeof prefs.hair_color === 'string' ? prefs.hair_color : undefined}
+        onSelect={value => set(picker, value)}
+        onColorChange={color => set('hair_color', color)}
+        onClose={() => setPicker(null)}
+      />
+    );
+  }
+
   const commitName = () => {
     const next = name.trim();
     if (next && next !== prefs.real_name) {
@@ -189,11 +211,14 @@ export function BodyEditor(props: CellBox) {
     Math.max(6, Math.min(20, end - V - 4 - extra));
 
   const choiceRow = (key: string): Row => {
-    const list = choicesOf(cat, key);
+    const list = key === 'hairstyle_name' ? (hairstyles.length ? hairstyles : null) : choicesOf(cat, key);
     const value = prefs[key];
     const pair = PAIRED[key] && shown(PAIRED[key]) ? PAIRED[key] : null;
     const palette = PALETTES.has(key) && list ? sortPalette(key, list) : null;
     let shownValue = nameOf(cat, key, value);
+    if (key === 'hairstyle_name' && !hairstyles.includes(String(value))) {
+      shownValue = 'Выбрать';
+    }
     if (key === 'voice_pack') {
       // "Group: Name" in the list; the row shows the name.
       shownValue = shownValue.split(': ').pop() || shownValue;
@@ -207,7 +232,7 @@ export function BodyEditor(props: CellBox) {
       prev = () => set(key, fem ? 'male' : 'female');
       next = prev;
     }
-    const long = !!list && list.length > PICK_OVER;
+    const long = !!list && (key === 'hairstyle_name' || list.length > PICK_OVER);
     return {
       key,
       // A palette that can't sit beside the cycler gets more rows (heightOf).
