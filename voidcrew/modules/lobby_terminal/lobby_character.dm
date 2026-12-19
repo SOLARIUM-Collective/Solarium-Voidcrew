@@ -241,7 +241,10 @@ GLOBAL_LIST_EMPTY(lobby_char_static)
 /datum/lobby_terminal/proc/char_open_tab(mob/user, datum/preferences/prefs)
 	char_preview_parts = FALSE
 	if(ui && !QDELETED(ui) && ui.window)
-		if(ui.send_asset(get_asset_datum(/datum/asset/json/preferences)))
+		var/flush_assets = ui.send_asset(get_asset_datum(/datum/asset/json/preferences))
+		// SOLARIUM EDIT: the hair picker shares the PreferencesMenu thumbnails.
+		flush_assets |= ui.send_asset(get_asset_datum(/datum/asset/spritesheet_batched/preferences))
+		if(flush_assets)
 			owner?.browse_queue_flush()
 		if(QDELETED(src) || !ui || QDELETED(ui))
 			return FALSE
