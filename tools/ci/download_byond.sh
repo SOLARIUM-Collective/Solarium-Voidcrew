@@ -40,12 +40,24 @@ fi
 
 temp_archive=$(mktemp -- "${destination}.XXXXXX")
 trap 'rm -f -- "$temp_archive"' EXIT
-echo "Downloading BYOND $major.$minor ($platform)."
-curl -q --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
-  -H 'User-Agent: tgstation/1.0 CI Script' \
-  -o "$temp_archive" "https://www.byond.com/download/build/$major/$major.$minor$archive_suffix"
-if ! archive_matches "$temp_archive"; then
-  echo "SHA-256 mismatch for BYOND $major.$minor ($platform)." >&2
-  exit 1
-fi
-mv -f -- "$temp_archive" "$destination"
+
+archive_name="$major.$minor$archive_suffix"
+download_urls=(
+  "https://www.byond.com/download/build/$major/$archive_name"
+  "https://byond-builds.dm-lang.org/$major/$archive_name"
+)
+for url in "${download_urls[@]}"; do
+  echo "Downloading BYOND $major.$minor ($platform) from $url"
+  if ! curl -q --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+    -H 'User-Agent: tgstation/1.0 CI Script' -o "$temp_archive" "$url"; then
+    continue
+  fi
+  if archive_matches "$temp_archive"; then
+    mv -f -- "$temp_archive" "$destination"
+    exit 0
+  fi
+  echo "SHA-256 mismatch for BYOND $major.$minor ($platform) from $url." >&2
+done
+
+echo "Could not download a verified BYOND $major.$minor archive ($platform)." >&2
+exit 1
