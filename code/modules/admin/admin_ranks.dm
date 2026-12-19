@@ -241,6 +241,16 @@ GLOBAL_PROTECT(protected_ranks)
 		if(!global.config.PreConfigReload())
 			return
 
+	// Read the selected file before clearing live permissions. Never substitute the deployment's list for a missing override.
+	var/admins_file = CONFIG_GET(string/admins_file)
+	var/admins_path = admins_file || "[global.config.directory]/admins.txt"
+	var/admins_text = file2text(admins_path)
+	if(isnull(admins_text) && admins_file)
+		log_config("Could not read ADMINS_FILE [admins_path]. Check the file path and read permissions.")
+		if(!initial)
+			message_admins("Admin reload cancelled. Could not read ADMINS_FILE. Check the configuration log.")
+			return
+
 	var/dbfail
 	if(!CONFIG_GET(flag/admin_legacy_system) && !SSdbcore.Connect())
 		message_admins("Failed to connect to database while loading admins. Loading from backup.")
@@ -259,17 +269,18 @@ GLOBAL_PROTECT(protected_ranks)
 	//Clear profile access
 	for(var/A in world.GetConfig("admin"))
 		world.SetConfig("APP/admin", A, null)
-	var/list/rank_names = list()
-	for(var/datum/admin_rank/R in GLOB.admin_ranks)
-		rank_names[R.name] = R
 	//ckeys listed in admins.txt are always made admins before sql loading is attempted
-	var/admins_text = file2text("[global.config.directory]/admins.txt")
 	var/regex/admins_regex = new(@"^(?!#)(.+?)\s+=\s+(.+)", "gm")
-
+	var/matched_entries = 0
+	var/entries_with_ranks = 0
 	while(admins_regex.Find(admins_text))
 		var/admin_key = admins_regex.group[1]
-		var/admin_rank = admins_regex.group[2]
-		new /datum/admins(ranks_from_rank_name(admin_rank), ckey(admin_key), force_active = FALSE, protected = TRUE)
+		var/list/file_ranks = ranks_from_rank_name(trim(admins_regex.group[2]))
+		matched_entries++
+		if(length(file_ranks))
+			entries_with_ranks++
+		new /datum/admins(file_ranks, ckey(admin_key), force_active = FALSE, protected = TRUE)
+	log_config("Admin list [admins_path]: [entries_with_ranks] of [matched_entries] entries matched ranks. Rank file: [global.config.directory]/admin_ranks.txt")
 
 	if(!CONFIG_GET(flag/admin_legacy_system) && !dbfail)
 		var/datum/db_query/query_load_admins = SSdbcore.NewQuery("SELECT ckey, `rank`, feedback FROM [format_table_name("admin")] ORDER BY `rank`")

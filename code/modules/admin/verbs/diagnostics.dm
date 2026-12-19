@@ -61,12 +61,13 @@ ADMIN_VERB(radio_report, R_DEBUG, "Radio Report", "Shows a report of all radio d
 	browser.open()
 	BLACKBOX_LOG_ADMIN_VERB("Show Radio Report")
 
-ADMIN_VERB(reload_admins, R_NONE, "Reload Admins", "Reloads all admins from the database.", ADMIN_CATEGORY_MAIN)
+ADMIN_VERB(reload_admins, R_NONE, "Reload Admins", "Reloads admin ranks and accounts from the configured sources.", ADMIN_CATEGORY_MAIN)
 	var/confirm = tgui_alert(user, "Are you sure you want to reload all admins?", "Confirm", list("Yes", "No"))
 	if(confirm != "Yes")
 		return
 
-	load_admins()
+	if(isnull(load_admins()))
+		return
 	BLACKBOX_LOG_ADMIN_VERB("Reload All Admins")
 	message_admins("[key_name_admin(user)] manually reloaded admins")
 

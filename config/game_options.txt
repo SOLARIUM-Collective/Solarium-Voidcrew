@@ -1,3 +1,12 @@
+## ADMIN LIST ###
+
+## Set ADMINS_FILE to select the admin list. Comment it out to use admins.txt alongside config.txt.
+## Paths are absolute or relative to the running .dmb. The active config directory supplies admin_ranks.txt.
+## For the example below, put admins.txt directly in TGS Configuration/GameStaticFiles before deployment.
+## To read an existing config/admins.txt on the server, use its full path here.
+## After switching files, run Reload Configuration followed by Reload Admins.
+#ADMINS_FILE admins.txt
+
 ## HEALTH ###
 
 ##Damage multiplier, effects both weapons and healing on all mobs. For example, 1.25 would result in 25% higher damage.

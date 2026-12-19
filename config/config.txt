@@ -1,6 +1,4 @@
 # You can use the "$include" directive to split your configs however you want
-# Put passwords, tokens, and webhook URLs in the ignored config/secrets.txt.
-# The server loads it last when present. Restrict its file permissions.
 
 $include game_options.txt
 $include dbconfig.txt
@@ -32,7 +30,6 @@ STATIONNAME Space Station 13
 
 ## Put on byond hub: Uncomment this to put your server on the byond hub.
 HUB
-# Set HUB_PASSWORD in secrets.txt to enable listing on the BYOND Hub.
 
 ## Lobby time: This is the amount of time between rounds that players have to setup their characters and be ready.
 LOBBY_COUNTDOWN 300
@@ -55,8 +52,7 @@ ADMIN_LEGACY_SYSTEM
 ##If enabled, each time admins are loaded ranks the database will be updated with the current ranks and their flags
 #LOAD_LEGACY_RANKS_ONLY
 
-## Grants near-full admin rights to clients that BYOND sees at a loopback address.
-## Enable only on an isolated development instance without a forwarding proxy.
+## Comment this out to stop locally connected clients from being given the almost full access !localhost! admin rank
 #ENABLE_LOCALHOST_RANK
 
 ## Uncomment this entry to have certain jobs require your account to be at least a certain number of days old to select. You can configure the exact age requirement for different jobs by editing
@@ -456,10 +452,6 @@ MINUTE_CLICK_LIMIT 400
 ## Uncomment this flag to validate admin commands from discord by requiring they come from linked discord accounts and that those discord accounts link to a ckey with the right admin permissions.
 # SECURE_CHAT_COMMANDS
 
-## Enable SDQL2 for authorized admins, TGS chat, and admin circuits on this instance.
-## The TGS command requires SQL administration, a verified Discord link, and DEBUG rights.
-ALLOW_SDQL2
-
 ## Allow admin hrefs that don't use the new token system, will eventually be removed
 #DEBUG_ADMIN_HREFS
 
@@ -520,8 +512,6 @@ DRIFT_PROFILE_DELAY 150
 ## If uncommented, this will enable admin 2FA (two-factor authentication).
 ## The URL admins will be asked to go to will be here, with %ID% being the ID
 ## of their connection attempt.
-## When set, a database outage allows only connections matching a previously
-## verified local cache entry or manually approved by an active +PERMISSIONS admin.
 #ADMIN_2FA_URL https://example.com/id/%ID%
 
 ## How long in seconds after which a hard delete is treated as causing lag. This can be a float and supports a precision as low as nanoseconds.
