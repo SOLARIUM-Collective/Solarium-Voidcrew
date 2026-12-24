@@ -31,6 +31,8 @@ SUBSYSTEM_DEF(air)
 	var/list/expansion_queue = list()
 	/// List of turfs to recalculate adjacent turfs on before processing
 	var/list/adjacent_rebuild = list()
+	/// VOIDCREW EDIT ADDITION: slots before the pending FIFO suffix contain only nulls.
+	var/adjacent_rebuild_offset = 0
 	/// A list of machines that will be processed when currentpart == SSAIR_ATMOSMACHINERY. Use SSair.begin_processing_machine and SSair.stop_processing_machine to add and remove machines.
 	var/list/obj/machinery/atmos_machinery = list()
 
@@ -85,7 +87,7 @@ SUBSYSTEM_DEF(air)
 	msg += "AO:[atom_process.len]|"
 	msg += "RB:[rebuild_queue.len]|"
 	msg += "EP:[expansion_queue.len]|"
-	msg += "AJ:[adjacent_rebuild.len]|"
+	msg += "AJ:[adjacent_rebuild.len - adjacent_rebuild_offset]|" // VOIDCREW EDIT CHANGE
 	msg += "AT/MS:[round((cost ? active_turfs.len/cost : 0),0.1)]"
 	msg += "}"
 	return ..()
@@ -258,6 +260,7 @@ SUBSYSTEM_DEF(air)
 	rebuild_queue = SSair.rebuild_queue
 	expansion_queue = SSair.expansion_queue
 	adjacent_rebuild = SSair.adjacent_rebuild
+	adjacent_rebuild_offset = SSair.adjacent_rebuild_offset // VOIDCREW EDIT ADDITION
 	atmos_machinery = SSair.atmos_machinery
 	pipe_init_dirs_cache = SSair.pipe_init_dirs_cache
 	gas_reactions = SSair.gas_reactions
@@ -272,10 +275,19 @@ SUBSYSTEM_DEF(air)
 /datum/controller/subsystem/air/proc/process_adjacent_rebuild(init = FALSE)
 	var/list/queue = adjacent_rebuild
 
-	while (length(queue))
-		var/turf/currT = queue[1]
+	// VOIDCREW EDIT CHANGE START: preserve FIFO across pauses and in-place map load cancellations.
+	// Compact on resume, before MC_TICK_CHECK accounts for this slice. Each cleared
+	// slot pays for at most three live slots moving, even with one turf per tick.
+	if(adjacent_rebuild_offset && adjacent_rebuild_offset * 4 >= length(queue))
+		queue.Cut(1, adjacent_rebuild_offset + 1)
+		adjacent_rebuild_offset = 0
+
+	while (length(queue) > adjacent_rebuild_offset)
+		var/turf/currT = queue[++adjacent_rebuild_offset]
 		var/goal = queue[currT]
-		queue.Cut(1,2)
+		// Drop the association before signals can enqueue the same turf again.
+		queue[adjacent_rebuild_offset] = null
+		// VOIDCREW EDIT CHANGE END
 
 		currT.immediate_calculate_adjacent_turfs()
 		if(goal == MAKE_ACTIVE)
@@ -288,6 +300,12 @@ SUBSYSTEM_DEF(air)
 		else
 			if(MC_TICK_CHECK)
 				break
+
+	// VOIDCREW EDIT ADDITION START: retain the cursor only when work remains.
+	if(adjacent_rebuild_offset && adjacent_rebuild_offset == length(queue))
+		queue.Cut()
+		adjacent_rebuild_offset = 0
+	// VOIDCREW EDIT ADDITION END
 
 /datum/controller/subsystem/air/proc/process_pipenets(resumed = FALSE)
 	if (!resumed)
