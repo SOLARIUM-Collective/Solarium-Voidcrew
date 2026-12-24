@@ -147,6 +147,38 @@
 	return level
 
 // VOIDCREW EDIT END
+// VOIDCREW EDIT ADDITION START
+/// Detach the template and its one-tile rim before loading. No sleeps or callbacks
+/// between marking a queued turf and removing the marks from the same live list.
+/datum/map_template/proc/clear_template_atmos(turf/origin, footprint_width, footprint_height)
+	var/list/tiles = CORNER_BLOCK_OFFSET(origin, footprint_width + 2, footprint_height + 2, -1, -1)
+	var/list/queue = SSair.adjacent_rebuild
+	if(length(queue))
+		// Small rooms cost less to probe by key than to scan an unrelated Z's backlog.
+		if(length(tiles) < 2048)
+			for(var/turf/tile as anything in tiles)
+				if(queue[tile])
+					queue -= tile
+		else
+			var/x1 = origin.x - 1
+			var/y1 = origin.y - 1
+			var/x2 = origin.x + footprint_width
+			var/y2 = origin.y + footprint_height
+			var/map_z = origin.z
+			// A template cannot be a turf key. Keep null slots for a paused FIFO reader.
+			for(var/i in 1 to length(queue))
+				var/turf/tile = queue[i]
+				if(tile && tile.z == map_z && ISINRANGE(tile.x, x1, x2) && ISINRANGE(tile.y, y1, y2))
+					queue[i] = src
+			queue.RemoveAll(src)
+
+	for(var/turf/border_turf as anything in tiles)
+		SSair.remove_from_active(border_turf)
+		for(var/turf/sub_turf as anything in border_turf.atmos_adjacent_turfs)
+			sub_turf.atmos_adjacent_turfs?.Remove(border_turf)
+		border_turf.atmos_adjacent_turfs?.Cut()
+// VOIDCREW EDIT ADDITION END
+
 // VOIDCREW EDIT START - PR #123: ship systems and overmap integration.
 /datum/map_template/proc/load(turf/T, centered = FALSE)
 	if(centered)
@@ -161,15 +193,7 @@
 	// VOIDCREW EDIT: Retain self-lit planetary tiles and instrument live template loading (voidcrew/modules/worldgen_logging/worldgen.dm).
 	var/datum/worldgen_probe/probe = worldgen_begin("template", "[name] [width]x[height] @ [T.x],[T.y],[T.z]")
 
-	// Cache for sonic speed
-	var/list/to_rebuild = SSair.adjacent_rebuild
-	// iterate over turfs in the border and clear them from active atmos processing
-	for(var/turf/border_turf as anything in CORNER_BLOCK_OFFSET(T, width + 2, height + 2, -1, -1))
-		SSair.remove_from_active(border_turf)
-		to_rebuild -= border_turf
-		for(var/turf/sub_turf as anything in border_turf.atmos_adjacent_turfs)
-			sub_turf.atmos_adjacent_turfs?.Remove(border_turf)
-		border_turf.atmos_adjacent_turfs?.Cut()
+	clear_template_atmos(T, width, height) // VOIDCREW EDIT: shared with rotated templates and colosseum slices
 
 	// Accept cached maps, but don't save them automatically - we don't want
 	// ruins clogging up memory for the whole round.
