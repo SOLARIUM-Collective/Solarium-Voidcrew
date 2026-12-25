@@ -8,6 +8,12 @@ SUBSYSTEM_DEF(server_maint)
 	init_stage = INITSTAGE_EARLY
 	runlevels = RUNLEVEL_LOBBY | RUNLEVELS_DEFAULT
 	var/list/currentrun
+	// VOIDCREW EDIT ADDITION START
+	/// Next slot in the snapshot, independent of joins and disconnects.
+	var/currentrun_index
+	/// Avoid repeating side effects if the snapshot contains a duplicate.
+	var/list/visited_clients
+	// VOIDCREW EDIT ADDITION END
 	///Associated list of list names to lists to clear of nulls
 	var/list/lists_to_clear
 	///Delay between list clearings in ticks
@@ -42,6 +48,10 @@ SUBSYSTEM_DEF(server_maint)
 		if(list_clear_nulls(GLOB.clients))
 			log_world("Found a null in clients list!")
 		src.currentrun = GLOB.clients.Copy()
+		// VOIDCREW EDIT ADDITION START
+		currentrun_index = 1
+		visited_clients = list()
+		// VOIDCREW EDIT ADDITION END
 
 		var/position_in_loop = (cleanup_ticker / delay) + 1	 //Index at 1, thanks byond
 
@@ -56,6 +66,11 @@ SUBSYSTEM_DEF(server_maint)
 		if(cleanup_ticker >= amount_to_work * delay) //If we've already done a loop, reset
 			cleanup_ticker = 0
 
+	// VOIDCREW EDIT ADDITION START
+	else if(isnull(src.currentrun))
+		return
+	// VOIDCREW EDIT ADDITION END
+
 	var/list/currentrun = src.currentrun
 	var/round_started = SSticker.HasRoundStarted()
 
@@ -63,8 +78,22 @@ SUBSYSTEM_DEF(server_maint)
 	var/afk_period
 	if(kick_inactive)
 		afk_period = CONFIG_GET(number/afk_period)
-	for(var/I in currentrun)
-		var/client/C = I
+	// VOIDCREW EDIT CHANGE START
+	var/list/connected = GLOB.clients
+	var/list/visited = visited_clients
+	var/start = currentrun_index
+	for(var/index in start to length(currentrun))
+		// Check between slots so a disconnect or AFK continue also yields.
+		if(index != start && MC_TICK_CHECK)
+			currentrun_index = index
+			return
+		var/client/C = currentrun[index]
+		if(QDELETED(C) || visited[C])
+			continue
+		visited[C] = TRUE
+		if((index > length(connected) || connected[index] != C) && !(C in connected))
+			continue
+		// VOIDCREW EDIT CHANGE END
 		//handle kicking inactive players
 		if(round_started && kick_inactive && !C.holder && C.is_afk(afk_period))
 			var/cmob = C.mob
@@ -77,8 +106,11 @@ SUBSYSTEM_DEF(server_maint)
 		if (!(!C || world.time - C.connection_time < PING_BUFFER_TIME || C.inactivity >= (wait-1)))
 			winset(C, null, "command=.update_ping+[num2text(world.time+world.tick_lag*TICK_USAGE_REAL/100, 32)]")
 
-		if (MC_TICK_CHECK) //one day, when ss13 has 1000 people per server, you guys are gonna be glad I added this tick check
-			return
+	// VOIDCREW EDIT CHANGE START
+	src.currentrun = null
+	currentrun_index = null
+	visited_clients = null
+	// VOIDCREW EDIT CHANGE END
 
 /datum/controller/subsystem/server_maint/Shutdown()
 	if (fexists("tmp/"))

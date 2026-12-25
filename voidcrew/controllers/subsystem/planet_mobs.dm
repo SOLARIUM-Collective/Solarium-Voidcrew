@@ -15,6 +15,11 @@
  * Structure spawners and megafauna are deliberately NOT managed - they are terrain, and
  * deleting a tendril or a colossus out from under the round would be its own bug.
  */
+// Leave room for the rest of the tick even when the MC gives us a large share.
+// A single expensive constructor cannot be interrupted.
+#define PLANET_FAUNA_SLICE_PERCENT 25
+#define PLANET_FAUNA_SLICE_COUNT 3
+
 SUBSYSTEM_DEF(planet_mobs)
 	name = "Planet Mobs"
 	init_order = INIT_ORDER_PLANET_MOBS
@@ -46,6 +51,31 @@ SUBSYSTEM_DEF(planet_mobs)
 	var/total_managed_mobs = 0
 	/// Cache of biome type -> mob spawn list minus structure spawners and the megafauna sentinel
 	var/list/filtered_mob_cache = list()
+
+	/// FIFO of already charged picks. Consumed slots release their references immediately.
+	var/list/spawn_queue = list()
+	var/next_spawn = 1
+
+/// Capture the original ground as well as its owner. Turf references survive ChangeTurf.
+/datum/planet_fauna_pick
+	var/datum/planet_mob_tracker/tracker
+	var/turf/spot
+	var/mob_type
+	var/turf_type
+	var/area/original_area
+	var/datum/original_region
+	var/datum/map_footprint/footprint
+	var/datum/npc_spawn_context/context
+
+/datum/planet_fauna_pick/New(datum/planet_mob_tracker/tracker, turf/spot, mob_type, datum/npc_spawn_context/context)
+	src.tracker = tracker
+	src.spot = spot
+	src.mob_type = mob_type
+	src.context = context
+	turf_type = spot.type
+	original_area = get_area(spot)
+	original_region = map_region_for_turf(spot)
+	footprint = tracker.footprint
 
 /// Tracks mob spawning state for a single planet.
 /datum/planet_mob_tracker
@@ -80,6 +110,9 @@ SUBSYSTEM_DEF(planet_mobs)
 	var/spawned_count = 0
 
 /datum/planet_mob_tracker/Destroy(force)
+	// Ordinary unload unregisters first. Also release reservations on direct deletion.
+	if(name && SSplanet_mobs?.tracked_planets[name] == src)
+		SSplanet_mobs.unregister_planet(name)
 	// The footprint outlives us by design (the map zone releases the slot after the planet
 	// unregisters); hold no ref to it past our own lifetime.
 	footprint = null
@@ -148,6 +181,7 @@ SUBSYSTEM_DEF(planet_mobs)
 	var/datum/planet_mob_tracker/tracker = tracked_planets[planet_key]
 	if(!tracker)
 		return
+	cancel_fauna(tracker)
 	total_managed_mobs = max(0, total_managed_mobs - tracker.spawned_count)
 	tracker.spawned_count = 0
 	// World population (voidcrew/modules/ambient_npcs): its sites go with it; the next build is a new planet
@@ -163,7 +197,8 @@ SUBSYSTEM_DEF(planet_mobs)
 			z_to_planets -= z_key
 
 	tracked_planets -= planet_key
-	qdel(tracker)
+	if(!QDELETED(tracker))
+		qdel(tracker)
 
 /**
  * Files a turf as a candidate mob spawn point, along with the mob the terrain pass
@@ -198,6 +233,72 @@ SUBSYSTEM_DEF(planet_mobs)
 	return null
 
 /datum/controller/subsystem/planet_mobs/fire(resumed)
+	var/slice_limit = TICK_USAGE + PLANET_FAUNA_SLICE_PERCENT
+	if(!resumed)
+		update_planets()
+		if(!length(spawn_queue) || MC_TICK_CHECK)
+			return
+		if(TICK_USAGE >= slice_limit)
+			pause()
+			return
+
+	var/processed = 0
+	while(next_spawn <= length(spawn_queue))
+		var/datum/planet_fauna_pick/entry = spawn_queue[next_spawn]
+		spawn_queue[next_spawn++] = null
+		if(entry)
+			build_fauna(entry)
+			processed++
+		if(next_spawn > length(spawn_queue))
+			break
+		if(MC_TICK_CHECK)
+			return
+		if(processed >= PLANET_FAUNA_SLICE_COUNT || TICK_USAGE >= slice_limit)
+			pause()
+			return
+	spawn_queue.Cut()
+	next_spawn = 1
+
+/// Drop unbuilt picks before the caller returns this planet's entire charge.
+/datum/controller/subsystem/planet_mobs/proc/cancel_fauna(datum/planet_mob_tracker/tracker)
+	for(var/index in next_spawn to length(spawn_queue))
+		var/datum/planet_fauna_pick/entry = spawn_queue[index]
+		if(entry?.tracker == tracker)
+			spawn_queue[index] = null
+
+/datum/controller/subsystem/planet_mobs/proc/valid_fauna_spot(datum/planet_fauna_pick/entry)
+	var/datum/planet_mob_tracker/tracker = entry.tracker
+	var/turf/spot = entry.spot
+	if(QDELETED(spot) || spot.density || spot.type != entry.turf_type)
+		return FALSE
+	if(tracker.footprint != entry.footprint || (entry.footprint && QDELETED(entry.footprint)))
+		return FALSE
+	if(tracker_for_turf(spot) != tracker || map_region_for_turf(spot) != entry.original_region)
+		return FALSE
+	if(get_area(spot) != entry.original_area || istype(entry.original_area, /area/shuttle))
+		return FALSE
+	if(!(spot in tracker.surface_spawn_turfs))
+		return FALSE
+	var/registered_type = tracker.surface_spawn_turfs[spot]
+	if(registered_type && registered_type != entry.mob_type)
+		return FALSE
+	return !turf_in_keepout_rects(spot, docked_hull_keepout_rects(tracker))
+
+/datum/controller/subsystem/planet_mobs/proc/build_fauna(datum/planet_fauna_pick/entry)
+	var/datum/planet_mob_tracker/tracker = entry.tracker
+	if(QDELETED(tracker) || !tracker.populated || tracked_planets[tracker.name] != tracker)
+		return // unregister/despawn already returned the entire charge
+	if(valid_fauna_spot(entry))
+		var/datum/result = spawn_npc_in_zone_or_queue(entry.mob_type, entry.spot, entry.context)
+		if(!QDELETED(result))
+			return
+	// The slot was consumed before construction. Never debit a replacement tenant.
+	if(!QDELETED(tracker) && tracked_planets[tracker.name] == tracker && tracker.populated)
+		tracker.spawned_count--
+		total_managed_mobs--
+
+/// Presence and the grace clock are sampled once per normal fire, never on resume.
+/datum/controller/subsystem/planet_mobs/proc/update_planets()
 	for(var/planet_key in tracked_planets)
 		var/datum/planet_mob_tracker/tracker = tracked_planets[planet_key]
 
@@ -205,7 +306,7 @@ SUBSYSTEM_DEF(planet_mobs)
 			tracker.has_players = TRUE
 			tracker.player_left_time = 0
 			if(!tracker.populated)
-				spawn_planet_mobs(tracker)
+				spawn_planet_mobs(tracker, queue = TRUE)
 			continue
 
 		if(tracker.has_players)
@@ -243,12 +344,12 @@ SUBSYSTEM_DEF(planet_mobs)
 	return FALSE
 
 /// Populates the planet from its pre-indexed spawn turfs.
-/datum/controller/subsystem/planet_mobs/proc/spawn_planet_mobs(datum/planet_mob_tracker/tracker)
+/datum/controller/subsystem/planet_mobs/proc/spawn_planet_mobs(datum/planet_mob_tracker/tracker, queue = FALSE)
 	// World population (voidcrew/modules/ambient_npcs): the planet's people first, out of the same budget
 	var/people = SSambient_npcs.populate_planet(tracker)
 	tracker.spawned_count += people
 	total_managed_mobs += people
-	tracker.spawned_count += spawn_for_tracker(tracker, people)
+	tracker.spawned_count += spawn_for_tracker(tracker, people, queue)
 	tracker.populated = TRUE
 
 /**
@@ -296,8 +397,8 @@ SUBSYSTEM_DEF(planet_mobs)
 	return FALSE
 
 /// Spawns up to this planet's own cap from its candidate turfs, less `already_spawned`
-/// (the planet's people, spawned first out of the same cap). Returns how many mobs it actually spawned.
-/datum/controller/subsystem/planet_mobs/proc/spawn_for_tracker(datum/planet_mob_tracker/tracker, already_spawned = 0)
+/// (the planet's people, spawned first out of the same cap). Returns how many slots it charged, including pending fauna.
+/datum/controller/subsystem/planet_mobs/proc/spawn_for_tracker(datum/planet_mob_tracker/tracker, already_spawned = 0, queue = FALSE)
 	var/list/spawn_turfs = tracker.surface_spawn_turfs
 	if(!length(spawn_turfs))
 		return 0
@@ -351,7 +452,11 @@ SUBSYSTEM_DEF(planet_mobs)
 			continue
 
 		var/datum/npc_spawn_context/context = new(tracker, tracker.zone_band, source_turf = candidate)
-		spawn_npc_in_zone_or_queue(mob_type, candidate, context)
+		// Human NPCs already have their own asynchronous constructor.
+		if(queue && ispath(mob_type, /mob/living) && !ispath(mob_type, /mob/living/carbon/human/npc) && !ispath(mob_type, /mob/living/simple_animal/hostile/megafauna))
+			spawn_queue += new /datum/planet_fauna_pick(tracker, candidate, mob_type, context)
+		else
+			spawn_npc_in_zone_or_queue(mob_type, candidate, context)
 		spawned++
 		total_managed_mobs++
 
@@ -385,6 +490,7 @@ SUBSYSTEM_DEF(planet_mobs)
 		tracker.player_left_time = 0
 		return
 
+	cancel_fauna(tracker)
 	// Copy, and let the typed loop filter: qdel() below edits GLOB.mob_living_list, and
 	// walking the live list means every deletion shifts it and skips the next mob.
 	// allow_dead: corpses are evidence and loot while there is somebody around to read
@@ -490,3 +596,6 @@ SUBSYSTEM_DEF(planet_mobs)
 // map_footprint_at_turf() and footprint_holds_any_client() used to live here; they are
 // generic footprint geometry and now sit with the datum, in voidcrew/datums/map_footprint.dm.
 // Both are free procs, so spawner.dm and idle_npc_wakeup.dm call them unchanged.
+
+#undef PLANET_FAUNA_SLICE_PERCENT
+#undef PLANET_FAUNA_SLICE_COUNT

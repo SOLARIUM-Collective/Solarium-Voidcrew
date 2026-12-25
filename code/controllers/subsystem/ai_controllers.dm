@@ -14,6 +14,14 @@ SUBSYSTEM_DEF(ai_controllers)
 	var/our_cost
 	/// The tick cost of all currently processed AI, being summed together
 	var/summing_cost
+	// VOIDCREW EDIT ADDITION START
+	/// Order at the start of this pass. New members wait until the next pass.
+	var/list/planning_run
+	/// Consume only the first slot for a controller, even if the source has duplicates.
+	var/list/planning_seen
+	/// Next position to inspect, independent of changes to the live status list.
+	var/planning_index
+	// VOIDCREW EDIT ADDITION END
 
 /datum/controller/subsystem/ai_controllers/Initialize()
 	setup_subtrees()
@@ -25,25 +33,52 @@ SUBSYSTEM_DEF(ai_controllers)
 	return ..()
 
 /datum/controller/subsystem/ai_controllers/fire(resumed)
+	// VOIDCREW EDIT CHANGE START: keep planning progress across MC pauses.
+	var/timer = TICK_USAGE_REAL
+	var/list/active = GLOB.ai_controllers_by_status[planning_status]
 	if(!resumed)
 		summing_cost = 0
-	var/timer = TICK_USAGE_REAL
-	for(var/datum/ai_controller/ai_controller as anything in GLOB.ai_controllers_by_status[planning_status])
-		if(!ai_controller.able_to_plan)
-			continue
-		ai_controller.SelectBehaviors(wait * 0.1)
-
-		if(!length(ai_controller.current_behaviors)) //Still no plan
-			ai_controller.planning_failed()
-
-		if(MC_TICK_CHECK)
-			break
-
-	summing_cost += TICK_DELTA_TO_MS(TICK_USAGE_REAL - timer)
-	if(MC_TICK_CHECK)
+		planning_run = active.Copy()
+		planning_seen = list()
+		planning_index = 1
+	else if(isnull(planning_run))
 		return
 
+	var/list/run = planning_run
+	var/list/seen = planning_seen
+	var/count = length(run)
+	var/live_index = planning_index
+	var/realigned = FALSE
+	for(var/index in planning_index to count)
+		var/datum/ai_controller/controller = run[index]
+		if(!QDELETED(controller) && !seen[controller])
+			seen[controller] = TRUE
+			var/can_plan = controller.ai_status == planning_status && controller.able_to_plan
+			// Realign once per slice after a shift. Further mismatches only need a membership test.
+			if(can_plan && (live_index > length(active) || active[live_index] != controller))
+				if(realigned)
+					can_plan = (controller in active)
+				else
+					live_index = active.Find(controller)
+					realigned = TRUE
+					can_plan = live_index != 0
+			if(can_plan)
+				controller.SelectBehaviors(wait * 0.1)
+				if(!QDELETED(controller) && !length(controller.current_behaviors))
+					controller.planning_failed()
+
+		live_index++
+		if(index < count && MC_TICK_CHECK)
+			planning_index = index + 1
+			summing_cost += TICK_DELTA_TO_MS(TICK_USAGE_REAL - timer)
+			return
+
+	planning_run = null
+	planning_seen = null
+	planning_index = null
+	summing_cost += TICK_DELTA_TO_MS(TICK_USAGE_REAL - timer)
 	our_cost = MC_AVERAGE(our_cost, summing_cost)
+	// VOIDCREW EDIT CHANGE END
 
 ///Creates all instances of ai_subtrees and assigns them to the ai_subtrees list.
 /datum/controller/subsystem/ai_controllers/proc/setup_subtrees()

@@ -46,14 +46,7 @@
 
 	var/datum/worldgen_probe/probe = worldgen_begin("template", "[name] [footprint_width]x[footprint_height] rotated [rotation] @ [bottom_left.x],[bottom_left.y],[bottom_left.z]")
 
-	// Same border atmos cleanup as load()
-	var/list/to_rebuild = SSair.adjacent_rebuild
-	for(var/turf/border_turf as anything in CORNER_BLOCK_OFFSET(bottom_left, footprint_width + 2, footprint_height + 2, -1, -1))
-		SSair.remove_from_active(border_turf)
-		to_rebuild -= border_turf
-		for(var/turf/sub_turf as anything in border_turf.atmos_adjacent_turfs)
-			sub_turf.atmos_adjacent_turfs?.Remove(border_turf)
-		border_turf.atmos_adjacent_turfs?.Cut()
+	clear_template_atmos(bottom_left, footprint_width, footprint_height)
 
 	// A fresh parse (or a copy of the cached one) per load. The parsed map remembers the areas it
 	// created, so reusing one would make every load share a single non-unique area instance.
