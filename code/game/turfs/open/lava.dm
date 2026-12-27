@@ -462,6 +462,8 @@
 			if(BODY_ZONE_HEAD)
 				plasmalimb = new /obj/item/bodypart/head/plasmaman
 
+		// SOLARIUM EDIT: Only make limbs react to oxygen after full plasma conversion.
+		plasmalimb.bodypart_effects = null
 		burn_human.del_and_replace_bodypart(plasmalimb, special = TRUE)
 		burn_human.update_body_parts()
 		burn_human.emote("scream")

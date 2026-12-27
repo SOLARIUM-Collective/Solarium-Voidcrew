@@ -140,14 +140,6 @@ export function CharacterTab(props: { home: number }) {
         onClick={() => turn(1)}
       />,
     ];
-    if (stat?.categories && w >= 13) {
-      const head = w >= 19 ? '[ Голова ]' : 'Голова';
-      const body = w >= 19 ? '[ Тело ]' : 'Тело';
-      out.push(
-        <Key key="head" x={x} y={y} label={head} bg onClick={() => openAppearance('Голова')} />,
-        <Key key="body" x={x + head.length + 1} y={y} label={body} bg onClick={() => openAppearance('Тело')} />,
-      );
-    }
     if (char?.dress && w > 10) {
       const role = topRole(char, stat);
       const automatic = showParts ? 'Голый: нижнее бельё' : role && role !== 'Silicon' ? role : 'Assistant';

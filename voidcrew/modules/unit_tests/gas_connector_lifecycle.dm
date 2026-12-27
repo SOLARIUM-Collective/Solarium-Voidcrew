@@ -44,3 +44,24 @@
 	TEST_ASSERT(setup_connection(), "The cryo cell did not connect to the test pipe.")
 	qdel(machine)
 	check_cleanup()
+
+/// On Undertow Exchange one cell initializes before the pipe it faces.
+/datum/unit_test/gas_connector_lifecycle/template_cell_before_pipe/Run()
+	original_can_fire = SSair.can_fire
+	air_paused = TRUE
+	SSair.can_fire = FALSE
+	SSatoms.map_loader_begin(REF(src))
+	machine = allocate(/obj/machinery/cryo_cell, get_step(run_loc_floor_bottom_left, NORTH))
+	pipe = allocate(/obj/machinery/atmospherics/pipe/smart, run_loc_floor_bottom_left)
+	SSatoms.map_loader_stop(REF(src))
+	SSatoms.InitializeAtoms(list(machine, pipe))
+
+	connector = machine.internal_connector?.gas_connector
+	TEST_ASSERT_NOTNULL(connector, "The mapped cell did not create its connector.")
+	TEST_ASSERT_EQUAL(connector.nodes[1], pipe, "The cell missed the later-initialized pipe.")
+	// The template collected only the pipe before InitializeAtoms created the connector.
+	SSair.setup_template_machinery(list(pipe))
+	TEST_ASSERT_NOTNULL(pipe.parent, "The template did not build a pipeline.")
+	allocated |= pipe.parent
+	TEST_ASSERT_EQUAL(connector.parents[1], pipe.parent, "The cell did not join the pipe's network.")
+	TEST_ASSERT(connector.airs[1] in pipe.parent.other_airs, "The pipeline is missing the cell's gas mixture.")

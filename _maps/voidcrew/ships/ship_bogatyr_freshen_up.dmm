@@ -136,6 +136,7 @@
 /area/shuttle/voidcrew/bogatyr/central)
 "gMO" = (
 /obj/machinery/door/airlock{
+	dir = 4;
 	name = "Dormitories"
 	},
 /obj/structure/cable,
@@ -426,6 +427,7 @@
 /area/shuttle/voidcrew/bogatyr/central)
 "pAa" = (
 /obj/machinery/door/airlock/science{
+	dir = 4;
 	name = "Laboratory"
 	},
 /obj/structure/cable,
@@ -540,6 +542,7 @@
 /area/shuttle/voidcrew/bogatyr/infirmary)
 "tyD" = (
 /obj/machinery/door/airlock/medical{
+	dir = 4;
 	name = "Infirmary"
 	},
 /obj/structure/cable,
