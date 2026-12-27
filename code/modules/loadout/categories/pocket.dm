@@ -273,9 +273,11 @@
 	name = "Holodisk"
 	item_path = /obj/item/disk/holodisk
 
+// SOLARIUM EDIT START: Let synthetics bring drapes to start surgery.
 /datum/loadout_item/pocket_items/surgical_drapes
 	name = "Surgical Drapes"
 	item_path = /obj/item/surgical_drapes
+// SOLARIUM EDIT END
 
 /datum/loadout_item/pocket_items/mug_nt
 	name = "Nanotrasen Mug"

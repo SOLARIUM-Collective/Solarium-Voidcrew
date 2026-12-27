@@ -13,6 +13,7 @@
 	human.set_hairstyle("Business Hair", update = TRUE)
 
 /datum/species/human/get_scream_sound(mob/living/carbon/human/human)
+	// SOLARIUM EDIT: Female characters keep their scream regardless of physique.
 	if(human.gender != FEMALE && human.physique == MALE)
 		if(prob(1))
 			return 'sound/mobs/humanoids/human/scream/wilhelm_scream.ogg'

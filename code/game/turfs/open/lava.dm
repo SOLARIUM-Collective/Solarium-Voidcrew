@@ -462,8 +462,7 @@
 			if(BODY_ZONE_HEAD)
 				plasmalimb = new /obj/item/bodypart/head/plasmaman
 
-		// A partially transformed swimmer should not flash into flame every second.
-		// Full conversion below creates normal, oxygen-reactive plasmaman limbs.
+		// SOLARIUM EDIT: Only make limbs react to oxygen after full plasma conversion.
 		plasmalimb.bodypart_effects = null
 		burn_human.del_and_replace_bodypart(plasmalimb, special = TRUE)
 		burn_human.update_body_parts()
