@@ -273,6 +273,10 @@
 	name = "Holodisk"
 	item_path = /obj/item/disk/holodisk
 
+/datum/loadout_item/pocket_items/surgical_drapes
+	name = "Surgical Drapes"
+	item_path = /obj/item/surgical_drapes
+
 /datum/loadout_item/pocket_items/mug_nt
 	name = "Nanotrasen Mug"
 	item_path = /obj/item/reagent_containers/cup/glass/mug/nanotrasen
