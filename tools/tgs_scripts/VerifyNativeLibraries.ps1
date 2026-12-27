@@ -7,12 +7,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# Windows BYOND artifacts from rust-g 7.0.0 (7ba42e2cb84) and Dreamluau 0.1.2
+# Windows BYOND artifacts from rust-g release 7.1.0 (runtime 7.0.0) and Dreamluau 0.1.2
 # (a99b5c343dc). Update pins from verified artifacts when upgrading.
 $approvedLibraries = @(
     @{
         Name = 'rust_g.dll'
-        Sha256 = '51130B5597A992B01C06FA620EC3B45862247F7AA8D5E85285F271D15AC83B24'
+        Sha256 = 'A28404DAE18F77AB91EC3408C9584871D576BD62C72A982412CB0ACC3763C0BB'
         Required = $true
     }
     @{
