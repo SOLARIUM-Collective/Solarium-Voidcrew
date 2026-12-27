@@ -161,6 +161,7 @@
 /area/shuttle/voidcrew/bogatyr/central)
 "oq" = (
 /obj/machinery/door/airlock/medical{
+	dir = 4;
 	name = "Infirmary"
 	},
 /obj/structure/cable,
@@ -504,6 +505,7 @@
 /area/shuttle/voidcrew/bogatyr/central)
 "Hb" = (
 /obj/machinery/door/airlock{
+	dir = 4;
 	name = "Dormitories"
 	},
 /obj/structure/cable,
@@ -705,6 +707,7 @@
 /area/shuttle/voidcrew/bogatyr/cargo)
 "Ut" = (
 /obj/machinery/door/airlock/science{
+	dir = 4;
 	name = "Laboratory"
 	},
 /obj/effect/decal/cleanable/dirt,
