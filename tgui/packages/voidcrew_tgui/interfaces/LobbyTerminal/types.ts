@@ -472,6 +472,7 @@ export type LobbyActions = {
 
 type AugmentOption = {
   id: string;
+  description: string;
   name: string;
   cost: number;
   styles: string[];
