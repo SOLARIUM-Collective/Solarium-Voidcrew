@@ -210,10 +210,14 @@ GLOBAL_LIST_EMPTY(lobby_char_static)
 
 /// Bookkeeping after any change to the character: rev, save timer, pushes to both windows, the preview.
 /datum/lobby_terminal/proc/char_edited(mob/user, datum/preferences/prefs)
-	char_rev++
 	char_dirty = TRUE
-	char_confirm_state = null
 	addtimer(CALLBACK(src, PROC_REF(char_save)), LOBBY_CHAR_SAVE_DELAY, TIMER_UNIQUE | TIMER_OVERRIDE)
+	char_refresh(user, prefs)
+
+/// Switching slots refreshes both windows and the preview without marking an empty slot as edited.
+/datum/lobby_terminal/proc/char_refresh(mob/user, datum/preferences/prefs)
+	char_rev++
+	char_confirm_state = null
 	char_push(user)
 	char_preview_request(char_facing)
 	if(user && SStgui.get_open_ui(user, prefs))
@@ -259,10 +263,11 @@ GLOBAL_LIST_EMPTY(lobby_char_static)
 		return FALSE
 	if(slot == prefs.default_slot)
 		return FALSE
-	if(!prefs.lobby_switch_to_slot(slot, user))
+	if(!prefs.lobby_switch_to_slot(slot, user, char_dirty))
 		return FALSE
-	char_edited(user, prefs)
-	char_save()
+	char_dirty = FALSE
+	prefs.save_preferences()
+	char_refresh(user, prefs)
 	return TRUE
 
 /datum/lobby_terminal/proc/char_set_pref(mob/user, datum/preferences/prefs, key, value)
@@ -646,7 +651,7 @@ GLOBAL_LIST_EMPTY(lobby_char_static)
 	if(!prefs?.savefile)
 		return
 	char_dirty = FALSE
-	prefs.save_character()
+	prefs.lobby_save_character()
 	prefs.save_preferences()
 
 #undef LOBBY_CHAR_ACTS_PER_SECOND

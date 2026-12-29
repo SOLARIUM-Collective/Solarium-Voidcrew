@@ -44,7 +44,8 @@ export function HullRecord(props: {
   const by = TOP + h - 3;
   const owned = hullOwned(ctx.own, hull);
   // Leave room for the stats line and the price above the key.
-  const descRows = Math.max(1, by - (owned ? 1 : 3) - 2 - y);
+  const available = by - (owned ? 0 : 2) - y;
+  const descRows = available >= 4 ? available - 3 : Math.max(0, available);
   wrapMax(hull.desc, w - 6, descRows).forEach((l, i) => {
     out.push(
       <Put key={`d${i}`} x={x + 3} y={y++} cls="dim">
@@ -58,7 +59,7 @@ export function HullRecord(props: {
       <Put key="cl" x={x + 3} y={y} cls="dim">
         ЭКИПАЖ
       </Put>,
-      <Put key="cv" x={x + 9} y={y}>
+      <Put key="cv" x={x + 10} y={y}>
         {String(crewCount(fit))}
       </Put>,
       <Put key="rl" x={x + 14} y={y} cls="dim">

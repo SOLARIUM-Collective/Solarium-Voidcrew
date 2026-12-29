@@ -35,7 +35,7 @@ export function Hulls(props: { ctx: YardCtx }) {
   // Columns, right to left from the price.
   const price = lw - 14;
   const rooms = price - 8;
-  const crew = rooms - 6;
+  const crew = rooms - 7;
   const fin = split ? 0 : price - 9;
   const showModel = !split && crew - 28 >= 20;
   const showFin = !split && !narrow;

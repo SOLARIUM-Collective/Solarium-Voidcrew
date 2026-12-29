@@ -107,8 +107,8 @@ export function PlanPic(props: {
     return null;
   }
   const { W, H, k, floor, lines, glass, eng, dots } = drawing;
-  const ph = faded ? '#2b6450' : '#7effbf';
-  const dim = faded ? '#1d4636' : '#3f9a76';
+  const ph = faded ? 'var(--lt-plan-faded)' : 'var(--lt-ph)';
+  const dim = faded ? 'var(--lt-glass-faded)' : 'var(--lt-plan)';
   const amb = faded ? '#5a4a15' : '#ffc41f';
   const red = faded ? '#5a2a30' : '#ff5f6f';
   const sw = Math.max(1.2, k * 0.18);
@@ -118,7 +118,7 @@ export function PlanPic(props: {
         position: 'absolute',
         left: Math.round(x * cw + (aw - W * k) / 2),
         top: Math.round(y * ch + (ah - H * k) / 2),
-        filter: faded ? 'none' : 'drop-shadow(0 0 2px rgba(126,255,191,.6))',
+        filter: faded ? 'none' : 'drop-shadow(0 0 2px rgba(var(--lt-rgb),.6))',
       }}
     >
       <svg width={W * k} height={H * k} style={{ overflow: 'visible' }}>

@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { resolveAsset } from 'tgui/assets';
 import { useBackend } from 'tgui/backend';
 
+import { lobbyPalette } from '../../utils/lobbyPalette';
 import { BEZEL_EXTRA_CSS, Bezel } from './Bezel';
 import { CharacterTab } from './CharacterTab';
 import { CrewsTab } from './CrewsTab';
@@ -24,9 +25,9 @@ import { type Grid, GridContext, TERM_CSS } from './term';
 import type { LobbyData, TabId } from './types';
 import { YardTab } from './YardTab';
 
-const FONT = 'VCR';
+const FONT = 'JetBrains Mono';
 /** Advance of one character at 1px, for when the font hasn't loaded yet. */
-const FALLBACK_ADVANCE = 0.75;
+const FALLBACK_ADVANCE = 0.6;
 
 function usePaneSize() {
   const read = () => ({
@@ -69,14 +70,14 @@ function measureAdvance(family: string): number {
   return w > 0.3 && w < 1 ? w : FALLBACK_ADVANCE;
 }
 
-/** Loads VCRMonoCyr (VCR OSD Mono + Cyrillic) from the lobby asset and returns the measured advance. */
+/** Loads JetBrains Mono Medium from the lobby asset and returns the measured advance. */
 function useTerminalFont() {
   const [advance, setAdvance] = useState(FALLBACK_ADVANCE);
   useEffect(() => {
     let cancelled = false;
     let tries = 0;
     const load = () => {
-      const url = resolveAsset('VCRMonoCyr.otf');
+      const url = resolveAsset('JetBrainsMono-Medium.woff2');
       const face = new FontFace(FONT, `url(${url})`);
       face
         .load()
@@ -104,6 +105,10 @@ function useTerminalFont() {
 
 export function LobbyTerminal() {
   const { data, act } = useBackend<LobbyData>();
+  const palette = useMemo(
+    () => lobbyPalette(data.lobby_theme, data.lobby_custom_color),
+    [data.lobby_theme, data.lobby_custom_color],
+  );
   const pane = usePaneSize();
   const advance = useTerminalFont();
   const startKey =
@@ -201,7 +206,7 @@ export function LobbyTerminal() {
         inset: 0,
         overflow: 'hidden',
         background: '#0b0b0e',
-        ['--lt-bg' as string]: '#07130d',
+        ...palette,
       }}
     >
       <style>{TERM_CSS + NAV_CSS + BEZEL_EXTRA_CSS}</style>
@@ -244,7 +249,7 @@ export function LobbyTerminal() {
             <div
               className="lt-scan"
               style={{
-                background: `repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) ${scan - 1}px, rgba(0,0,0,.32) ${scan - 1}px, rgba(0,0,0,.32) ${scan}px)`,
+                background: `repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) ${scan - 1}px, rgba(0,0,0,.10) ${scan - 1}px, rgba(0,0,0,.10) ${scan}px)`,
               }}
             />
             <div className="lt-glass" />

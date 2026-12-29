@@ -55,7 +55,8 @@ export function CrewRecord(props: Props) {
   const [note, setNote] = useState('');
   const bottom = TOP + h - 1;
   const out: ReactNode[] = [];
-  let y = TOP + 2;
+  const tight = h < 19;
+  let y = TOP + (tight ? 1 : 2);
   useBack(onClose);
 
   const closeLabel = narrow ? ' НАЗАД ' : ' X ';
@@ -93,7 +94,7 @@ export function CrewRecord(props: Props) {
       </Put>,
     );
   }
-  y += 2;
+  y += tight ? Number(!!c.doors) : 2;
 
   const locked = isLocked(c) && !c.applied;
   // Rows the lower block needs: the code and note rows for a locked crew, one row otherwise.
@@ -110,7 +111,7 @@ export function CrewRecord(props: Props) {
       );
       y++;
     }
-    y += 1;
+    if (!tight) y++;
   }
   // Who is aboard, the captain first, in what room the berths below leave.
   const aboard = c.aboard || [];
@@ -174,7 +175,7 @@ export function CrewRecord(props: Props) {
         <Put key="ping" x={x + 3} y={y} cls="faint">
           [ ПОЗВАТЬ ЭКИПАЖ ]
         </Put>,
-        <Put key="pingw" x={x + 17} y={y} cls="faint">
+        <Put key="pingw" x={x + 22} y={y} cls="faint">
           {clock(c.ping_wait)}
         </Put>,
       );
@@ -319,9 +320,9 @@ export function CrewRecord(props: Props) {
       </Put>,
       <Field
         key="notef"
-        x={x + 9}
+        x={x + 11}
         y={y}
-        w={Math.max(8, w - 14)}
+        w={Math.max(8, w - 16)}
         value={note}
         max={NOTE_MAX}
         onChange={setNote}
@@ -362,7 +363,7 @@ export function CrewRecordPane(props: Props) {
       y={TOP}
       w={w}
       h={h}
-      title={cut(crew.name.toUpperCase(), w - 14)}
+      title={cut(crew.name.toUpperCase(), w - (props.narrow ? 15 : 11))}
     >
       <CrewRecord key={crew.ref} {...props} />
     </Frame>

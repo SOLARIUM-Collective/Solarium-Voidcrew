@@ -38,7 +38,7 @@ import { usePrefsCatalog } from './usePrefsCatalog';
 type Kit = Record<string, CharKitItem>;
 
 /** Category column width. */
-const CAT_W = 13;
+const CAT_W = 14;
 /** PACKED box width on wide screens. */
 const PACK_W = 30;
 /** Label column of the option rows under a packed item. */
@@ -349,7 +349,7 @@ function CatRow(props: {
         </Put>
       )}
       <Put x={x + 2} y={y} cls={cur ? 'inv' : 'dim'}>
-        {pad(name.toUpperCase(), CAT_W - 3)}
+        {pad(name.toUpperCase(), CAT_W - (count ? 4 : 2))}
       </Put>
       {count > 0 && (
         <Put x={x + CAT_W - 1} y={y} cls={cur ? 'inv' : 'amb'}>

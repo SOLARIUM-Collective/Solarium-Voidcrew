@@ -10,21 +10,28 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useBackend } from 'tgui/backend';
 
-import { Blocks, Hit, Put, pad, useGrid } from './term';
+import { Hit, Put, pad, useGrid } from './term';
 import type { CellBox, LobbyData, RoleLevel } from './types';
 
-const LEVELS = ['НИКОГДА', 'НИЗКИЙ', 'СРЕДНИЙ', 'ВЫСОКИЙ'] as const;
+export const LEVELS = [
+  { label: 'НИКОГДА', cls: 'lt-never' },
+  { label: 'НИЗКИЙ', cls: 'lt-low' },
+  { label: 'СРЕДНИЙ', cls: 'amb' },
+  { label: 'ВЫСОКИЙ', cls: 'red' },
+] as const;
 /** Cells per level column. */
-const COL = 7;
+export const LEVEL_WIDTH = Math.max(...LEVELS.map(({ label }) => label.length)) + 1;
 
 type Levels = Record<string, RoleLevel>;
 
-/** An empty level cell: a faint outline the size of the lit block. */
-function Slot(props: { x: number; y: number }) {
-  const { x, y } = props;
+/** The filled cell shares its label's colour. Keep a light edge on dark NEVER. */
+function Slot(props: { x: number; y: number; level?: 0 | RoleLevel }) {
+  const { x, y, level } = props;
+  const selected = level !== undefined;
   const { cw, ch, s } = useGrid();
   return (
     <div
+      className={selected ? LEVELS[level].cls : undefined}
       style={{
         position: 'absolute',
         boxSizing: 'border-box',
@@ -32,7 +39,8 @@ function Slot(props: { x: number; y: number }) {
         top: y * ch + ch * 0.2,
         width: 2 * cw - 2,
         height: ch * 0.6,
-        border: `${Math.max(1, Math.round(s) - 1)}px solid var(--lt-faint)`,
+        border: `${Math.max(1, Math.round(s) - 1)}px solid ${selected ? 'currentColor' : 'var(--lt-faint)'}`,
+        background: selected ? (level === 0 ? '#3a4045' : 'currentColor') : undefined,
       }}
     />
   );
@@ -66,8 +74,8 @@ export function RolesEditor(props: CellBox) {
   };
 
   const L = x + 3;
-  const cols = x + w - 3 - 4 * COL;
-  const nameW = 13;
+  const cols = x + w - 3 - LEVELS.length * LEVEL_WIDTH;
+  const nameW = Math.min(13, cols - L - 1);
   const exW = cols - L - nameW - 3;
   const hy = y + 1;
   // Double spacing when the rows fit, as the mockup.
@@ -76,12 +84,12 @@ export function RolesEditor(props: CellBox) {
 
   return (
     <>
-      {LEVELS.map((label, i) => (
+      {LEVELS.map(({ label, cls }, i) => (
         <Put
           key={label}
-          x={cols + i * COL + Math.floor((6 - label.length) / 2)}
+          x={cols + i * LEVEL_WIDTH + Math.floor((LEVEL_WIDTH - label.length) / 2)}
           y={hy}
-          cls="dim"
+          cls={cls}
         >
           {label}
         </Put>
@@ -118,7 +126,7 @@ function RoleRow(props: {
   const { x, y, cols, nameW, exW, category, examples, level, onSet } = props;
   return (
     <>
-      <Put x={x} y={y} cls={level ? '' : 'dim'}>
+      <Put x={x} y={y} cls={LEVELS[level].cls}>
         {pad(category.toUpperCase(), nameW)}
       </Put>
       {exW >= 12 && !!examples && (
@@ -126,22 +134,12 @@ function RoleRow(props: {
           {pad(examples, exW)}
         </Put>
       )}
-      {LEVELS.map((label, i) => {
-        const cx = cols + i * COL + 2;
+      {LEVELS.map(({ label }, i) => {
+        const cx = cols + i * LEVEL_WIDTH + Math.floor((LEVEL_WIDTH - 2) / 2);
         const on = i === level;
         return (
           <Fragment key={label}>
-            {on ? (
-              <Blocks
-                x={cx}
-                y={y}
-                n={2}
-                cls={i === 3 ? 'ablk' : i === 0 ? 'faint' : ''}
-                frac={0.6}
-              />
-            ) : (
-              <Slot x={cx} y={y} />
-            )}
+            <Slot x={cx} y={y} level={on ? level : undefined} />
             <Hit
               x={cx - 1}
               y={y}

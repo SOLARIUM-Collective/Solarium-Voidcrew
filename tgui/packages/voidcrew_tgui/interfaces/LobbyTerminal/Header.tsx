@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useBackend } from 'tgui/backend';
 
-import { cut, Put, pad, RPut, Rule, useGrid } from './term';
+import { cut, Put, pad, Rule, useGrid } from './term';
 import type { LobbyData, TabId } from './types';
 
 export const TABS: [TabId, string][] = [
@@ -10,6 +10,12 @@ export const TABS: [TabId, string][] = [
   ['housing', 'АВАНПОСТ'],
   ['character', 'ПЕРСОНАЖ'],
 ];
+
+// Keep room for the back key when the editor shares the tab row.
+const tabGap = (cols: number) => (cols < 58 ? 1 : 3);
+export const tabsEnd = (cols: number) =>
+  1 + TABS.reduce((width, [, label]) => width + label.length + 2, 0) +
+  (TABS.length - 1) * tabGap(cols);
 
 const two = (n: number) => String(Math.floor(n)).padStart(2, '0');
 
@@ -79,13 +85,16 @@ export function Header(props: { tab: TabId; setTab: (tab: TabId) => void }) {
     right = right.slice(right.length - Math.max(0, cols - 2));
   }
   // The port name gives way to the clock: cut it, never run it under the right-hand text.
-  const titleText = cut(title, Math.max(0, cols - right.length - 3));
+  const titleRoom = cols - right.length - 3;
+  const titleText = data.port && title.length > titleRoom
+    ? cut(` ${data.port.toUpperCase()}`, titleRoom)
+    : cut(title, titleRoom);
 
   let x = 1;
   const tabs = TABS.map(([id, label]) => {
     const text = ` ${label} `;
     const at = x;
-    x += text.length + 3;
+    x += text.length + tabGap(cols);
     return (
       <Put
         key={id}
@@ -103,15 +112,8 @@ export function Header(props: { tab: TabId; setTab: (tab: TabId) => void }) {
 
   return (
     <>
-      {/* One lit bar in three pieces that meet but never overlap: title, clock, end cell. */}
       <Put x={0} y={0} cls="inv">
-        {pad(titleText, Math.max(0, cols - 1 - right.length))}
-      </Put>
-      <RPut x={cols - 1} y={0} cls="inv" bg={false}>
-        {right}
-      </RPut>
-      <Put x={cols - 1} y={0} cls="inv">
-        {' '}
+        {`${pad(titleText, cols - 1 - right.length)}${right} `}
       </Put>
       {tabs}
       <Rule x={0} y={3} w={cols} />

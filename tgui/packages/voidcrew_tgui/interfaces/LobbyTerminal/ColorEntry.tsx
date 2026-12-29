@@ -169,7 +169,7 @@ function Bar(props: {
         height: rh * 0.64,
         background: barGradient(ch, hsv),
         border: '1px solid var(--lt-faint)',
-        boxShadow: 'inset 0 0 0 1px #07130d',
+        boxShadow: 'inset 0 0 0 1px var(--lt-bg)',
         cursor: 'pointer',
         zIndex: 9,
         touchAction: 'none',
@@ -194,7 +194,7 @@ function Bar(props: {
           bottom: -3,
           width: 3,
           background: 'var(--lt-ph)',
-          boxShadow: '0 0 0 1px #07130d, 0 0 6px rgba(126,255,191,.8)',
+          boxShadow: '0 0 0 1px var(--lt-bg), 0 0 6px rgba(var(--lt-rgb),.8)',
         }}
       />
     </div>

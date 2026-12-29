@@ -14,13 +14,13 @@ import { AppearanceEditor, type AppearanceGroup } from './AppearanceEditor';
 import { BodyEditor } from './BodyEditor';
 import { CharPreview } from './CharPreview';
 import { parseHex } from './ColorEntry';
+import { tabsEnd } from './Header';
 import { KitEditor } from './KitEditor';
 import { useBack } from './nav';
-import { RolesEditor } from './RolesEditor';
+import { LEVELS, LEVEL_WIDTH, RolesEditor } from './RolesEditor';
 import { TraitsEditor } from './TraitsEditor';
 import {
   Frame,
-  Hit,
   Put,
   pad,
   RPut,
@@ -29,6 +29,7 @@ import {
   TOP,
   useGrid,
   wrap,
+  wrapMax,
 } from './term';
 import type {
   CellBox,
@@ -52,7 +53,7 @@ const SECTIONS: [CharSection, string][] = [
   ['traits', 'ЧЕРТЫ'],
   ['kit', 'СНАРЯЖЕНИЕ'],
 ];
-const PRIO = ['НИКОГДА', 'НИЗКИЙ', 'СРЕДНИЙ', 'ВЫСОКИЙ'];
+const EDIT = '[ ИЗМЕНИТЬ ]';
 /** Facings in clockwise order: S, W, N, E. */
 const TURN: CharDir[] = [2, 8, 1, 4];
 
@@ -124,13 +125,18 @@ export function CharacterTab(props: { home: number }) {
 
   // ---- the preview with its turn keys and dress label
   const preview = (x: number, y: number, w: number, ph: number) => {
-    const ky = Math.ceil(y + ph) + 1;
+    const stackDress = !!char?.dress && w < 30;
+    const previewH = ph - Number(stackDress);
+    const ky = Math.min(
+      Math.ceil(y + previewH) + 1,
+      TOP + h - 2 - Number(stackDress),
+    );
     const turn = (by: number) => {
       const i = TURN.indexOf(dir);
       setDir(TURN[(i + by + TURN.length) % TURN.length]);
     };
     const out: ReactNode[] = [
-      <CharPreview key="pv" x={x} y={y} w={w} h={ph} dir={dir} />,
+      <CharPreview key="pv" x={x} y={y} w={w} h={previewH} dir={dir} />,
       <Key key="tl" x={x} y={ky} label="[ < ]" onClick={() => turn(-1)} />,
       <Key
         key="tr"
@@ -143,13 +149,21 @@ export function CharacterTab(props: { home: number }) {
     if (char?.dress && w > 10) {
       const role = topRole(char, stat);
       const automatic = showParts ? 'Голый: нижнее бельё' : role && role !== 'Silicon' ? role : 'Assistant';
+      const dressWidth = stackDress ? w : w - 10;
+      const autoLabel = `Авто · ${automatic}`;
       out.push(
         <select key="dress" aria-label="Одежда куклы" data-appearance-controls=""
-          className="lt-dress-select"
-          style={{ left: (x + 5) * cw, top: ky * ch, width: (w - 10) * cw, height: ch }}
+          className="lt-preview-select"
+          style={{
+            left: (stackDress ? x : x + 5) * cw,
+            top: (stackDress ? ky + 1 : ky) * ch,
+            width: dressWidth * cw,
+            height: ch,
+          }}
+          title={char.dress_override ? undefined : autoLabel}
           value={char.dress_override || ''}
           onChange={e => act('char_dress', { category: e.target.value })}>
-          <option value="">Авто · {automatic}</option>
+          <option value="">{autoLabel.length + 2 <= dressWidth ? autoLabel : 'Авто'}</option>
           <option value="undressed">Голый: нижнее бельё</option>
           <option value="naked">Голый</option>
           {'allow_genitals_toggle' in char.prefs && (
@@ -171,7 +185,7 @@ export function CharacterTab(props: { home: number }) {
       [NAME || 'ФАЙЛ', () => setSection(null)],
       [label, null],
     ];
-    const room = cols - 1 - 42 - 12;
+    const room = cols - 1 - tabsEnd(cols) - 1 - 12;
     const width = () => seg.map((s) => s[0]).join(' / ').length;
     while (seg.length > 1 && width() > room) {
       seg.shift();
@@ -181,7 +195,7 @@ export function CharacterTab(props: { home: number }) {
     const out: ReactNode[] = [
       <Key
         key="back"
-        x={x - 12}
+        x={x - (fits ? 12 : 9)}
         y={2}
         label="[ НАЗАД ]"
         onClick={() => setSection(null)}
@@ -253,60 +267,35 @@ export function CharacterTab(props: { home: number }) {
   }
 
   // ---- the file
-  const slots = char?.slots || [];
   const pw = Math.min(40, Math.floor(cols * 0.3));
-  const files = (
-    <Frame x={0} y={TOP} w={pw} h={h} title="ФАЙЛЫ">
-      {slots.map((s, i) => {
-        const cur = i + 1 === char?.slot;
-        const shown = cur ? name : s;
-        const yy = TOP + 1 + i;
-        return (
-          <span key={i}>
-            {!!cur && (
-              <Put x={1} y={yy} cls="inv">
-                {' '.repeat(pw - 2)}
-              </Put>
-            )}
-            <Put x={2} y={yy} cls={cur ? 'inv' : 'dim'}>
-              {String(i + 1)}
-            </Put>
-            <Put x={4} y={yy} cls={cur ? 'inv' : shown ? '' : 'faint'}>
-              {pad(shown ? shown.toUpperCase() : '-- EMPTY --', pw - 6)}
-            </Put>
-            {!cur && (
-              <Hit
-                x={1}
-                y={yy}
-                w={pw - 2}
-                h={1}
-                onClick={() => act('char_slot', { slot: i + 1 })}
-              />
-            )}
-          </span>
-        );
-      })}
-    </Frame>
-  );
-  const n = Math.max(3, slots.length);
-  const py = TOP + 2 + n;
-  const ph = h - 6.5 - n;
+  const py = TOP + 3; // Frame title, character selector and divider.
+  const ph = h - 6.5;
 
+  // Keep overflowing summaries inside their own frames.
+  const rowArea = (left: number, top: number, width: number, height: number) => ({
+    position: 'absolute' as const,
+    left: left * cw,
+    top: top * ch,
+    width: width * cw,
+    height: height * ch,
+    overflowY: 'auto' as const,
+    overflowX: 'hidden' as const,
+  });
   const x = pw + 1;
   const w = cols - x;
   const gx = x + 2;
   const gw = Math.floor((w - 5) / 2);
   const gy = TOP + 4;
   const gh = Math.floor((h - 5) / 2);
-  const compact = gh < 6;
+  const compact = gh < 6 || gw < 30;
+  const nameLines = wrap(NAME, Math.max(1, w - 20));
   // Tall cells leave a blank row under the title, as the mockup does.
   const inset = gh >= 9 ? 2 : 1;
 
   const body = char ? identity(char) : null;
   const cell = (
     i: number,
-    title: string,
-    sec: CharSection,
+    [sec, title]: [CharSection, string],
     fill: (cx: number, cy: number, cw: number, rh: number) => ReactNode,
   ) => {
     const cx = gx + (i % 2) * (gw + 1);
@@ -315,9 +304,9 @@ export function CharacterTab(props: { home: number }) {
       <span key={sec}>
         <Frame x={cx} y={cy} w={gw} h={gh} title={title} dim />
         <Key
-          x={cx + gw - 11}
+          x={cx + gw - EDIT.length - 2}
           y={cy}
-          label="[ ИЗМЕНИТЬ ]"
+          label={EDIT}
           cls=""
           bg
           onClick={() => setSection(sec)}
@@ -365,37 +354,36 @@ export function CharacterTab(props: { home: number }) {
       return null;
     }
     const out: ReactNode[] = [];
-    body.lines.slice(0, Math.max(0, rh - 1)).forEach(([k, v], i) => {
+    const labelW = Math.max(...body.lines.map(([label]) => label.length)) + 2;
+    // Align samples with the text values. On shorter cards use the right column too.
+    const chipLabelW = Math.max(0, ...body.chips.map(([label]) => label.length)) + 1;
+    const rightX = cw - chipLabelW - 2;
+    const room = rh - body.lines.length;
+    const split = room < body.chips.length && rightX >= labelW + 4;
+    const beside = split && room < Math.ceil(body.chips.length / 2)
+      && body.lines.every(([, value]) => labelW + value.length < rightX);
+    const valueW = (beside ? rightX - 1 : cw) - labelW;
+    body.lines.forEach(([k, v], i) => {
       out.push(
-        <Put key={`k${i}`} x={cx} y={cy + i} cls="dim">
+        <Put key={`k${i}`} x={0} y={i} cls="dim">
           {k}
         </Put>,
-        <Put key={`v${i}`} x={cx + 11} y={cy + i}>
-          {pad(v, cw - 11)}
+        <Put key={`v${i}`} x={labelW} y={i}>
+          {pad(v, valueW)}
         </Put>,
       );
     });
-    const chipLeft = cx - 1;
-    const chipRight = cx + cw + 1;
-    let sx = chipLeft;
-    let sy = cy + Math.min(body.lines.length, Math.max(0, rh - 1));
-    for (const [k, hex] of body.chips) {
-      if (sx + k.length + 3 > chipRight && sx !== chipLeft) {
-        sx = chipLeft;
-        sy++;
-      }
-      if (sy >= cy + rh || sx + k.length + 3 > chipRight) {
-        break;
-      }
+    body.chips.forEach(([k, hex], i) => {
+      const right = beside || (split && i % 2 === 1);
+      const y = beside ? i : body.lines.length + (split ? Math.floor(i / 2) : i);
       out.push(
-        <Put key={`ck${k}`} x={sx} y={sy} cls="dim">
+        <Put key={`ck${k}`} x={right ? rightX : 0} y={y} cls="dim">
           {k}
         </Put>,
-        <Swatch key={`cs${k}`} x={sx + k.length + 1} y={sy} hex={hex} />,
+        <Swatch key={`cs${k}`} x={right ? cw - 2 : labelW} y={y} hex={hex} />,
       );
-      sx += k.length + 5;
-    }
-    return out;
+    });
+    return <div style={rowArea(cx, cy, cw + 2, rh)}>{out}</div>;
   };
 
   const rolesCell = (cx: number, cy: number, cw: number, rh: number) => {
@@ -411,13 +399,13 @@ export function CharacterTab(props: { home: number }) {
         continue;
       }
       out.push(
-        <Put key={`p${lvl}`} x={cx} y={yy} cls={lvl === 3 ? 'amb' : 'dim'}>
-          {PRIO[lvl]}
+        <Put key={`p${lvl}`} x={cx} y={yy} cls={LEVELS[lvl].cls}>
+          {LEVELS[lvl].label}
         </Put>,
       );
-      for (const l of wrap(names.join(', '), cw - 7).slice(0, cy + rh - yy)) {
+      for (const l of wrapMax(names.join(', '), cw - LEVEL_WIDTH, cy + rh - yy)) {
         out.push(
-          <Put key={`r${yy}`} x={cx + 6} y={yy} cls={lvl === 3 ? 'amb' : ''}>
+          <Put key={`r${yy}`} x={cx + LEVEL_WIDTH} y={yy} cls={LEVELS[lvl].cls}>
             {l}
           </Put>,
         );
@@ -497,7 +485,7 @@ export function CharacterTab(props: { home: number }) {
     ));
   };
 
-  /** One line per section when the cells don't fit (short screens). */
+  /** Use the full row for the summary when the buttons leave too little room. */
   const compactList = () => {
     if (!char) {
       return null;
@@ -528,35 +516,90 @@ export function CharacterTab(props: { home: number }) {
           .join(', ') || 'Ничего не упаковано',
       ],
     ];
-    const step = h - 4 >= 8 ? 2 : 1;
-    return lines.map(([sec, lab, sum], i) => {
-      const yy = TOP + 3 + i * step;
-      return (
-        <span key={sec}>
-          <Put x={x + 3} y={yy} cls="dim">
-            {lab}
-          </Put>
-          <Put x={x + 11} y={yy}>
-            {pad(sum, Math.max(1, w - 25))}
-          </Put>
-          <Key
-            x={x + w - 11}
-            y={yy}
-            label="[ ИЗМЕНИТЬ ]"
-            cls=""
-            onClick={() => setSection(sec)}
-          />
-        </span>
-      );
-    });
+    const first = TOP + 2 + Math.max(1, nameLines.length);
+    const room = TOP + h - 1 - first;
+    const labelW = Math.max(...lines.map(([, label]) => label.length)) + 1;
+    const stacked = w - labelW - EDIT.length - 8 < 24;
+    const valueX = stacked ? 2 : 2 + labelW;
+    const editX = w - EDIT.length - 5;
+    const valueW = stacked ? w - 7 : editX - valueX - 1;
+    const entries = lines.map(([sec, label, text]) => ({
+      sec, label, text, rows: wrap(text, valueW),
+    }));
+    const used = entries.reduce(
+      (sum, entry) => sum + Number(stacked) + Math.max(1, entry.rows.length), 0,
+    );
+    const gap = Math.max(
+      0,
+      Math.min(2, Math.floor((room - used) / (entries.length - 1))),
+    );
+    let next = 0;
+    return (
+      <div style={rowArea(x + 1, first, w - 2, room)}>
+        {entries.map(({ sec, label, text, rows }) => {
+          const yy = next;
+          next += Number(stacked) + Math.max(1, rows.length) + gap;
+          return (
+            <span key={sec}>
+              <Put x={2} y={yy} cls="dim">{label}</Put>
+              <Put
+                x={valueX}
+                y={yy + Number(stacked)}
+                cls={sec === 'roles' && top ? LEVELS[char.roles[top]].cls : ''}
+                title={text}
+              >
+                {rows.join('\n')}
+              </Put>
+              <Key
+                x={editX}
+                y={yy}
+                label={EDIT}
+                cls=""
+                onClick={() => setSection(sec)}
+              />
+            </span>
+          );
+        })}
+      </div>
+    );
   };
 
   return (
     <>
-      {files}
-      <Rule x={1} y={py - 1} w={pw - 2} />
-      {ph >= 3 && preview(2, py, pw - 4, ph)}
-      <Frame x={x} y={TOP} w={w} h={h} title="ЛИЧНОЕ ДЕЛО" />
+      <Frame x={0} y={TOP} w={pw} h={h} title="ФАЙЛЫ">
+        {char && (
+          <select
+            aria-label="Выбор персонажа"
+            data-appearance-controls=""
+            className="lt-preview-select"
+            style={{
+              left: cw,
+              top: (TOP + 1) * ch,
+              width: (pw - 2) * cw,
+              height: ch,
+              textAlign: 'left',
+            }}
+            title={name}
+            value={char.slot}
+            onChange={(event) =>
+              act('char_slot', { slot: Number(event.currentTarget.value) })
+            }
+          >
+            {char.slots.map((profile, index) => {
+              const slot = index + 1;
+              const label = slot === char.slot ? name : profile;
+              return (
+                <option key={slot} value={slot}>
+                  {`${slot}. ${label?.toUpperCase() || '+ НОВЫЙ ПЕРСОНАЖ'}`}
+                </option>
+              );
+            })}
+          </select>
+        )}
+        <Rule x={1} y={py - 1} w={pw - 2} />
+        {ph >= 3 && preview(2, py, pw - 4, ph)}
+      </Frame>
+      <Frame x={x} y={TOP} w={w} h={h} title="ПЕРСОНАЖ" />
       {!!stat?.categories && w >= 35 && <>
         <Key x={x + w - 19} y={TOP} label="[ ДОСЬЕ ]" bg onClick={() => openAppearance('Досье')} />
         <Key x={x + w - 9} y={TOP} label="[ OOC ]" bg onClick={() => openAppearance('OOC')} />
@@ -564,18 +607,18 @@ export function CharacterTab(props: { home: number }) {
       {!!char && (
         <>
           <Put x={x + 3} y={TOP + (compact ? 1 : 2)}>
-            {pad(NAME, Math.max(1, w - 20))}
+            {nameLines.join('\n')}
           </Put>
           <RPut x={x + w - 3} y={TOP + (compact ? 1 : 2)} cls="dim">
-            {`FILE ${char.slot} OF ${char.slots.length}`}
+            {`СЛОТ ${char.slot} ИЗ ${char.slots.length}`}
           </RPut>
           {compact
             ? compactList()
             : [
-                cell(0, 'BODY', 'body', bodyCell),
-                cell(1, 'ROLES', 'roles', rolesCell),
-                cell(2, 'TRAITS', 'traits', traitsCell),
-                cell(3, 'KIT', 'kit', kitCell),
+                cell(0, SECTIONS[0], bodyCell),
+                cell(1, SECTIONS[1], rolesCell),
+                cell(2, SECTIONS[2], traitsCell),
+                cell(3, SECTIONS[3], kitCell),
               ]}
         </>
       )}
