@@ -149,6 +149,7 @@
 	music_player.unlisten_all()
 	if(deleting)
 		return
+	// SOL EDIT - Keep the visor shutdown sound off the jukebox channel.
 	SEND_SOUND(mod.wearer, sound('sound/machines/terminal/terminal_off.ogg', volume = 50, channel = SSsounds.random_available_channel()))
 
 /obj/item/mod/module/visor/rave/generate_worn_overlay(obj/item/source, mutable_appearance/standing)

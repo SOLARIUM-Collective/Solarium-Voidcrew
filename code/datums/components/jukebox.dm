@@ -1,3 +1,4 @@
+// SOL EDIT - Removed the mute reason flags. Each update checks all mute conditions.
 /**
  * ## Jukebox datum
  *
@@ -17,6 +18,7 @@
 
 	/// Assoc list of all mobs listening to the jukebox to their sound status.
 	VAR_PRIVATE/list/mob/listeners = list()
+	// SOL EDIT START - Track channel ownership and stream selection for each listener.
 	/// Stable route for each subscription. active_song_sound is shared and carries only the current send.
 	VAR_PRIVATE/list/listener_channels = list()
 	/// Pinned copy for each listener. Stopping another source must never change this selection.
@@ -25,6 +27,7 @@
 	VAR_PRIVATE/list/stream_sounds
 	/// Channel number as text -> (listener -> jukebox). Different listeners can reuse a channel.
 	VAR_PRIVATE/static/list/channel_users = list()
+	// SOL EDIT END
 
 	/// Volume of the songs played. Also serves as the max volume.
 	/// Do not set directly, use set_new_volume() instead.
@@ -105,6 +108,7 @@
 			new_track.song_name = track_data[1]
 			new_track.song_length = text2num(track_data[2])
 			new_track.song_beat = text2num(track_data[3])
+			// SOL EDIT START - Use prepared streams only when both copies are present.
 			// Optional prebuilt Ogg pair, outside the visible catalog. Never convert audio on play.
 			if(endswith(lowertext(track_file), ".ogg"))
 				var/stream_dir = "[global.config.directory]/jukebox_music/streams"
@@ -112,6 +116,7 @@
 				var/second_path = "[stream_dir]/b-[track_file]"
 				if(fexists(first_path) && fexists(second_path))
 					new_track.stream_files = list(file(first_path), file(second_path))
+			// SOL EDIT END
 			config_songs[new_track.song_name] = new_track
 
 		if(!length(config_songs))
@@ -190,6 +195,7 @@
 /datum/jukebox/proc/unlisten_all()
 	for(var/mob/listening as anything in listeners)
 		deregister_listener(listening)
+	// SOL EDIT - Discard the voices of the stopped track.
 	stream_sounds = null
 	active_song_sound = null
 
@@ -212,6 +218,7 @@
 		all_listeners += listener
 	return all_listeners
 
+// SOL EDIT START - Give overlapping jukeboxes independent channels and streams.
 /// Only simultaneous subscriptions on the same listener need different channels.
 /datum/jukebox/proc/claim_listener_channel(mob/listener)
 	PRIVATE_PROC(TRUE)
@@ -272,32 +279,39 @@
 	if(selection.stream_files && istype(parent, /obj/machinery/jukebox))
 		return sound()
 	return sound(selection.song_path)
+// SOL EDIT END
 
 /// Registers the passed mob as a new listener to the jukebox.
 /datum/jukebox/proc/register_listener(mob/new_listener)
 	PROTECTED_PROC(TRUE)
 
+	// SOL EDIT START - Subscribe once and release the channel on logout or deletion.
 	if(new_listener in listeners)
 		return
 	listeners[new_listener] = NONE
 	RegisterSignals(new_listener, list(COMSIG_QDELETING, COMSIG_MOB_LOGOUT), PROC_REF(listener_gone))
+	// SOL EDIT END
 
 	if(isnull(new_listener.client))
 		RegisterSignal(new_listener, COMSIG_MOB_LOGIN, PROC_REF(listener_login))
 		return
 
+	// SOL EDIT START - Reserve a channel before sending audio to this listener.
 	if(!claim_listener_channel(new_listener))
 		// Running out of channels must not interrupt an existing subscription.
 		deregister_listener(new_listener)
 		return
 	claim_listener_stream(new_listener)
 	RegisterSignals(new_listener, list(COMSIG_MOVABLE_MOVED, COMSIG_MOB_JUKEBOX_PREFERENCE_APPLIED, SIGNAL_ADDTRAIT(TRAIT_DEAF), SIGNAL_REMOVETRAIT(TRAIT_DEAF)), PROC_REF(listener_changed))
+	// SOL EDIT END
 
 	if(isnull(active_song_sound))
 		var/area/juke_area = get_area(parent)
+		// SOL EDIT - Defer opening the original file until a listener needs it.
 		active_song_sound = initial_song_sound()
 		active_song_sound.priority = 255
 		active_song_sound.falloff = 2
+		// SOL EDIT - Volume is now set per listener when sending the sound.
 		active_song_sound.y = 1
 		active_song_sound.environment = juke_area.sound_environment || SOUND_ENVIRONMENT_NONE
 		active_song_sound.repeat = sound_loops
@@ -310,6 +324,7 @@
 	// and after that it's fine to keep it on the sound so it updates as the x/z does.
 	listeners[new_listener] |= SOUND_UPDATE
 
+// SOL EDIT START - Handle logout and refresh the sound on hearing or position changes.
 /// Drop the old subscription before the mob can be controlled by a different client.
 /datum/jukebox/proc/listener_gone(mob/source)
 	SIGNAL_HANDLER
@@ -319,6 +334,7 @@
 /datum/jukebox/proc/listener_changed(mob/source)
 	SIGNAL_HANDLER
 	update_listener(source)
+// SOL EDIT END
 
 /// Allows mobs who are clientless when the music starts to hear it when they log in.
 /datum/jukebox/proc/listener_login(mob/source)
@@ -326,10 +342,12 @@
 	deregister_listener(source)
 	register_listener(source)
 
+// SOL EDIT - The shared listener update replaces the separate deafness and unmute handlers.
 /// Deregisters the passed mob as a listener to the jukebox, stopping the music.
 /datum/jukebox/proc/deregister_listener(mob/no_longer_listening)
 	PROTECTED_PROC(TRUE)
 
+	// SOL EDIT START - Stop only the channel owned by this subscription and release it.
 	if(!(no_longer_listening in listeners))
 		return
 	var/channel = listener_channels[no_longer_listening]
@@ -341,6 +359,7 @@
 	UnregisterSignal(no_longer_listening, list(
 		COMSIG_MOB_LOGIN,
 		COMSIG_MOB_LOGOUT,
+	// SOL EDIT END
 		COMSIG_QDELETING,
 		COMSIG_MOVABLE_MOVED,
 		COMSIG_MOB_JUKEBOX_PREFERENCE_APPLIED,
@@ -352,12 +371,15 @@
 /datum/jukebox/proc/update_listener(mob/listener)
 	PROTECTED_PROC(TRUE)
 
+	// SOL EDIT START - Skip listeners without an active channel or client.
 	var/channel = listener_channels[listener]
 	if(!active_song_sound || !channel || !listener.client)
 		return
+	// SOL EDIT END
 
 	var/turf/sound_turf = get_turf(parent)
 	var/turf/listener_turf = get_turf(listener)
+	// SOL EDIT START - Apply current position, volume and mute state to the selected voice.
 	var/same_level = sound_turf && listener_turf && sound_turf.z == listener_turf.z
 	var/new_x = same_level ? sound_turf.x - listener_turf.x : 0
 	var/new_z = same_level ? sound_turf.y - listener_turf.y : 0
@@ -399,6 +421,7 @@
 	if(stream_slot && !(voice.status & SOUND_UPDATE))
 		voice.status |= SOUND_STREAM
 	SEND_SOUND(listener, voice)
+	// SOL EDIT END
 
 /// When the jukebox moves, we need to update all listeners.
 /datum/jukebox/proc/on_moved(datum/source, ...)
@@ -433,22 +456,26 @@
 /datum/jukebox/single_mob/start_music(mob/solo_listener)
 	register_listener(solo_listener)
 
+// SOL EDIT - Removed the matching undef directives for the old mute flags.
 /// Track datums, used in jukeboxes
 /datum/track
 	/// Readable name, used in the jukebox menu
 	var/song_name = "generic"
 	/// Filepath of the song
 	var/song_path = null
+	// SOL EDIT START - Keep stream files separate from the original track.
 	/// Two distinct Vorbis containers of the same audio, shared via the config catalog.
 	var/list/stream_files
 	/// Only the two requested resources can be pinned for this catalog entry.
 	VAR_PRIVATE/list/stream_resources
+	// SOL EDIT END
 	/// How long is the song in deciseconds
 	var/song_length = 0
 	/// How long is a beat of the song in decisconds
 	/// Used to determine time between effects when played
 	var/song_beat = 0
 
+// SOL EDIT START - Reuse each stream resource after its first request.
 /// Share the immutable RSC handle, never a mutable sound object. Retry on copy failure.
 /datum/track/proc/stream_resource(slot)
 	if(!stream_resources)
@@ -456,6 +483,7 @@
 	if(!stream_resources[slot])
 		stream_resources[slot] = fcopy_rsc(stream_files[slot])
 	return stream_resources[slot] ? stream_resources[slot] : stream_files[slot]
+// SOL EDIT END
 
 // Default track supplied for testing and also because it's a banger
 /datum/track/default
