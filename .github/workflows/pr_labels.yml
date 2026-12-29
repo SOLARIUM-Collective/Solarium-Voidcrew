@@ -1,8 +1,10 @@
 name: Метки PR
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, edited, ready_for_review]
+  schedule:
+    - cron: '17,47 * * * *'
   workflow_dispatch:
     inputs:
       pr_number:
@@ -16,16 +18,49 @@ on:
         type: boolean
 
 permissions:
-  contents: read
-  pull-requests: write
-
-concurrency:
-  group: pr-labels-${{ github.event.pull_request.number || inputs.pr_number }}
-  cancel-in-progress: true
+  pull-requests: read
 
 jobs:
+  select:
+    name: Выбор PR
+    # Fork tokens are read-only. Conflicting PRs don't trigger pull_request at all.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      numbers: ${{ steps.prs.outputs.numbers }}
+    steps:
+      - id: prs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+            numbers=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 200 \
+              --json number,isCrossRepository,mergeable,labels --jq '
+                map(select(.isCrossRepository or .mergeable != "MERGEABLE"
+                  or (.labels | length == 0)
+                  or any(.labels[]; .name == "🔥 Merge Conflict")) | .number)')
+          else
+            [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "Укажите номер PR"; exit 1; }
+            numbers="[$PR_NUMBER]"
+          fi
+          echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
+
   label:
-    name: Определение меток
+    name: 'Метки PR #${{ matrix.pr }}'
+    needs: select
+    if: needs.select.outputs.numbers != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: ${{ fromJSON(needs.select.outputs.numbers) }}
+    concurrency:
+      group: pr-labels-${{ matrix.pr }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: write
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -33,9 +68,14 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           repository: ${{ github.repository }}
-          ref: ${{ github.event.repository.default_branch }}
+          ref: refs/heads/${{ github.event.repository.default_branch }}
           persist-credentials: false
           submodules: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/pr_label_rules.json
+            /tools/ci/label_pull_requests.py
+            /tools/ci/test_pr_labels.py
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
@@ -47,6 +87,6 @@ jobs:
       - name: Расстановка меток
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ inputs.pr_number }}
+          PR_NUMBER: ${{ matrix.pr }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: python -m tools.ci.label_pull_requests

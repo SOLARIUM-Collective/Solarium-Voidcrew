@@ -7,8 +7,9 @@ Rules live in .github/pr_label_rules.json. Paths use case-insensitive fnmatch
 Manual labels are retained. Stale configured labels are removed only when their
 latest label event belongs to github-actions[bot]. Reviews remain manual.
 
-After merging the workflow into the default branch, opened/edited/updated PRs
-are labeled automatically, including forks. To process an existing PR, run
+Same-repository PRs are labeled on pull_request events. Every half hour,
+the default branch checks forks, conflicts and PRs without labels.
+To process a specific PR immediately, run
 Actions > Метки PR > Run workflow, supply pr_number, and optionally dry_run.
 Submodule contents are not expanded: describe those changes in the PR text.
 This is a deterministic classifier, not an LLM; edit the JSON rules to tune it.
