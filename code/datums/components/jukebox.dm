@@ -1,11 +1,3 @@
-// Reasons for appling STATUS_MUTE to a mob's sound status
-/// The mob is deaf
-#define MUTE_DEAF (1<<0)
-/// The mob has disabled jukeboxes in their preferences
-#define MUTE_PREF (1<<1)
-/// The mob is out of range of the jukebox
-#define MUTE_RANGE (1<<2)
-
 /**
  * ## Jukebox datum
  *
@@ -25,6 +17,14 @@
 
 	/// Assoc list of all mobs listening to the jukebox to their sound status.
 	VAR_PRIVATE/list/mob/listeners = list()
+	/// Stable route for each subscription. active_song_sound is shared and carries only the current send.
+	VAR_PRIVATE/list/listener_channels = list()
+	/// Pinned copy for each listener. Stopping another source must never change this selection.
+	VAR_PRIVATE/list/listener_streams = list()
+	/// Lazily constructed for this song. Keep the normal sound and its file untouched.
+	VAR_PRIVATE/list/stream_sounds
+	/// Channel number as text -> (listener -> jukebox). Different listeners can reuse a channel.
+	VAR_PRIVATE/static/list/channel_users = list()
 
 	/// Volume of the songs played. Also serves as the max volume.
 	/// Do not set directly, use set_new_volume() instead.
@@ -105,6 +105,13 @@
 			new_track.song_name = track_data[1]
 			new_track.song_length = text2num(track_data[2])
 			new_track.song_beat = text2num(track_data[3])
+			// Optional prebuilt Ogg pair, outside the visible catalog. Never convert audio on play.
+			if(endswith(lowertext(track_file), ".ogg"))
+				var/stream_dir = "[global.config.directory]/jukebox_music/streams"
+				var/first_path = "[stream_dir]/a-[track_file]"
+				var/second_path = "[stream_dir]/b-[track_file]"
+				if(fexists(first_path) && fexists(second_path))
+					new_track.stream_files = list(file(first_path), file(second_path))
 			config_songs[new_track.song_name] = new_track
 
 		if(!length(config_songs))
@@ -183,6 +190,7 @@
 /datum/jukebox/proc/unlisten_all()
 	for(var/mob/listening as anything in listeners)
 		deregister_listener(listening)
+	stream_sounds = null
 	active_song_sound = null
 
 /// Helper to update all mobs currently listening to the music.
@@ -204,30 +212,92 @@
 		all_listeners += listener
 	return all_listeners
 
+/// Only simultaneous subscriptions on the same listener need different channels.
+/datum/jukebox/proc/claim_listener_channel(mob/listener)
+	PRIVATE_PROC(TRUE)
+	if(listener_channels[listener])
+		return listener_channels[listener]
+	if(!length(channel_users))
+		channel_users[num2text(CHANNEL_JUKEBOX)] = list()
+	for(var/channel_key in channel_users)
+		var/list/users = channel_users[channel_key]
+		if(users[listener])
+			continue
+		users[listener] = src
+		listener_channels[listener] = text2num(channel_key)
+		return listener_channels[listener]
+
+	var/channel = SSsounds.reserve_sound_channel_datumless()
+	if(!channel)
+		return FALSE
+	var/list/new_users = list()
+	new_users[listener] = src
+	channel_users[num2text(channel)] = new_users
+	listener_channels[listener] = channel
+	return channel
+
+/// Release a shared reservation only after its last listener has gone.
+/datum/jukebox/proc/release_listener_channel(mob/listener)
+	PRIVATE_PROC(TRUE)
+	var/channel = listener_channels[listener]
+	if(!channel)
+		return
+	listener_channels -= listener
+	var/channel_key = num2text(channel)
+	var/list/users = channel_users[channel_key]
+	users -= listener
+	if(channel != CHANNEL_JUKEBOX && !length(users))
+		channel_users -= channel_key
+		SSsounds.free_sound_channel(channel)
+
+/// A client can play only one instance of each streamed resource in a given sound mode.
+/// Keep the ordinary file free for other consumers, unpaired tracks and further overlaps.
+/datum/jukebox/proc/claim_listener_stream(mob/listener)
+	PRIVATE_PROC(TRUE)
+	if(!selection?.stream_files || !istype(parent, /obj/machinery/jukebox))
+		return
+	var/list/available = list(1, 2)
+	for(var/channel_key in channel_users)
+		var/list/users = channel_users[channel_key]
+		var/datum/jukebox/other = users[listener]
+		if(!other || other == src || other.selection != selection)
+			continue
+		available -= other.listener_streams[listener]
+	if(length(available))
+		listener_streams[listener] = available[1]
+
+/// A paired machine needs the normal file only if a listener cannot use a stream.
+/// Keep a settings template for late listeners and starts in an empty room.
+/datum/jukebox/proc/initial_song_sound()
+	if(selection.stream_files && istype(parent, /obj/machinery/jukebox))
+		return sound()
+	return sound(selection.song_path)
+
 /// Registers the passed mob as a new listener to the jukebox.
 /datum/jukebox/proc/register_listener(mob/new_listener)
 	PROTECTED_PROC(TRUE)
 
+	if(new_listener in listeners)
+		return
 	listeners[new_listener] = NONE
-	RegisterSignal(new_listener, COMSIG_QDELETING, PROC_REF(listener_deleted))
+	RegisterSignals(new_listener, list(COMSIG_QDELETING, COMSIG_MOB_LOGOUT), PROC_REF(listener_gone))
 
 	if(isnull(new_listener.client))
 		RegisterSignal(new_listener, COMSIG_MOB_LOGIN, PROC_REF(listener_login))
 		return
 
-	RegisterSignals(new_listener, list(COMSIG_MOVABLE_MOVED, COMSIG_MOB_JUKEBOX_PREFERENCE_APPLIED), PROC_REF(listener_moved))
-	RegisterSignals(new_listener, list(SIGNAL_ADDTRAIT(TRAIT_DEAF), SIGNAL_REMOVETRAIT(TRAIT_DEAF)), PROC_REF(listener_deaf))
-	var/pref_volume = new_listener.client?.prefs.read_preference(/datum/preference/numeric/volume/sound_jukebox)
-	if(HAS_TRAIT(new_listener, TRAIT_DEAF) || !pref_volume)
-		listeners[new_listener] |= SOUND_MUTE
+	if(!claim_listener_channel(new_listener))
+		// Running out of channels must not interrupt an existing subscription.
+		deregister_listener(new_listener)
+		return
+	claim_listener_stream(new_listener)
+	RegisterSignals(new_listener, list(COMSIG_MOVABLE_MOVED, COMSIG_MOB_JUKEBOX_PREFERENCE_APPLIED, SIGNAL_ADDTRAIT(TRAIT_DEAF), SIGNAL_REMOVETRAIT(TRAIT_DEAF)), PROC_REF(listener_changed))
 
 	if(isnull(active_song_sound))
 		var/area/juke_area = get_area(parent)
-		active_song_sound = sound(selection.song_path)
-		active_song_sound.channel = CHANNEL_JUKEBOX
+		active_song_sound = initial_song_sound()
 		active_song_sound.priority = 255
 		active_song_sound.falloff = 2
-		active_song_sound.volume = volume * (pref_volume/100)
 		active_song_sound.y = 1
 		active_song_sound.environment = juke_area.sound_environment || SOUND_ENVIRONMENT_NONE
 		active_song_sound.repeat = sound_loops
@@ -240,13 +310,13 @@
 	// and after that it's fine to keep it on the sound so it updates as the x/z does.
 	listeners[new_listener] |= SOUND_UPDATE
 
-/// Deregisters mobs on deletion.
-/datum/jukebox/proc/listener_deleted(mob/source)
+/// Drop the old subscription before the mob can be controlled by a different client.
+/datum/jukebox/proc/listener_gone(mob/source)
 	SIGNAL_HANDLER
 	deregister_listener(source)
 
-/// Updates the sound's position on mob movement.
-/datum/jukebox/proc/listener_moved(mob/source)
+/// Position, volume preference and hearing changes all need a fresh mask.
+/datum/jukebox/proc/listener_changed(mob/source)
 	SIGNAL_HANDLER
 	update_listener(source)
 
@@ -256,57 +326,21 @@
 	deregister_listener(source)
 	register_listener(source)
 
-/// Updates the sound's mute status when the mob's deafness updates.
-/datum/jukebox/proc/listener_deaf(mob/source)
-	SIGNAL_HANDLER
-
-	if(HAS_TRAIT(source, TRAIT_DEAF))
-		listeners[source] |= SOUND_MUTE
-	else if(!unmute_listener(source, MUTE_DEAF))
-		return
-	update_listener(source)
-
-/**
- * Unmutes the passed mob's sound from the passed reason.
- *
- * Arguments
- * * mob/listener - The mob to unmute.
- * * reason - The reason to unmute them for. Can be a combination of MUTE_DEAF, MUTE_PREF, MUTE_RANGE.
- */
-/datum/jukebox/proc/unmute_listener(mob/listener, reason)
-	// We need to check everything BUT the reason we're unmuting for
-	// Because if we're muted for a different reason we don't wanna touch it
-	reason = ~reason
-
-	if((reason & MUTE_DEAF) && HAS_TRAIT(listener, TRAIT_DEAF))
-		return FALSE
-	var/pref_volume = listener.client?.prefs.read_preference(/datum/preference/numeric/volume/sound_jukebox)
-	if((reason & MUTE_PREF) && !pref_volume)
-		return FALSE
-
-	if(reason & MUTE_RANGE)
-		var/turf/sound_turf = get_turf(parent)
-		var/turf/listener_turf = get_turf(listener)
-		if(isnull(sound_turf) || isnull(listener_turf))
-			return FALSE
-		if(sound_turf.z != listener_turf.z)
-			return FALSE
-		if(abs(sound_turf.x - listener_turf.x) > x_cutoff)
-			return FALSE
-		if(abs(sound_turf.y - listener_turf.y) > z_cutoff)
-			return FALSE
-
-	listeners[listener] &= ~SOUND_MUTE
-	return TRUE
-
 /// Deregisters the passed mob as a listener to the jukebox, stopping the music.
 /datum/jukebox/proc/deregister_listener(mob/no_longer_listening)
 	PROTECTED_PROC(TRUE)
 
+	if(!(no_longer_listening in listeners))
+		return
+	var/channel = listener_channels[no_longer_listening]
+	if(channel && (listeners[no_longer_listening] & SOUND_UPDATE))
+		no_longer_listening.stop_sound_channel(channel)
+	release_listener_channel(no_longer_listening)
+	listener_streams -= no_longer_listening
 	listeners -= no_longer_listening
-	no_longer_listening.stop_sound_channel(CHANNEL_JUKEBOX)
 	UnregisterSignal(no_longer_listening, list(
 		COMSIG_MOB_LOGIN,
+		COMSIG_MOB_LOGOUT,
 		COMSIG_QDELETING,
 		COMSIG_MOVABLE_MOVED,
 		COMSIG_MOB_JUKEBOX_PREFERENCE_APPLIED,
@@ -318,39 +352,53 @@
 /datum/jukebox/proc/update_listener(mob/listener)
 	PROTECTED_PROC(TRUE)
 
-	active_song_sound.status = listeners[listener] || NONE
+	var/channel = listener_channels[listener]
+	if(!active_song_sound || !channel || !listener.client)
+		return
 
 	var/turf/sound_turf = get_turf(parent)
 	var/turf/listener_turf = get_turf(listener)
-	if(isnull(sound_turf) || isnull(listener_turf)) // ??
-		active_song_sound.x = 0
-		active_song_sound.z = 0
+	var/same_level = sound_turf && listener_turf && sound_turf.z == listener_turf.z
+	var/new_x = same_level ? sound_turf.x - listener_turf.x : 0
+	var/new_z = same_level ? sound_turf.y - listener_turf.y : 0
+	var/pref_volume = listener.client.prefs.read_preference(/datum/preference/numeric/volume/sound_jukebox)
+	var/muted = !same_level || abs(new_x) > x_cutoff || abs(new_z) > z_cutoff || !pref_volume || HAS_TRAIT(listener, TRAIT_DEAF)
 
-	else if(sound_turf.z != listener_turf.z) // Could MAYBE model multi-z jukeboxes but that's too complex for now
-		listeners[listener] |= SOUND_MUTE
+	// Recompute all reasons before sending. Keep SOUND_UPDATE off for the initial play.
+	listeners[listener] = (listeners[listener] & SOUND_UPDATE) | (muted ? SOUND_MUTE : NONE)
+	var/stream_slot = listener_streams[listener]
+	var/sound/voice = active_song_sound
+	if(stream_slot)
+		if(!stream_sounds)
+			stream_sounds = list(null, null)
+		voice = stream_sounds[stream_slot]
+		if(!voice)
+			voice = sound(selection.stream_resource(stream_slot))
+			stream_sounds[stream_slot] = voice
+			voice.priority = active_song_sound.priority
+			voice.falloff = active_song_sound.falloff
+			voice.y = active_song_sound.y
+			voice.repeat = active_song_sound.repeat
+		voice.environment = active_song_sound.environment
 
-	else
-		// keep in mind sound XYZ is different to world XYZ. sound +-z = world +-y
-		var/new_x = sound_turf.x - listener_turf.x
-		var/new_z = sound_turf.y - listener_turf.y
+	else if(isnull(voice.file))
+		// Build a real sound for the ordinary route. Never send the empty template.
+		voice = sound(selection.song_path)
+		voice.priority = active_song_sound.priority
+		voice.falloff = active_song_sound.falloff
+		voice.y = active_song_sound.y
+		voice.repeat = active_song_sound.repeat
+		voice.environment = active_song_sound.environment
+		active_song_sound = voice
 
-		if((abs(new_x) > x_cutoff || abs(new_z) > z_cutoff))
-			listeners[listener] |= SOUND_MUTE
-
-		else if(listeners[listener] & SOUND_MUTE)
-			unmute_listener(listener, MUTE_RANGE)
-
-		active_song_sound.x = new_x
-		active_song_sound.z = new_z
-
-		var/pref_volume = listener.client?.prefs.read_preference(/datum/preference/numeric/volume/sound_jukebox)
-		if(!pref_volume)
-			listeners[listener] |= SOUND_MUTE
-		else
-			unmute_listener(listener, MUTE_PREF)
-			active_song_sound.volume = volume * (pref_volume/100)
-
-	SEND_SOUND(listener, active_song_sound)
+	voice.channel = channel
+	voice.x = new_x
+	voice.z = new_z
+	voice.volume = volume * (pref_volume / 100)
+	voice.status = listeners[listener]
+	if(stream_slot && !(voice.status & SOUND_UPDATE))
+		voice.status |= SOUND_STREAM
+	SEND_SOUND(listener, voice)
 
 /// When the jukebox moves, we need to update all listeners.
 /datum/jukebox/proc/on_moved(datum/source, ...)
@@ -385,21 +433,29 @@
 /datum/jukebox/single_mob/start_music(mob/solo_listener)
 	register_listener(solo_listener)
 
-#undef MUTE_DEAF
-#undef MUTE_PREF
-#undef MUTE_RANGE
-
 /// Track datums, used in jukeboxes
 /datum/track
 	/// Readable name, used in the jukebox menu
 	var/song_name = "generic"
 	/// Filepath of the song
 	var/song_path = null
+	/// Two distinct Vorbis containers of the same audio, shared via the config catalog.
+	var/list/stream_files
+	/// Only the two requested resources can be pinned for this catalog entry.
+	VAR_PRIVATE/list/stream_resources
 	/// How long is the song in deciseconds
 	var/song_length = 0
 	/// How long is a beat of the song in decisconds
 	/// Used to determine time between effects when played
 	var/song_beat = 0
+
+/// Share the immutable RSC handle, never a mutable sound object. Retry on copy failure.
+/datum/track/proc/stream_resource(slot)
+	if(!stream_resources)
+		stream_resources = list(null, null)
+	if(!stream_resources[slot])
+		stream_resources[slot] = fcopy_rsc(stream_files[slot])
+	return stream_resources[slot] ? stream_resources[slot] : stream_files[slot]
 
 // Default track supplied for testing and also because it's a banger
 /datum/track/default

@@ -22,8 +22,7 @@
 	if(!isnull(active_song_sound) || isnull(selection))
 		return
 	var/area/juke_area = get_area(parent)
-	active_song_sound = sound(selection.song_path)
-	active_song_sound.channel = CHANNEL_JUKEBOX
+	active_song_sound = initial_song_sound()
 	active_song_sound.priority = 255
 	active_song_sound.falloff = 2
 	active_song_sound.volume = volume
