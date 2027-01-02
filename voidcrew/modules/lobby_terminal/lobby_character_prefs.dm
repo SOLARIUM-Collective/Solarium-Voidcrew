@@ -89,14 +89,26 @@
 	lobby_char_writes = 0
 	return out
 
+/// An absent slot has no save tree for read_preference() to write generated defaults into.
+/// Keep it empty until the first edit, then persist the entire look, including the generated name.
+/datum/preferences/proc/lobby_save_character(edited = TRUE)
+	if(isnull(savefile.get_entry("character[default_slot]")))
+		if(!edited)
+			return
+		for(var/datum/preference/preference as anything in get_preferences_in_priority_order())
+			if(preference.savefile_identifier == PREFERENCE_CHARACTER)
+				recently_updated_keys |= preference.type
+		tainted_character_profiles = TRUE
+	save_character()
+
 /**
  * switch_to_slot() without its unguarded character_preview_view.update_body() (tg's preview only
  * exists while tg's window is open). Saves the current slot first. FALSE for a slot out of range.
  */
-/datum/preferences/proc/lobby_switch_to_slot(new_slot, mob/user)
+/datum/preferences/proc/lobby_switch_to_slot(new_slot, mob/user, edited)
 	if(!isnum(new_slot) || new_slot != round(new_slot) || new_slot < 1 || new_slot > max_save_slots)
 		return FALSE
-	save_character()
+	lobby_save_character(edited)
 	if(!load_character(new_slot))
 		randomise_appearance_prefs()
 		save_character()

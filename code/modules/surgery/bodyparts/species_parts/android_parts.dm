@@ -5,6 +5,8 @@
  */
 
 /obj/item/bodypart/head/robot/android
+	// SOLARIUM EDIT: Allow hairstyles on android heads.
+	head_flags = parent_type::head_flags | HEAD_HAIR
 	change_exempt_flags = NONE
 
 /obj/item/bodypart/chest/robot/android

@@ -13,9 +13,10 @@ import { Affiliations } from './Affiliations';
 import { affiliationCatalog } from './affiliationCatalog';
 import { Fit } from './Fit';
 import { Hulls } from './Hulls';
+import { tabsEnd } from './Header';
 import { useBack } from './nav';
 import { SaveSlots } from './SaveSlots';
-import { Btn, Frame, GridContext, type NavProps, Put, RPut, TOP, useGrid } from './term';
+import { Btn, cut, Frame, GridContext, type NavProps, Put, TOP, useGrid } from './term';
 import type {
   CrewLine,
   Finish,
@@ -406,7 +407,7 @@ function Crumbs(props: { ctx: YardCtx; screen: YardScreen }) {
     seg.push(['СЧЁТ', null]);
   }
   // The tab names end near column 41; drop leading crumbs until the rest fits.
-  const room = cols - 1 - 42 - 12;
+  const room = cols - 1 - tabsEnd(cols) - 1 - 12;
   const width = () => seg.map((s) => s[0]).join(' / ').length;
   while (seg.length > 1 && width() > room) {
     seg.shift();
@@ -424,7 +425,7 @@ function Crumbs(props: { ctx: YardCtx; screen: YardScreen }) {
   out.push(
     <Key
       key="back"
-      x={x - 12}
+      x={x - (showCrumbs ? 12 : 9)}
       y={2}
       label="НАЗАД"
       cls="dim"
@@ -484,113 +485,70 @@ function Home(props: { ctx: YardCtx }) {
     ctx.set({ confirm: null });
     act('yard_requisition', { leave_crew: ctx.crewChange ? 1 : 0 });
   };
+  const newShipLabel = 'НОВЫЙ КОРАБЛЬ';
   const newShip = () => ctx.set({ screen: 'hulls', hull: null });
 
   const out: ReactNode[] = [];
-  let th = 5;
+  const lw = req && !narrow ? Math.floor(cols * 0.62) : cols;
+  const th = narrow && req ? 7 : 5;
   const y = TOP + 2;
-  if (narrow) {
-    // One box: NEW SHIP and the parts on account, the surplus hull below.
-    th = req ? 6 : 5;
-    out.push(
-      <Frame key="ns" x={0} y={TOP} w={cols} h={th} title="НОВЫЙ КОРАБЛЬ" />,
-      <Key
-        key="nsk"
-        x={3}
-        y={y}
-        label="НОВЫЙ КОРАБЛЬ"
-        cls="inv"
-        onClick={newShip}
-        auto={1}
-      />,
+  out.push(
+    <Frame key="ns" x={0} y={TOP} w={lw} h={th} title={newShipLabel} />,
+    <Key
+      key="nsk"
+      x={3}
+      y={y}
+      label={newShipLabel}
+      cls="inv"
+      onClick={newShip}
+      auto={1}
+    />,
+  );
+
+  // Keep balances clear of the key even when the account has large amounts.
+  const balances = (short: boolean) =>
+    PART_ORDER.map((k) => `${partLabel(k, short)} ${account[k] || 0}`).join(
+      short ? ' ' : '  ',
     );
-    const short = PART_ORDER.map(
-      (k) => `${partLabel(k, true)} ${account[k] || 0}`,
-    ).join('  ');
-    if (cols - 20 >= short.length) {
-      out.push(
-        <RPut key="nsp" x={cols - 3} y={y} cls="dim">
-          {short}
-        </RPut>,
-      );
+  const full = `ДЕТАЛИ  ${balances(false)}`;
+  const parts = narrow || full.length > lw - 6 ? balances(true) : full;
+  const inline = lw - 3 - parts.length >= 3 + newShipLabel.length + 4 + 2;
+  out.push(
+    <Put
+      key="parts"
+      x={inline ? lw - 3 - parts.length : 3}
+      y={inline ? y : y + 1.25}
+      cls="dim"
+      title={full}
+    >
+      {cut(parts, lw - 6)}
+    </Put>,
+  );
+
+  if (req) {
+    const rx = narrow ? 0 : lw + 1;
+    const rw = cols - rx;
+    const ry = narrow ? y + (inline ? 1.5 : 2.5) : y;
+    const requestLabel = confirmReq ? 'ПОДТВЕРДИТЬ' : 'РЕКВИЗИЦИЯ';
+    const requestRoom = rw - 6 - requestLabel.length - 4 - 1;
+    if (!narrow) {
+      out.push(<Frame key="rq" x={rx} y={TOP} w={rw} h={th} title="РЕКВИЗИЦИЯ" />);
     }
-    if (req) {
-      out.push(
-        <Put key="rl" x={3} y={y + 1} cls="amb">
-          {reqLine.slice(0, cols - 24)}
-        </Put>,
-        <Key
-          key="rk"
-          x={cols - 3}
-          y={y + 1}
-          right
-          label={confirmReq ? 'ПОДТВЕРДИТЬ' : 'РЕКВИЗИЦИЯ'}
-          cls="inva"
-          disabled={!ctx.open}
-          onClick={requisition}
-        />,
-      );
-    }
-  } else {
-    const lw = req ? Math.floor(cols * 0.62) : cols;
     out.push(
-      <Frame key="ns" x={0} y={TOP} w={lw} h={th} title="НОВЫЙ КОРАБЛЬ" />,
-      <Key
-        key="nsk"
-        x={3}
-        y={y}
-        label="НОВЫЙ КОРАБЛЬ"
-        cls="inv"
-        onClick={newShip}
-        auto={1}
-      />,
-    );
-    const segs = PART_ORDER.map((k) => [
-      partLabel(k),
-      String(account[k] || 0),
-    ]);
-    const partsW =
-      7 +
-      segs.reduce((a, [k, n]) => a + k.length + 1 + n.length, 0) +
-      3 * (segs.length - 1);
-    let x = lw - 3 - partsW;
-    out.push(
-      <Put key="pl" x={x} y={y} cls="dim">
-        ДЕТАЛИ
+      <Put key="rl" x={rx + 3} y={ry} cls="amb" title={reqLine}>
+        {cut(reqLine, requestRoom)}
       </Put>,
+      <Key
+        key="rk"
+        x={cols - 3}
+        y={ry}
+        right
+        label={requestLabel}
+        cls="inva"
+        disabled={!ctx.open}
+        onClick={requisition}
+      />,
     );
-    x += 7;
-    for (const [k, n] of segs) {
-      out.push(
-        <Put key={`pk${k}`} x={x} y={y} cls="dim">
-          {k}
-        </Put>,
-        <Put key={`pn${k}`} x={x + k.length + 1} y={y}>
-          {n}
-        </Put>,
-      );
-      x += k.length + 1 + n.length + 3;
-    }
-    if (req) {
-      const rx = lw + 1;
-      const rw = cols - lw - 1;
-      out.push(
-        <Frame key="rq" x={rx} y={TOP} w={rw} h={th} title="РЕКВИЗИЦИЯ" />,
-        <Put key="rl" x={rx + 3} y={y} cls="amb">
-          {reqLine.slice(0, Math.max(0, rw - 23))}
-        </Put>,
-        <Key
-          key="rk"
-          x={rx + rw - 3}
-          y={y}
-          right
-          label={confirmReq ? 'ПОДТВЕРДИТЬ' : 'РЕКВИЗИЦИЯ'}
-          cls="inva"
-          disabled={!ctx.open}
-          onClick={requisition}
-        />,
-      );
-    }
   }
 
   if (data.saves) {
@@ -712,7 +670,7 @@ export function YardTab(props: { home: number }) {
   return (
     <>
       {subfaction && <Btn x={1} y={TOP}
-        label={`${faction?.name} / ${subfaction.name} (${subfaction.prefix}) - CHANGE`.slice(0, cols - 6)}
+        label={`${faction?.name} / ${subfaction.name} (${subfaction.prefix}) - СМЕНИТЬ`.slice(0, cols - 6)}
         onClick={() => { chosenAffiliation = { faction: '', subfaction: '' }; setAffiliation(chosenAffiliation); set(HOME); }} />}
       {screen !== 'home' && <Crumbs ctx={ctx} screen={screen} />}
       {subfaction ? (

@@ -71,18 +71,23 @@ export function computeLayout(
     Math.min(paneW / (BEZEL.minWidth + extraW), paneH / BEZEL.baseHeight) * ratio,
   );
   const sDevice = Math.max(1, Math.min(Math.round(sCss * ratio), fitDevice));
-  const s = sDevice / ratio;
+  // Below 1x even the smallest pixel grid would clip the last tray buttons.
+  const s = Math.min(sDevice / ratio, paneW / (BEZEL.minWidth + extraW));
 
   const sx = BEZEL.screenSide * s;
   const sy = BEZEL.screenTop * s;
   const sw = Math.max(0, paneW - 2 * sx);
   const sh = Math.max(0, paneH - sy - BEZEL.screenBottom * s);
 
-  const fs = clamp(
+  let fs = clamp(
     Math.floor(sw / (Math.max(advance, 0.4) * 110)),
-    11,
+    12,
     24,
   );
+  // A wide but short pane still needs room for the editors and notice line.
+  while (fs > 11 && (NARROW_ROWS + 1) * Math.round(fs * 1.2) > sh) {
+    fs--;
+  }
   const cw = fs * advance;
   const ch = Math.round(fs * 1.2);
   const cols = Math.max(20, Math.floor((sw - 2 * cw) / cw));

@@ -91,5 +91,19 @@ jobs:
 
       - name: Компиляция
         run: |
-          source $HOME/BYOND/byond/bin/byondsetup
+          source "$HOME/BYOND/byond/bin/byondsetup"
+          dm=$(command -v DreamMaker)
+          deps=$(LC_ALL=C ldd "$dm")
+          printf '%s\n' "$deps"
+          # BYOND is 32-bit. Only add i386 packages if its loader reports missing libcurl.
+          if grep -Eq '^[[:space:]]*libcurl\.so\.4 => not found[[:space:]]*$' <<< "$deps"; then
+            sudo dpkg --add-architecture i386
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libcurl4t64:i386
+            ldd "$dm"
+          fi
+          # Juke captures both streams and checks the banner, not the no-argument exit code.
+          probe_status=0
+          "$dm" || probe_status=$?
+          echo "DreamMaker version probe exited with $probe_status"
           tools/build/build.sh --ci dm -DCIBUILDING -DCITESTING -DALL_MAPS

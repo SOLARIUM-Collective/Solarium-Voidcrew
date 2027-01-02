@@ -139,7 +139,7 @@
         "ID": "job_2",
         "Name": "Plauge Master",
         "Outfit": "/datum/outfit/job/workshop_bogatyr_job_2",
-        "BaseOutfit": "/datum/outfit/centcom/ert/marine/medic",
+        "BaseOutfit": "/datum/outfit/job/paramedic",
         "Category": "Medical",
         "Slots": 1,
         "Officer": false,

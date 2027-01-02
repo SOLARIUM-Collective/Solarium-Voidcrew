@@ -10,11 +10,14 @@ export BYOND_MINOR=1687
 export BYOND_LINUX_SHA256=8f43564407bb3117827f6727a6192ecaffa3538af76742b2fcd083f1cccf4d8a
 export BYOND_WINDOWS_SHA256=6a69818d8216e089d5c16506659a8883d8ccf06a673a2dd9f7c0777e81bcd9a4
 
-#rust_g git tag
+# rust-g source tag and expected get_version() result (Docker and Linux TGS).
 export RUST_G_VERSION=7.0.0
 export RUST_G_COMMIT=7ba42e2cb84c0fe28862b830d95fa095933f86f4
-export RUST_G_LINUX_SHA256=380bfd23e56f8574bca25760866c77f6e5040a4ca3107a6587a5dafae21caccf
 export RUST_G_RUST_VERSION=1.93.1
+# Upstream release.yml packages master builds. The 7.0.0 binaries report
+# 6.2.0. The 7.1.0 binaries report 7.0.0. Verify both platforms on upgrades.
+export RUST_G_BINARY_RELEASE=7.1.0
+export RUST_G_LINUX_SHA256=af4bd8796db635c0684976b73f68dfe3252e0b7e2bc336d516cba1e19bf4ce5b
 
 # node version
 export NODE_VERSION_LTS=22.11.0

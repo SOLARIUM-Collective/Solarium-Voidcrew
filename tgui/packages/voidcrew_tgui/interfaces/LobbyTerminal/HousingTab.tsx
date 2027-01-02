@@ -49,7 +49,7 @@ export function HousingTab() {
   const right = cols - 4;
   // The mockup's columns on a wide screen; tighter on a narrow one, with the keys on a second line.
   const colA = narrow ? Math.min(22, Math.floor(cols * 0.42)) : 30;
-  const colR = narrow ? colA + 9 : 44;
+  const colR = narrow ? colA + 13 : 44;
   const nameW = colA - 5;
   const step = narrow ? 4 : 3;
   const perPage = Math.max(1, Math.floor((bottom - 1 - (hy + 2)) / step));

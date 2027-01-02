@@ -238,6 +238,9 @@ export function NavProvider(props: ProviderProps) {
       focusHow.current = how;
       setFocused(id);
       const item = id ? items.get(id) : undefined;
+      if (how === 'key') {
+        item?.el()?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
       lastBox.current = boxOf(item) || lastBox.current;
       if ((how === 'key' || how === 'mouse') && id) {
         playSound('move');
@@ -548,11 +551,11 @@ export function useBack(fn: (() => void) | null) {
 /** The lit-focus look added to whatever is focused (an outline glow in the item's colour). */
 export const NAV_CSS = `
 .lt-tui .lt-foc { outline: 2px solid currentColor; outline-offset: 1px;
-  box-shadow: 0 0 10px rgba(126,255,191,.55); }
+  box-shadow: 0 0 10px rgba(var(--lt-rgb),.55); }
 .lt-tui .lt-foc.inv, .lt-tui .lt-foc.inva { outline-color: var(--lt-ph); }
 .lt-tui .lt-foc.inva { outline-color: var(--lt-amb); }
 .lt-tui .lt-hitfoc { outline: 2px solid var(--lt-ph); outline-offset: -1px;
-  box-shadow: 0 0 10px rgba(126,255,191,.45), inset 0 0 8px rgba(126,255,191,.25); }
+  box-shadow: 0 0 10px rgba(var(--lt-rgb),.45), inset 0 0 8px rgba(var(--lt-rgb),.25); }
 .lt-tui .lt-fieldfoc { outline: 2px solid var(--lt-amb); outline-offset: 1px;
   box-shadow: 0 0 10px rgba(255,196,31,.45); }
 `;

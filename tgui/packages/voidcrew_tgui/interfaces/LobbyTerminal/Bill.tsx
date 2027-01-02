@@ -63,7 +63,7 @@ export function Bill(props: {
       <Put key="cl" x={3} y={y} cls="dim">
         ЭКИПАЖ
       </Put>,
-      <Put key="cv" x={9} y={y}>
+      <Put key="cv" x={10} y={y}>
         {String(crewN)}
       </Put>,
     );
@@ -153,7 +153,7 @@ export function Bill(props: {
   out.push(<Rule key="br" x={x + 1} y={tableTop} w={w - 2} />);
   const inner = w - 6;
   const longLabels = inner >= 11 + 4 * 8;
-  const rowLabelW = longLabels ? 11 : 6;
+  const rowLabelW = longLabels ? 11 : 8;
   const colW = Math.max(4, Math.min(9, Math.floor((inner - rowLabelW) / 4)));
   const colX = (j: number) => x + 3 + rowLabelW + j * colW;
   const cell = (n: number) => lpad(cut(String(n), colW - 1), colW - 1);

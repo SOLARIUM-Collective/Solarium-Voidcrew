@@ -350,6 +350,10 @@ GLOBAL_VAR_INIT(lobby_char_forge_serial, 0)
 	var/datum/job/job = (category in GLOB.job_categories) ? lobby_char_dress_job(category) : null
 	var/mob/living/carbon/human/dummy/mannequin = generate_or_wait_for_human_dummy(LOBBY_CHAR_DUMMY)
 	GLOB.lobby_char_rendering = TRUE
+	// Removing prosthetic quirks restores the old limbs. Do this before the
+	// next character gets its species, markings and prostheses.
+	if(SSquirks?.initialized)
+		mannequin.cleanse_quirk_datums()
 	prefs.apply_prefs_to(mannequin, TRUE)
 #if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
 	mannequin.set_genital_preview_arousal(category == "naked_aroused")
@@ -371,7 +375,6 @@ GLOBAL_VAR_INIT(lobby_char_forge_serial, 0)
 		mannequin.job = job.title
 		mannequin.dress_up_as_job(job, visual_only = TRUE, player_client = player, consistent = TRUE)
 	if(SSquirks?.initialized)
-		mannequin.cleanse_quirk_datums()
 		for(var/quirk_name in prefs.all_quirks)
 			var/datum/quirk/quirk_type = SSquirks.quirks[quirk_name]
 			if(quirk_type && (initial(quirk_type.quirk_flags) & QUIRK_CHANGES_APPEARANCE))

@@ -140,6 +140,8 @@
 	var/npc_damage_taken_applied = 1
 	/// Weakrefs to limbs and organs that came off it, cleaned up with its corpse
 	var/list/datum/weakref/npc_remains
+	/// Set before parent destruction detaches the mind and observers.
+	var/tmp/npc_discarding_limb_icons = FALSE
 
 /mob/living/carbon/human/npc/Initialize(mapload, datum/human_npc_order/order)
 	. = ..()
@@ -166,7 +168,16 @@
 	if(ispath(npc_combat_sense, /datum/npc_combat_sense))
 		AddComponent(/datum/component/npc_combat_sense, npc_combat_sense)
 
+/mob/living/carbon/human/npc/update_body_parts(update_limb_data)
+	// Clothes come off after the body is hidden and its signal listeners are gone.
+	if(npc_discarding_limb_icons && !update_limb_data && QDESTROYING(src) && invisibility == INVISIBILITY_ABSTRACT && !length(_listen_lookup))
+		return
+	return ..()
+
 /mob/living/carbon/human/npc/Destroy()
+	npc_discarding_limb_icons = QDESTROYING(src) && stat != DEAD && isturf(loc) \
+		&& !client && !ckey && !mind && !mock_client && !persistent_client \
+		&& !length(observers) && !HAS_TRAIT(src, TRAIT_MISSION_FIELD_MOB)
 	SShuman_npcs?.forget_corpse(src)
 	SShuman_npcs?.leavers -= src
 	npc_remains = null

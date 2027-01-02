@@ -230,6 +230,9 @@ Temporary Items
 # Ignore custom music and title screens (amend as appropriate)
 /config/jukebox_music/sounds/*
 !/config/jukebox_music/sounds/exclude
+/config/jukebox_music/streams/
+/config/jukebox_music/.pair-build-*/
+/tools/jukebox/pair/
 /config/title_music/sounds/*
 !/config/title_music/sounds/exclude
 /config/title_screens/images/*

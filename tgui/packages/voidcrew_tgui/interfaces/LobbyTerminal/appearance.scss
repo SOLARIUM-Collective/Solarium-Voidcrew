@@ -11,10 +11,10 @@
   input, select, textarea {
     font: inherit;
     color: inherit;
-    background: var(--lt-bg, #07130f);
+    background: var(--lt-bg);
     border: 1px solid currentColor;
     max-width: 100%;
-    accent-color: #75e2b0;
+    accent-color: var(--lt-accent);
   }
   select, textarea, input[type='number'] { width: 100%; }
   textarea { min-height: 4em; resize: vertical; }
@@ -27,7 +27,7 @@
     border: 1px solid currentColor;
     cursor: pointer;
   }
-  nav button[aria-pressed='true'] { color: #07130f; background: #75e2b0; }
+  nav button[aria-pressed='true'] { color: var(--lt-bg); background: var(--lt-accent); }
   nav button + button { border-left: 0; }
   .lt-anatomy-nav button { flex: 0 0 calc(100% / 3); }
   .lt-appearance-fields { overflow-y: auto; }
@@ -36,7 +36,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 1em;
     padding: .35em .2em;
-    border-bottom: 1px solid #234c3e;
+    border-bottom: 1px solid var(--lt-rule);
     align-items: center;
     overflow-wrap: anywhere;
   }
@@ -45,7 +45,7 @@
 
 .lt-hair-picker button {
   border: 1px solid currentColor;
-  background: var(--lt-bg, #07130f);
+  background: var(--lt-bg);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -57,7 +57,7 @@
   .lt-hair-title { flex: none; margin-bottom: .5em; }
   overflow: hidden;
   border: 1px solid currentColor;
-  background: var(--lt-bg, #07130f);
+  background: var(--lt-bg);
   padding: .5em;
 
   .lt-hair-toolbar {
@@ -88,10 +88,10 @@
     padding: .2em;
     overflow-wrap: anywhere;
   }
-  .lt-hair-grid button:hover { background: #193d31; }
+  .lt-hair-grid button:hover { background: var(--lt-hover); }
   .lt-hair-grid button[aria-pressed='true'] {
-    background: #75e2b0;
-    color: #07130f;
+    background: var(--lt-accent);
+    color: var(--lt-bg);
   }
   .preferences32x32 {
     display: block;
@@ -101,7 +101,7 @@
   }
 }
 
-.lt-dress-select {
+.lt-preview-select {
   position: absolute;
   z-index: 5;
   box-sizing: border-box;
@@ -111,6 +111,7 @@
   background: var(--lt-bg);
   font: inherit;
   text-align: center;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 

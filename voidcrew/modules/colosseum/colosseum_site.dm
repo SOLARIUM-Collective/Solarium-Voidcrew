@@ -58,14 +58,7 @@ GLOBAL_DATUM(colosseum_site, /obj/structure/overmap/colosseum)
 	if((placement.y + height) - 1 > world.maxy)
 		return FALSE
 
-	// clear the border from active atmos processing, as load() does
-	var/list/to_rebuild = SSair.adjacent_rebuild
-	for(var/turf/border_turf as anything in CORNER_BLOCK_OFFSET(placement, width + 2, height + 2, -1, -1))
-		SSair.remove_from_active(border_turf)
-		to_rebuild -= border_turf
-		for(var/turf/sub_turf as anything in border_turf.atmos_adjacent_turfs)
-			sub_turf.atmos_adjacent_turfs?.Remove(border_turf)
-		border_turf.atmos_adjacent_turfs?.Cut()
+	clear_template_atmos(placement, width, height)
 
 	var/datum/parsed_map/parsed = new(file(mappath))
 	if(!parsed.load(

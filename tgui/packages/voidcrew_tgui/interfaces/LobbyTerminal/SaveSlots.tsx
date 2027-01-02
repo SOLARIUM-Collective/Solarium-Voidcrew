@@ -118,7 +118,9 @@ function Card(props: {
   // Short cards drop the blank row under the stats.
   const statRows = hasStats ? (h < 15 ? 1 : 2) : 1;
   const fixed = 4 + nameRows + 1 + statRows + foot;
-  const prH = Math.max(2, Math.min(11, h - fixed - Math.min(4, lines.length)));
+  const prH = sv.plan
+    ? Math.max(2, Math.min(11, h - fixed - Math.min(4, lines.length)))
+    : 0;
   if (sv.plan) {
     out.push(
       <PlanPic
@@ -151,23 +153,24 @@ function Card(props: {
     </Put>,
   );
   if (hasStats) {
+    const crewX =
+      sv.mass === undefined ? ix : ix + iw - 7 - String(sv.crew ?? '').length;
     if (sv.mass !== undefined) {
       out.push(
         <Put key="ml" x={ix} y={yy} cls="dim">
           МАССА
         </Put>,
-        <Put key="mv" x={ix + 5} y={yy} cls={denied ? 'dim' : ''}>
-          {cut(`${thousands(sv.mass)} t`, sv.crew !== undefined ? 10 : iw - 5)}
+        <Put key="mv" x={ix + 6} y={yy} cls={denied ? 'dim' : ''}>
+          {cut(`${thousands(sv.mass)} t`, sv.crew !== undefined ? crewX - ix - 7 : iw - 6)}
         </Put>,
       );
     }
     if (sv.crew !== undefined) {
-      const cx = sv.mass !== undefined ? ix + 16 : ix;
       out.push(
-        <Put key="cl" x={cx} y={yy} cls="dim">
+        <Put key="cl" x={crewX} y={yy} cls="dim">
           ЭКИПАЖ
         </Put>,
-        <Put key="cv" x={cx + 5} y={yy} cls={denied ? 'dim' : ''}>
+        <Put key="cv" x={crewX + 7} y={yy} cls={denied ? 'dim' : ''}>
           {String(sv.crew)}
         </Put>,
       );
@@ -191,7 +194,7 @@ function Card(props: {
         frac={0.35}
       />,
       <Put key={`l${i}`} x={ix + 2} y={yy} cls={denied ? 'faint' : 'dim'}>
-        {pad(label, iw - 8)}
+        {pad(label, count ? iw - 8 : iw - 2)}
       </Put>,
     );
     if (count) {
@@ -261,10 +264,14 @@ function SaveList(props: Props) {
   const { saves, x, y, w, h, ctx } = props;
   const load = useLoad(ctx);
   const out: ReactNode[] = [];
-  let yy = y + 2;
-  const keyW = 12;
+  const leaving = ctx.crewChange && ctx.view.confirm?.startsWith('load');
+  const room = h - 2 - (leaving ? 1 : 0);
+  const spaced = room > saves.length * 3;
+  const compact = room < saves.length * 2;
+  let yy = y + (spaced ? 2 : 1);
+  const keyW = '[ ПОДТВЕРДИТЬ ]'.length;
   saves.forEach((sv, i) => {
-    if (yy > y + h - 2) {
+    if (yy > y + room) {
       return;
     }
     const n = sv?.slot || i + 1;
@@ -279,19 +286,25 @@ function SaveList(props: Props) {
           ПУСТО
         </Put>,
       );
-      yy += 2;
+      yy += spaced ? 2 : 1;
       return;
     }
     const nameW = Math.max(4, w - 6 - keyW - 4);
     out.push(
-      <Put key={`n${i}`} x={x + 6} y={yy} cls={sv.denial ? 'dim' : ''}>
+      <Put key={`n${i}`} x={x + 6} y={yy} cls={sv.denial ? 'dim' : ''} title={sv.class}>
         {pad(sv.name.toUpperCase(), nameW)}
       </Put>,
     );
     if (sv.denial) {
       out.push(
-        <Put key={`d${i}`} x={x + 6} y={yy + 1} cls="amb">
-          {pad(sv.denial, w - 9)}
+        <Put
+          key={`d${i}`}
+          x={compact ? x + w - keyW - 3 : x + 6}
+          y={compact ? yy : yy + 1}
+          cls="amb"
+          title={sv.denial}
+        >
+          {pad(sv.denial, compact ? keyW : w - 9)}
         </Put>,
       );
     } else if (sv.locked) {
@@ -302,10 +315,14 @@ function SaveList(props: Props) {
       );
     } else {
       const confirming = ctx.view.confirm === `load${sv.slot}`;
+      if (!compact) {
+        out.push(
+          <Put key={`c${i}`} x={x + 6} y={yy + 1} cls="dim">
+            {pad(sv.class, w - 9)}
+          </Put>,
+        );
+      }
       out.push(
-        <Put key={`c${i}`} x={x + 6} y={yy + 1} cls="dim">
-          {pad(sv.class, w - 9)}
-        </Put>,
         <Key
           key={`k${i}`}
           x={x + w - 3}
@@ -318,9 +335,9 @@ function SaveList(props: Props) {
         />,
       );
     }
-    yy += 3;
+    yy += spaced ? 3 : compact ? 1 : 2;
   });
-  if (ctx.crewChange && ctx.view.confirm?.startsWith('load')) {
+  if (leaving && ctx.crewChange) {
     out.push(
       <Put key="lv" x={x + 3} y={y + h - 2} cls="amb">
         {pad(`УХОДИТ ${ctx.crewChange.toUpperCase()}`, w - 6)}

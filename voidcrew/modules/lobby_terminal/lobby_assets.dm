@@ -10,12 +10,9 @@
 /datum/asset/simple/namespaced/lobby_terminal/register()
 	var/art_dir = "voidcrew/modules/lobby_terminal/html/"
 	assets = list()
-	if(fexists("interface/fonts/VCR_OSD_Mono.ttf"))
-		assets["VCR_OSD_Mono.ttf"] = "interface/fonts/VCR_OSD_Mono.ttf"
-	// VCR OSD Mono clone with Latin + Cyrillic (CC BY 3.0). Kept in the modular
-	// terminal asset directory so upstream interface fonts stay untouched.
-	if(fexists("[art_dir]VCRMonoCyr.otf"))
-		assets["VCRMonoCyr.otf"] = "[art_dir]VCRMonoCyr.otf"
+	// JetBrains Mono Medium v2.304 (SIL OFL 1.1), shared by the grid and bezel.
+	if(fexists("[art_dir]JetBrainsMono-Medium.woff2"))
+		assets["JetBrainsMono-Medium.woff2"] = "[art_dir]JetBrainsMono-Medium.woff2"
 	var/list/art = list("frame_9slice.png", "strip_top.png", "deck.png", "grille.png", "tray.png", "lamp_ready.png", "lamp_notready.png", "lamp_off.png", "char_floor.png")
 	for(var/key in list("join", "ready", "notready", "observe", "character"))
 		for(var/key_state in list("idle", "hover", "pressed", "disabled"))

@@ -153,6 +153,7 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/door/airlock/grunge{
+	dir = 4;
 	name = "REALLY Dirty Ass Door"
 	},
 /turf/open/floor/mineral/plastitanium,
@@ -170,6 +171,7 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/door/airlock/grunge{
+	dir = 4;
 	name = "Dirty Ass Door"
 	},
 /turf/open/floor/holofloor/hyperspace,
@@ -487,6 +489,7 @@
 /obj/machinery/atmospherics/pipe/smart/manifold4w/supply/hidden/layer4,
 /obj/machinery/atmospherics/pipe/smart/manifold4w/scrubbers/hidden/layer2,
 /obj/machinery/door/airlock/grunge{
+	dir = 4;
 	name = "Dirty Ass Door"
 	},
 /turf/open/floor/light/colour_cycle,

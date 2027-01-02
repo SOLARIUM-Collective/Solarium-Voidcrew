@@ -119,6 +119,16 @@
 
 	register_context()
 
+// VOIDCREW EDIT START: A template collects atmos machines before the cell creates
+// its connector. Retry a missed pipe once the adjacent tiles have initialized,
+// before the template builds the pipenet from the pipe's side.
+/obj/machinery/cryo_cell/post_machine_initialize()
+	. = ..()
+	var/obj/machinery/atmospherics/components/unary/connector = internal_connector?.gas_connector
+	if(!QDELETED(connector) && !connector.nodes[1])
+		connector.atmos_init()
+// VOIDCREW EDIT END
+
 /obj/machinery/cryo_cell/Destroy()
 	on = FALSE
 

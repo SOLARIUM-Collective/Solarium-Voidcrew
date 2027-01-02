@@ -107,6 +107,11 @@ GLOBAL_DATUM_INIT(lobby_terminal_state, /datum/ui_state/lobby_terminal, new)
 /datum/lobby_terminal/ui_data(mob/user)
 	var/list/data = list()
 	shell_data(user, data)
+	// Preferences can change while the player has the terminal open.
+	var/datum/preferences/prefs = user.client?.prefs
+	data["lobby_theme"] = prefs?.read_preference(/datum/preference/choiced/lobby_theme)
+	if(data["lobby_theme"] == "custom")
+		data["lobby_custom_color"] = prefs.read_preference(/datum/preference/color/lobby_custom_color)
 	data["saves"] = saved_ships_data()
 	merge_section(data, crews_data(user))
 	merge_section(data, yard_data(user))
