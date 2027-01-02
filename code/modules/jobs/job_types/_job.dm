@@ -225,7 +225,8 @@
 
 /mob/living/carbon/human/dress_up_as_job(datum/job/equipping, visual_only = FALSE, client/player_client, consistent = FALSE)
 	dna.species.pre_equip_species_outfit(equipping, src, visual_only)
-	equip_outfit_and_loadout(equipping.get_outfit(consistent), player_client?.prefs, visual_only)
+	// SOLARIUM EDIT: ship titles can differ from the underlying job.
+	equip_outfit_and_loadout(equipping.get_outfit(consistent), player_client?.prefs, visual_only, equipping)
 
 /datum/job/proc/announce_head(mob/living/carbon/human/human, channels) //tells the given channel that the given mob is the new department head. See communications.dm for valid channels.
 	if(human)
@@ -514,6 +515,13 @@
 		spawn_instance = new spawn_type(ship_role == "cyborg" ? get_turf(spawn_point) : player_client.mob.loc) // VOIDCREW EDIT: cryo spawns ship cyborg roles at the reserved hull spawn point.
 		spawn_point.JoinPlayerHere(spawn_instance, TRUE)
 	spawn_instance.apply_prefs_job(player_client, src)
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	if(ishuman(spawn_instance))
+		var/mob/living/carbon/human/human = spawn_instance
+		human.equip_preference_underwear()
+#endif
+// SOLARIUM EDIT END
 	if(!player_client)
 		qdel(spawn_instance)
 		return // Disconnected while checking for the appearance ban.

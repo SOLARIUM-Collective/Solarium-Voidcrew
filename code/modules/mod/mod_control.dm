@@ -21,6 +21,9 @@
 		/datum/action/item_action/mod/activate,
 		/datum/action/item_action/mod/panel,
 		/datum/action/item_action/mod/module,
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+		/datum/action/item_action/mod/sprite_accessories, // SOLARIUM EDIT: wearer hardlight controls
+#endif
 		/datum/action/item_action/mod/deploy/ai,
 		/datum/action/item_action/mod/activate/ai,
 		/datum/action/item_action/mod/panel/ai,

@@ -509,11 +509,20 @@ GLOBAL_LIST_EMPTY(features_by_species)
 				species_human.overlays_standing[EYES_LAYER] = eye_organ.generate_body_overlay(species_human)
 				species_human.apply_overlay(EYES_LAYER)
 
+	var/list/standing = list()
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	if(species_human.wrists && !(species_human.check_obscured_slots() & ITEM_SLOT_GLOVES))
+		standing += species_human.wrists.build_worn_icon(default_layer = GLOVES_LAYER, default_icon_file = species_human.wrists.worn_icon)
+#endif
+// SOLARIUM EDIT END
 	if(HAS_TRAIT(species_human, TRAIT_NO_UNDERWEAR))
+		if(length(standing))
+			species_human.overlays_standing[BODY_LAYER] = standing
+			species_human.apply_overlay(BODY_LAYER)
 		return
 
 	// Underwear, Undershirts & Socks
-	var/list/standing = list()
 	if(species_human.underwear)
 		var/datum/sprite_accessory/underwear/underwear = SSaccessories.underwear_list[species_human.underwear]
 		var/mutable_appearance/underwear_overlay
@@ -526,6 +535,11 @@ GLOBAL_LIST_EMPTY(features_by_species)
 				underwear_overlay.color = species_human.underwear_color
 			standing += underwear_overlay
 
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	species_human.add_extra_overlays(standing)
+#endif
+// SOLARIUM EDIT END
 	if(species_human.undershirt)
 		var/datum/sprite_accessory/undershirt/undershirt = SSaccessories.undershirt_list[species_human.undershirt]
 		if(undershirt)
@@ -643,6 +657,12 @@ GLOBAL_LIST_EMPTY(features_by_species)
 
 	// this check prevents us from equipping something to a slot it doesn't support, WITH the exceptions of storage slots (pockets, suit storage, and backpacks)
 	// we don't require having those slots defined in the item's slot_flags, so we'll rely on their own checks further down
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	if(slot & SOLARIUM_EXTRA_SLOTS)
+		return H.can_wear_extra(I, slot) && equip_delay_self_check(I, H, bypass_equip_delay_self)
+#endif
+// SOLARIUM EDIT END
 	if(!(I.slot_flags & slot))
 		var/excused = FALSE
 		// Anything that's small or smaller can fit into a pocket by default

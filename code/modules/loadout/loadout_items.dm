@@ -314,6 +314,11 @@ GLOBAL_LIST_INIT(all_loadout_categories, init_loadout_categories())
 
 	// Mothblocks is hellbent on recolorable and reskinnable being only tooltips for items for visual clarity, so ask her before changing these
 	var/list/displayed_text = list()
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	// SOLARIUM EDIT: show ship job requirements in both loadout menus.
+	if(solarium_jobs || solarium_excluded_jobs)
+		displayed_text[FA_ICON_ID_BADGE] = solarium_role_hint()
+#endif
 	if(can_be_greyscale)
 		displayed_text[FA_ICON_PALETTE] = "Recolorable"
 

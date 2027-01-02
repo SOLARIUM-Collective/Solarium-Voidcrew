@@ -57,6 +57,12 @@
 	var/obj/item/food/clothing/moth_snack
 
 /obj/item/clothing/Initialize(mapload)
+	// SOLARIUM EDIT START: fitted clothing must allow digitigrade legs before equip.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	if(solarium_digitigrade_sheet(type))
+		supports_variations_flags |= CLOTHING_DIGITIGRADE_VARIATION
+#endif
+	// SOLARIUM EDIT END
 	if(clothing_flags & VOICEBOX_TOGGLABLE)
 		actions_types += list(/datum/action/item_action/toggle_voice_box)
 	. = ..()

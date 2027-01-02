@@ -1,13 +1,7 @@
-/**
- * KIT (CHARACTER-PLAN 2.8): tg's loadout categories and items, char_kit. A packed item
- * shows its options under it: one ColorEntry per GAGS colour slot (char_kit_color), a
- * STYLE cycler for reskins (char_kit_skin) and a NAME field where tg allows renaming
- * (char_kit_name). Nothing here has a price. Owner: C4.
- *
- * Box: x and w are the editor frame's outer columns, y the row under its top line,
- * y + h - 1 its bottom line.
- */
-import { useEffect, useState } from 'react';
+// SOLARIUM EDIT: keep the loadout grid open while editing the selected item.
+import { DmIcon } from 'tgui-core/components';
+import './appearance.scss';
+import { useEffect, useRef, useState } from 'react';
 import { useBackend } from 'tgui/backend';
 import type {
   LoadoutCategory,
@@ -24,7 +18,6 @@ import {
   Hit,
   Put,
   pad,
-  Swatch,
   useGrid,
 } from './term';
 import {
@@ -39,8 +32,8 @@ type Kit = Record<string, CharKitItem>;
 
 /** Category column width. */
 const CAT_W = 13;
-/** PACKED box width on wide screens. */
-const PACK_W = 30;
+/** Reserve two thumbnail/remove pairs even at small terminal font sizes. */
+const PACK_W = 18;
 /** Label column of the option rows under a packed item. */
 const OPT_W = 9;
 /** Names the server takes for a kit item (empty clears). */
@@ -72,24 +65,25 @@ function unescapeName(text: string): string {
     .replace(/&amp;/g, '&');
 }
 
-/** One drawn line of the item list. */
 type Line =
-  | { kind: 'group'; text: string }
-  | { kind: 'item'; item: LoadoutItem }
-  | { kind: 'color'; item: LoadoutItem; slot: number; slots: number }
-  | { kind: 'skin'; item: LoadoutItem }
-  | { kind: 'name'; item: LoadoutItem }
-  | { kind: 'gap' };
+  | { kind: 'color'; slot: number; slots: number }
+  | { kind: 'skin' }
+  | { kind: 'name' };
 
 export function KitEditor(props: CellBox) {
   const { x, y, w, h } = props;
   const { act, data } = useBackend<LobbyData>();
-  const { narrow } = useGrid();
+  const { narrow, cw, ch } = useGrid();
   const catalog = usePrefsCatalog();
   const char = data.char;
   const kitColors = data.char_static?.kit_colors || {};
   const [cat, setCat] = useState(0);
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [focus, setFocus] = useState('');
+  const activeTile = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    activeTile.current?.scrollIntoView({ block: 'nearest' });
+  }, [focus, cat, search]);
   // Local copy after a click, dropped on the next push (a refused edit pushes too).
   const [local, setLocal] = useState<Kit | null>(null);
   useEffect(() => setLocal(null), [char]);
@@ -128,79 +122,43 @@ export function KitEditor(props: CellBox) {
   };
 
   const wide = !narrow && w >= 70;
-  const packW = wide ? PACK_W : 0;
+  const packW = wide ? Math.max(PACK_W, Math.ceil(168 / cw) + 2) : 0;
   const ix = x + CAT_W + 3;
   const iw = w - CAT_W - 5 - packW;
   const top = y + 1;
   const bottom = y + h - 3;
   const catStep = h - 2 >= tabs.length * 2 ? 2 : 1;
 
-  // ---- the item lines of this category ----
-  const multiGroup =
-    new Set(tab.contents.map((it) => it.group || tab.name)).size > 1;
-  // Items grouped as tg's menu groups them, groups in order of first appearance.
-  const groupOrder: string[] = [];
-  for (const it of tab.contents) {
-    const g = it.group || tab.name;
-    if (!groupOrder.includes(g)) {
-      groupOrder.push(g);
-    }
-  }
-  const items = [...tab.contents].sort(
-    (a, b) =>
-      groupOrder.indexOf(a.group || tab.name) -
-      groupOrder.indexOf(b.group || tab.name),
+  const query = search.trim().toLocaleLowerCase();
+  const visible = tab.contents.filter((it) =>
+    [it.name, it.group].some((text) => text?.toLocaleLowerCase().includes(query)),
   );
-  const blocksOf: Line[][] = [];
-  let group: string | null = null;
-  for (const item of items) {
-    const block: Line[] = [];
-    const g = item.group || tab.name;
-    if (multiGroup && g !== group) {
-      block.push({ kind: 'group', text: g });
+  const selected = tab.contents.filter((it) => it.path in kit);
+  const item = selected.find((it) => it.path === focus) || selected[0];
+  const lines: Line[] = [];
+  if (item) {
+    const slots = kitColors[item.path] || 0;
+    for (let slot = 0; slot < slots; slot++) {
+      lines.push({ kind: 'color', slot, slots });
     }
-    group = g;
-    block.push({ kind: 'item', item });
-    if (item.path in kit) {
-      const slots = kitColors[item.path] || 0;
-      for (let s = 0; s < slots; s++) {
-        block.push({ kind: 'color', item, slot: s, slots });
-      }
-      if (item.reskins?.length) {
-        block.push({ kind: 'skin', item });
-      }
-      if (item.buttons?.some((b) => b.act_key === 'set_name')) {
-        block.push({ kind: 'name', item });
-      }
-    }
-    blocksOf.push(block);
-  }
-  // Double spacing when the whole category fits that way, as the mockup.
-  const room = bottom - top + 1;
-  const total = blocksOf.reduce((n, b) => n + b.length, 0);
-  const spaced = total + blocksOf.length - 1 <= room;
-  // Pages hold whole items.
-  const pages: Line[][] = [[]];
-  for (const block of blocksOf) {
-    const cur = pages[pages.length - 1];
-    const need = block.length + (spaced && cur.length ? 1 : 0);
-    if (cur.length && cur.length + need > room - 1) {
-      // A page that opens mid-group repeats the group's name.
-      const g = block[0].kind === 'item' && block[0].item.group;
-      const head: Line[] =
-        multiGroup && block[0].kind !== 'group'
-          ? [{ kind: 'group', text: g || tab.name }]
-          : [];
-      pages.push([...head, ...block]);
-    } else {
-      if (spaced && cur.length) {
-        cur.push({ kind: 'gap' });
-      }
-      cur.push(...block);
+    if (item.reskins?.length) lines.push({ kind: 'skin' });
+    if (item.buttons?.some((b) => b.act_key === 'set_name')) {
+      lines.push({ kind: 'name' });
     }
   }
-  const pg = Math.min(pages.length, page);
-  const lines = pages[pg - 1];
+  const choose = (it: LoadoutItem) => {
+    setFocus(it.path);
+    toggle(it);
+  };
+  const step = (direction: number) => {
+    const index = visible.indexOf(item);
+    const next = index < 0
+      ? (direction > 0 ? 0 : visible.length - 1)
+      : (index + direction + visible.length) % visible.length;
+    const target = visible[next];
+    if (target.path in kit) setFocus(target.path);
+    else choose(target);
+  };
   const recent = fileColors(
     char.prefs,
     Object.keys(kit).flatMap((p) => slotColors(kit[p], kitColors[p] || 0)),
@@ -222,45 +180,73 @@ export function KitEditor(props: CellBox) {
             cur={i === ci}
             onClick={() => {
               setCat(i);
-              setPage(1);
+              setSearch('');
+              setFocus('');
             }}
           />
         );
       })}
+      <section
+        className="lt-appearance lt-hair-picker lt-kit-picker"
+        data-appearance-controls=""
+        aria-label="Снаряжение"
+        style={{
+          left: ix * cw,
+          top: top * ch,
+          width: iw * cw,
+          height: (bottom - top + 1 - lines.length) * ch,
+        }}
+      >
+        <div className="lt-hair-toolbar">
+          <input
+            type="search"
+            aria-label="Поиск снаряжения"
+            placeholder="Поиск по названию"
+            value={search}
+            onChange={(event) => setSearch(event.currentTarget.value)}
+          />
+          <button type="button" aria-label="Предыдущий предмет" disabled={!visible.length} onClick={() => step(-1)}>‹</button>
+          <button type="button" aria-label="Следующий предмет" disabled={!visible.length} onClick={() => step(1)}>›</button>
+        </div>
+        <div className="lt-hair-grid" key={tab.name + query}>
+          {visible.map((it) => {
+            return (
+              <button
+                key={it.path}
+                ref={it.path === focus ? activeTile : undefined}
+                type="button"
+                title={[it.group, it.name, ...(it.information || []).map((info) => info.tooltip)].filter(Boolean).join(' · ')}
+                aria-label={it.name}
+                aria-pressed={it.path in kit}
+                onClick={() => choose(it)}
+              >
+                <KitIcon item={it} skin={kit[it.path]?.reskin} />
+              </button>
+            );
+          })}
+          {!visible.length && <div role="status">Предметы не найдены</div>}
+        </div>
+        {selected.length > 0 && (
+          <div className="lt-kit-selected">
+            {selected.map((it) => (
+              <button key={it.path} type="button" aria-pressed={item === it}
+                onClick={() => setFocus(it.path)} title={it.name}>
+                {it.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
       {lines.map((line, i) => {
-        const ly = top + i;
-        if (line.kind === 'gap') {
-          return null;
-        }
-        if (line.kind === 'group') {
-          return (
-            <Put key={`g${i}`} x={ix} y={ly} cls="faint">
-              {pad(line.text.toUpperCase(), iw)}
-            </Put>
-          );
-        }
-        const item = line.item;
-        if (line.kind === 'item') {
-          return (
-            <ItemRow
-              key={item.path}
-              x={ix}
-              y={ly}
-              w={iw}
-              name={item.name}
-              on={item.path in kit}
-              onClick={() => toggle(item)}
-            />
-          );
-        }
+        const ly = bottom - lines.length + 1 + i;
         if (line.kind === 'color') {
           const cols = slotColors(kit[item.path], line.slots);
           return (
             <ColorEntry
               key={`${item.path}c${line.slot}`}
-              x={ix + 4}
+              x={ix}
               y={ly}
-              w={iw - 4}
+              w={iw}
               label={pad(
                 line.slots > 1 ? `COLOUR ${line.slot + 1}` : 'COLOUR',
                 OPT_W,
@@ -281,9 +267,9 @@ export function KitEditor(props: CellBox) {
           return (
             <SkinRow
               key={`${item.path}s`}
-              x={ix + 4}
+              x={ix}
               y={ly}
-              w={iw - 4}
+              w={iw}
               item={item}
               current={kit[item.path]?.reskin}
               onSkin={(skin) => act('char_kit_skin', { path: item.path, skin })}
@@ -293,23 +279,14 @@ export function KitEditor(props: CellBox) {
         return (
           <NameRow
             key={`${item.path}n`}
-            x={ix + 4}
+            x={ix}
             y={ly}
-            w={iw - 4}
+            w={iw}
             current={unescapeName(kit[item.path]?.name || '')}
             onName={(name) => act('char_kit_name', { path: item.path, name })}
           />
         );
       })}
-      {pages.length > 1 && (
-        <KitPager
-          x={ix + iw - 11}
-          y={bottom}
-          page={pg}
-          pages={pages.length}
-          onPage={setPage}
-        />
-      )}
       {!!wide && (
         <Packed
           x={x + w - packW - 2}
@@ -319,11 +296,13 @@ export function KitEditor(props: CellBox) {
           tabs={tabs}
           kit={kit}
           kitColors={kitColors}
+          onRemove={toggle}
           onJump={(path) => {
             const t = tabOf(path);
             if (t >= 0) {
               setCat(t);
-              setPage(1);
+              setSearch('');
+              setFocus(path);
             }
           }}
         />
@@ -357,37 +336,6 @@ function CatRow(props: {
         </Put>
       )}
       <Hit x={x + 1} y={y} w={CAT_W} h={1} onClick={onClick} />
-    </>
-  );
-}
-
-function ItemRow(props: {
-  x: number;
-  y: number;
-  w: number;
-  name: string;
-  on: boolean;
-  onClick: () => void;
-}) {
-  const { x, y, w, name, on, onClick } = props;
-  const [hover, setHover] = useState(false);
-  const label = pad(name, Math.max(4, w - 4));
-  return (
-    <>
-      <Put x={x} y={y} cls={hover ? 'inv' : on ? 'amb' : 'dim'}>
-        {on ? '[*]' : '[ ]'}
-      </Put>
-      <Put x={x + 4} y={y} cls={on ? '' : 'dim'}>
-        {label}
-      </Put>
-      <Hit
-        x={x}
-        y={y}
-        w={Math.min(w, label.trimEnd().length + 4)}
-        h={1}
-        onClick={onClick}
-        onHover={setHover}
-      />
     </>
   );
 }
@@ -472,39 +420,12 @@ function NameRow(props: {
   );
 }
 
-function KitPager(props: {
-  x: number;
-  y: number;
-  page: number;
-  pages: number;
-  onPage: (page: number) => void;
-}) {
-  const { x, y, page, pages, onPage } = props;
-  return (
-    <>
-      {page > 1 ? (
-        <Put x={x} y={y} cls="inv" onClick={() => onPage(page - 1)}>
-          {' < '}
-        </Put>
-      ) : (
-        <Put x={x} y={y} cls="faint">
-          {' < '}
-        </Put>
-      )}
-      <Put x={x + 4} y={y} cls="dim">
-        {`${page}/${pages}`}
-      </Put>
-      {page < pages ? (
-        <Put x={x + 8} y={y} cls="inv" onClick={() => onPage(page + 1)}>
-          {' > '}
-        </Put>
-      ) : (
-        <Put x={x + 8} y={y} cls="faint">
-          {' > '}
-        </Put>
-      )}
-    </>
-  );
+// SOLARIUM EDIT: use the same reskin in both grids.
+function KitIcon({ item, skin }: { item: LoadoutItem; skin?: string }) {
+  const state = item.reskins?.find((s) => s.name === skin)?.skin_icon_state || item.icon_state;
+  return item.icon && state ? (
+    <DmIcon icon={item.icon} icon_state={state} fallback="?" />
+  ) : <>?</>;
 }
 
 function Packed(props: {
@@ -516,53 +437,52 @@ function Packed(props: {
   kit: Kit;
   kitColors: Record<string, number>;
   onJump: (path: string) => void;
+  onRemove: (item: LoadoutItem) => void;
 }) {
-  const { x, y, w, h, tabs, kit, kitColors, onJump } = props;
-  const names: Record<string, string> = {};
-  for (const t of tabs) {
-    for (const it of t.contents) {
-      names[it.path] = it.name;
-    }
+  const { x, y, w, h, tabs, kit, kitColors, onJump, onRemove } = props;
+  const { cw, ch } = useGrid();
+  const items = new Map<string, LoadoutItem>();
+  for (const tab of tabs) {
+    for (const it of tab.contents) items.set(it.path, it);
   }
-  const packed = Object.keys(kit).filter((p) => !!names[p]);
-  const max = Math.max(0, h - 3);
   return (
     <>
       <Frame x={x} y={y} w={w} h={h} title="УПАКОВАНО" dim />
-      {packed.slice(0, max).map((path, i) => {
-        const slots = kitColors[path] || 0;
-        const own = kit[path]?.name;
-        return (
-          <Packline
-            key={path}
-            x={x + 3}
-            y={y + 2 + i}
-            w={w - 8}
-            name={own ? unescapeName(own) : names[path]}
-            color={slots ? slotColors(kit[path], slots)[0] : null}
-            onClick={() => onJump(path)}
-          />
-        );
-      })}
-    </>
-  );
-}
-
-function Packline(props: {
-  x: number;
-  y: number;
-  w: number;
-  name: string;
-  color: string | null;
-  onClick: () => void;
-}) {
-  const { x, y, w, name, color, onClick } = props;
-  return (
-    <>
-      <Put x={x} y={y} hoverCls="inv" onClick={onClick}>
-        {pad(name, w)}
-      </Put>
-      {!!color && <Swatch x={x + w + 0} y={y} hex={color} />}
+      <section
+        className="lt-appearance lt-kit-packed"
+        data-appearance-controls=""
+        aria-label="Упаковано"
+        style={{
+          left: (x + 1) * cw,
+          top: (y + 1) * ch,
+          width: (w - 2) * cw,
+          height: (h - 2) * ch,
+        }}
+      >
+        {Object.keys(kit).map((path) => {
+          const it = items.get(path);
+          if (!it) return null;
+          const own = kit[path].name;
+          const name = own ? unescapeName(own) : it.name;
+          return (
+            <div key={path}>
+              <button type="button" title={name} aria-label={name} onClick={() => onJump(path)}>
+                <KitIcon item={it} skin={kit[path].reskin} />
+                {!!kitColors[path] && (
+                  <i style={{ backgroundColor: slotColors(kit[path], 1)[0] }} />
+                )}
+              </button>
+              <button
+                type="button"
+                className="lt-kit-remove"
+                title={`Убрать ${name}`}
+                aria-label={`Убрать ${name}`}
+                onClick={() => onRemove(it)}
+              >×</button>
+            </div>
+          );
+        })}
+      </section>
     </>
   );
 }

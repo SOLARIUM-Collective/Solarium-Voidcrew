@@ -358,6 +358,11 @@ GLOBAL_VAR_INIT(lobby_char_forge_serial, 0)
 	if(category in list("naked", "naked_aroused"))
 		mannequin.underwear = "Nude"
 		mannequin.undershirt = "Nude"
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+		mannequin.bra = "Nude"
+#endif
+// SOLARIUM EDIT END
 		mannequin.socks = "Nude"
 		mannequin.update_body(is_creating = TRUE)
 	else if(category == "loadout")

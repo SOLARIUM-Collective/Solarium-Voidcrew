@@ -94,6 +94,18 @@ SUBSYSTEM_DEF(accessories) // just 'accessories' for brevity
 	undershirt_list = undershirt_lists[DEFAULT_SPRITE_LIST]
 	undershirt_m = undershirt_lists[MALE_SPRITE_LIST]
 	undershirt_f = undershirt_lists[FEMALE_SPRITE_LIST]
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	var/list/bra_lists = init_sprite_accessory_subtypes(/datum/sprite_accessory/clothing/bra)
+	bra_list = bra_lists[DEFAULT_SPRITE_LIST]
+	bra_m = bra_lists[MALE_SPRITE_LIST]
+	bra_f = bra_lists[FEMALE_SPRITE_LIST]
+	var/list/old_bras = list(/datum/sprite_accessory/undershirt/sports_bra::name, /datum/sprite_accessory/undershirt/sports_bra2::name)
+	undershirt_list -= old_bras
+	undershirt_m -= old_bras
+	undershirt_f -= old_bras
+#endif
+// SOLARIUM EDIT END
 
 	socks_list = init_sprite_accessory_subtypes(/datum/sprite_accessory/socks)[DEFAULT_SPRITE_LIST]
 

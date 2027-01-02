@@ -142,7 +142,12 @@
 		if(MALE)
 			return /datum/sprite_accessory/undershirt/nude::name
 		if(FEMALE)
+// SOLARIUM EDIT: the female default now belongs to the separate bra preference.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+			return create_default_value()
+#else
 			return /datum/sprite_accessory/undershirt/sports_bra::name
+#endif
 
 	return ..()
 
