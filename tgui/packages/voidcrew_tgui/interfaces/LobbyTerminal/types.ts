@@ -338,7 +338,7 @@ export type CharacterData = {
 /**
  * BODY rows, top to bottom. A row shows only when its savefile key is in CharData.prefs.
  * Species feature keys not listed here still show, as generic rows after the species ones.
- * underwear, undershirt, socks and hair_gradient(+_color) are the owner's extra rows (Q1).
+ * undershirt, bra, underwear, socks and hair_gradient(+_color) are the owner's extra rows (Q1).
  */
 export const BODY_KEYS = [
   'real_name',
@@ -362,8 +362,9 @@ export const BODY_KEYS = [
   'bark_speech_speed',
   'backpack',
   'jumpsuit_style',
-  'underwear',
   'undershirt',
+  'bra',
+  'underwear',
   'socks',
 ] as const;
 

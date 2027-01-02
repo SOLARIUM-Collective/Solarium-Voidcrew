@@ -835,6 +835,12 @@
 
 /// Sometimes we only want to grant the item's action if it's equipped in a specific slot.
 /obj/item/proc/item_action_slot_check(slot, mob/user, datum/action/action)
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	if(slot == ITEM_SLOT_EARS_RIGHT)
+		slot = ITEM_SLOT_EARS
+#endif
+// SOLARIUM EDIT END
 	if(!slot) // Equipped into storage
 		return FALSE
 	if(slot & (ITEM_SLOT_HANDCUFFED|ITEM_SLOT_LEGCUFFED)) // These aren't true slots, so avoid granting actions there

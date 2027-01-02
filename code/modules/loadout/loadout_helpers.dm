@@ -16,6 +16,7 @@
 	datum/outfit/outfit = /datum/outfit,
 	datum/preferences/preference_source,
 	visuals_only = FALSE,
+	datum/job/equipping, // SOLARIUM EDIT: actual ship job for restricted items.
 )
 	if(isnull(preference_source))
 		return equipOutfit(outfit, visuals_only)
@@ -30,6 +31,13 @@
 
 	var/list/preference_list = preference_source.read_preference(/datum/preference/loadout)
 	var/list/loadout_datums = loadout_list_to_datums(preference_list)
+	// SOLARIUM EDIT START: filter before insertion and before applying item customizations.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	for(var/datum/loadout_item/choice as anything in loadout_datums)
+		if(!choice.solarium_job_allowed(equipping, visuals_only))
+			loadout_datums -= choice
+#endif
+	// SOLARIUM EDIT END
 	// Slap our things into the outfit given
 	for(var/datum/loadout_item/item as anything in loadout_datums)
 		item.insert_path_into_outfit(equipped_outfit, src, visuals_only)

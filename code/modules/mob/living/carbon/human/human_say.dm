@@ -83,17 +83,28 @@
 	if(.)
 		return
 
+// SOLARIUM EDIT START: select the headset that supports the requested channel.
+	var/obj/item/transmitter = ears
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	var/obj/item/radio/headset/secondary = ears_extra
+	if(istype(secondary))
+		var/obj/item/radio/headset/primary = ears
+		var/channel = message_mods[RADIO_EXTENSION]
+		if(!istype(primary) || (channel && secondary.channels?[channel] && !primary.channels?[channel]))
+			transmitter = secondary
+#endif
 	if(message_mods[MODE_HEADSET])
-		if(ears)
-			ears.talk_into(src, message, , spans, language, message_mods)
+		if(transmitter)
+			transmitter.talk_into(src, message, , spans, language, message_mods)
 		return ITALICS | REDUCE_RANGE
 	else if(message_mods[RADIO_EXTENSION] == MODE_DEPARTMENT)
-		if(ears)
-			ears.talk_into(src, message, message_mods[RADIO_EXTENSION], spans, language, message_mods)
+		if(transmitter)
+			transmitter.talk_into(src, message, message_mods[RADIO_EXTENSION], spans, language, message_mods)
 		return ITALICS | REDUCE_RANGE
 	else if(GLOB.default_radio_channels[message_mods[RADIO_EXTENSION]])
-		if(ears)
-			ears.talk_into(src, message, message_mods[RADIO_EXTENSION], spans, language, message_mods)
+		if(transmitter)
+			transmitter.talk_into(src, message, message_mods[RADIO_EXTENSION], spans, language, message_mods)
 			return ITALICS | REDUCE_RANGE
+// SOLARIUM EDIT END
 
 	return FALSE

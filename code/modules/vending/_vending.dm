@@ -236,6 +236,12 @@ GLOBAL_LIST_EMPTY(vending_machines_to_restock)
  * * TRUE - all other cases
  */
 /obj/machinery/vending/Initialize(mapload)
+	// SOLARIUM EDIT START: extend the catalog before refill inventory is built.
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	if(istype(src, /obj/machinery/vending/clothing) || istype(src, /obj/machinery/vending/autodrobe))
+		solarium_add_clothing()
+#endif
+	// SOLARIUM EDIT END
 	var/build_inv = FALSE
 	if(!refill_canister)
 		circuit = null

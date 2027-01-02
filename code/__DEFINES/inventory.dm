@@ -61,6 +61,18 @@
 #define ITEM_SLOT_HANDCUFFED (1<<17)
 /// Legcuff slot (bolas, beartraps)
 #define ITEM_SLOT_LEGCUFFED (1<<18)
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+#define ITEM_SLOT_SHIRT (1<<19)
+#define ITEM_SLOT_UNDERWEAR (1<<20)
+#define ITEM_SLOT_BRA (1<<21)
+#define ITEM_SLOT_EARS_RIGHT (1<<22)
+#define ITEM_SLOT_SOCKS (1<<23)
+// Humans have no drone storage. Reuse its HUD index without exceeding BYOND's 24-bit mask.
+#define ITEM_SLOT_WRISTS ITEM_SLOT_DEX_STORAGE
+#define SOLARIUM_EXTRA_SLOTS (ITEM_SLOT_SHIRT|ITEM_SLOT_UNDERWEAR|ITEM_SLOT_BRA|ITEM_SLOT_EARS_RIGHT|ITEM_SLOT_SOCKS|ITEM_SLOT_WRISTS)
+#endif
+// SOLARIUM EDIT END
 
 /// Total amount of slots
 #define SLOTS_AMT 19 // Keep this up to date!

@@ -21,6 +21,11 @@
 		/datum/action/item_action/mod/activate,
 		/datum/action/item_action/mod/panel,
 		/datum/action/item_action/mod/module,
+// SOLARIUM EDIT START: wearer hardlight controls
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+		/datum/action/item_action/mod/sprite_accessories,
+#endif
+// SOLARIUM EDIT END
 		/datum/action/item_action/mod/deploy/ai,
 		/datum/action/item_action/mod/activate/ai,
 		/datum/action/item_action/mod/panel/ai,

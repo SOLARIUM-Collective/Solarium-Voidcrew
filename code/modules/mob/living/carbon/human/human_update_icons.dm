@@ -294,6 +294,15 @@ There are several things that need to be remembered:
 		var/mutable_appearance/ears_overlay = ears.build_worn_icon(default_layer = EARS_LAYER, default_icon_file = icon_file)
 		my_head.worn_ears_offset?.apply_offset(ears_overlay)
 		overlays_standing[EARS_LAYER] = ears_overlay
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	var/obj/item/right_ear = ears_extra
+	if(right_ear && !ears && !HAS_TRAIT(right_ear, TRAIT_NO_WORN_ICON) && !(check_obscured_slots() & ITEM_SLOT_EARS))
+		var/mutable_appearance/right_overlay = right_ear.build_worn_icon(default_layer = EARS_LAYER, default_icon_file = 'icons/mob/clothing/ears.dmi')
+		my_head.worn_ears_offset?.apply_offset(right_overlay)
+		overlays_standing[EARS_LAYER] = right_overlay
+#endif
+// SOLARIUM EDIT END
 	apply_overlay(EARS_LAYER)
 
 /mob/living/carbon/human/update_worn_neck(update_obscured = TRUE)
@@ -514,8 +523,16 @@ There are several things that need to be remembered:
 
 		var/icon_file = 'icons/mob/clothing/mask.dmi'
 
-		var/mutable_appearance/mask_overlay = wear_mask.build_worn_icon(default_layer = FACEMASK_LAYER, default_icon_file = icon_file)
-		my_head.worn_mask_offset?.apply_offset(mask_overlay)
+		// SOLARIUM EDIT START: fitted masks already include the snout offset.
+		var/fitted_mask
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+		if(bodyshape & BODYSHAPE_SNOUTED)
+			fitted_mask = worn_item.solarium_snout_mask_icon()
+#endif
+		var/mutable_appearance/mask_overlay = wear_mask.build_worn_icon(default_layer = FACEMASK_LAYER, default_icon_file = icon_file, override_file = fitted_mask)
+		if(!fitted_mask)
+			my_head.worn_mask_offset?.apply_offset(mask_overlay)
+		// SOLARIUM EDIT END
 		overlays_standing[FACEMASK_LAYER] = mask_overlay
 
 	apply_overlay(FACEMASK_LAYER)

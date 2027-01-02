@@ -294,6 +294,11 @@
 	zone_select.update_appearance()
 	static_inventory += zone_select
 
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	create_extra_slots()
+#endif
+// SOLARIUM EDIT END
 	for(var/atom/movable/screen/inventory/inv in (static_inventory + toggleable_inventory))
 		if(inv.slot_id)
 			inv_slots[TOBITSHIFT(inv.slot_id) + 1] = inv
@@ -345,6 +350,11 @@
 
 	var/mob/screenmob = viewer || H
 
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	show_extra_slots(screenmob)
+#endif
+// SOLARIUM EDIT END
 	if(screenmob.hud_used.inventory_shown && screenmob.hud_used.hud_shown)
 		if(H.shoes)
 			H.shoes.screen_loc = ui_shoes

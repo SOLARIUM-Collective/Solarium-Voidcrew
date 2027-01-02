@@ -25,6 +25,23 @@
 	return dna.species.can_equip(equip_target, slot, disable_warning, src, bypass_equip_delay_self, ignore_equipped, indirect_action)
 
 /mob/living/carbon/human/get_item_by_slot(slot_id)
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	switch(slot_id)
+		if(ITEM_SLOT_SHIRT)
+			return w_shirt
+		if(ITEM_SLOT_UNDERWEAR)
+			return w_underwear
+		if(ITEM_SLOT_BRA)
+			return w_bra
+		if(ITEM_SLOT_SOCKS)
+			return w_socks
+		if(ITEM_SLOT_WRISTS)
+			return wrists
+		if(ITEM_SLOT_EARS_RIGHT)
+			return ears_extra
+#endif
+// SOLARIUM EDIT END
 	switch(slot_id)
 		if(ITEM_SLOT_BELT)
 			return belt
@@ -52,6 +69,23 @@
 	return ..()
 
 /mob/living/carbon/human/get_slot_by_item(obj/item/looking_for)
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	if(looking_for)
+		if(looking_for == w_shirt)
+			return ITEM_SLOT_SHIRT
+		if(looking_for == w_underwear)
+			return ITEM_SLOT_UNDERWEAR
+		if(looking_for == w_bra)
+			return ITEM_SLOT_BRA
+		if(looking_for == w_socks)
+			return ITEM_SLOT_SOCKS
+		if(looking_for == wrists)
+			return ITEM_SLOT_WRISTS
+		if(looking_for == ears_extra)
+			return ITEM_SLOT_EARS_RIGHT
+#endif
+// SOLARIUM EDIT END
 	if(looking_for == belt)
 		return ITEM_SLOT_BELT
 
@@ -103,6 +137,15 @@
 		wear_id,
 		l_store,
 		r_store,
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+		get_item_by_slot(ITEM_SLOT_UNDERWEAR),
+		get_item_by_slot(ITEM_SLOT_SOCKS),
+		get_item_by_slot(ITEM_SLOT_BRA),
+		get_item_by_slot(ITEM_SLOT_SHIRT),
+		get_item_by_slot(ITEM_SLOT_WRISTS),
+#endif
+// SOLARIUM EDIT END
 		w_uniform
 		)
 
@@ -113,6 +156,11 @@
 		wear_neck,
 		glasses,
 		ears,
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+		get_item_by_slot(ITEM_SLOT_EARS_RIGHT),
+#endif
+// SOLARIUM EDIT END
 		)
 
 /mob/living/carbon/human/proc/get_storage_slots()
@@ -139,6 +187,14 @@
 
 	var/not_handled = FALSE //Added in case we make this type path deeper one day
 	switch(slot)
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+		if(ITEM_SLOT_SHIRT, ITEM_SLOT_UNDERWEAR, ITEM_SLOT_BRA, ITEM_SLOT_SOCKS, ITEM_SLOT_WRISTS, ITEM_SLOT_EARS_RIGHT)
+			if(get_item_by_slot(slot))
+				return
+			refresh_extra_slot(slot, equipping)
+#endif
+// SOLARIUM EDIT END
 		if(ITEM_SLOT_BELT)
 			if(belt)
 				return
@@ -216,6 +272,18 @@
 	if(!. || !item_dropping)
 		return
 	var/not_handled = FALSE //if we actually unequipped an item, this is because we dont want to run this proc twice, once for carbons and once for humans
+// SOLARIUM EDIT START: extra human inventory
+#if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
+	var/extra_slot = get_slot_by_item(item_dropping)
+	if(extra_slot & SOLARIUM_EXTRA_SLOTS)
+		refresh_extra_slot(extra_slot, null)
+		if(!QDELETED(src))
+			update_equipment_speed_mods()
+			update_obscured_slots(item_dropping.flags_inv)
+			hud_used?.update_locked_slots()
+		return
+#endif
+// SOLARIUM EDIT END
 	if(item_dropping == wear_suit)
 		if(s_store && invdrop)
 			dropItemToGround(s_store, TRUE) //It makes no sense for your suit storage to stay on you if you drop your suit.
