@@ -1,0 +1,46 @@
+// Optional one-client experiment. Run separately from the game on localhost.
+// Place one verified pair in pair/a.ogg and pair/b.ogg before compiling.
+/world
+	fps = 20
+	maxx = 2
+	maxy = 2
+	maxz = 1
+	hub = ""
+
+/client
+	preload_rsc = 0
+
+var/client/receiver
+
+/client/New()
+	if(receiver || (address && address != "127.0.0.1" && address != "::1"))
+		return null
+	. = ..()
+	if(.)
+		receiver = src
+
+/world/IsBanned(key, address)
+	if(address && address != "127.0.0.1" && address != "::1")
+		return list("reason" = "Local connections only")
+
+/world/New()
+	..()
+	// Embed only this pair so the helper needs no runtime filesystem access.
+	var/list/resources = list("a" = 'pair/a.ogg', "b" = 'pair/b.ogg')
+	for(var/i in 1 to 160)
+		if(receiver)
+			break
+		sleep(1)
+	if(!receiver)
+		shutdown()
+		return
+
+	// Let the local client finish starting up before requesting any files.
+	sleep(40)
+	for(var/side in resources)
+		if(!receiver)
+			break
+		receiver << browse_rsc(resources[side], "jukebox_[side].ogg")
+		// Space out requests. This is not an acknowledgement of delivery.
+		sleep(20)
+	shutdown()
