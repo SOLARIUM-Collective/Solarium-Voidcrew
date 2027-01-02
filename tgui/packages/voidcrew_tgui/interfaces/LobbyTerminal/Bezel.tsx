@@ -220,25 +220,24 @@ export function Bezel(props: {
 }
 
 /**
- * Keycap legends are baked into the art; only the placeholder (and the START key, which has
- * no art) shows the text legend.
+ * Overlay the keycaps with localized legends in the current terminal colour.
  */
 const LEGEND_CSS = `
 .lt-discord-label { position: absolute; inset: 0; display: block; box-sizing: border-box;
-  background: #36373a; color: #7effbf; border: calc(var(--s) * 1px) solid #7b8580;
-  font-family: 'VCR', monospace; font-size: calc(var(--s) * 10px);
+  background: #36373a; color: var(--lt-ph); border: calc(var(--s) * 1px) solid #7b8580;
+  font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: calc(var(--s) * 10px);
   line-height: calc(var(--s) * 22px); text-align: center; }
-.lt-sbtn.is-focus .lt-discord-label { background: #7effbf; color: #07130d; }
+.lt-sbtn.is-focus .lt-discord-label { background: var(--lt-ph); color: var(--lt-bg); }
 .lt-key { position: relative; }
 .lt-key .lt-key-legend { display: block; position: absolute;
   left: calc(var(--s) * 6px); right: calc(var(--s) * 6px); top: calc(var(--s) * 9px); height: calc(var(--s) * 13px);
-  background: #36373a; color: #7effbf; font-family: 'VCR', monospace; font-size: calc(var(--s) * 9px);
+  background: #36373a; color: var(--lt-ph); font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: calc(var(--s) * 9px);
   line-height: calc(var(--s) * 13px); text-align: center; letter-spacing: calc(var(--s) * 1px); }
 .lt-key--start { width: calc(var(--s) * 52px); height: calc(var(--s) * 34px); position: relative;
   background: #9aa39f; box-shadow: inset 0 0 0 calc(var(--s) * 2px) #20202a; }
 .lt-key--start .lt-key-legend, .lt-ph .lt-key-legend { display: block; position: absolute;
   left: calc(var(--s) * 6px); right: calc(var(--s) * 6px); top: calc(var(--s) * 9px); height: calc(var(--s) * 13px);
-  background: #36373a; color: #7effbf; font-family: 'VCR', monospace; font-size: calc(var(--s) * 9px);
+  background: #36373a; color: var(--lt-ph); font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: calc(var(--s) * 9px);
   line-height: calc(var(--s) * 13px); text-align: center; letter-spacing: calc(var(--s) * 1px); }
 .lt-key--start.is-focus .lt-key-legend { color: #ffc41f; }
 .lt-key-legend { pointer-events: none; white-space: nowrap; overflow: hidden; box-sizing: border-box; }
@@ -250,7 +249,7 @@ const LEGEND_CSS = `
 .lt-bezel:not(.lt-ph) .lt-key:not(.lt-key--start) .lt-key-legend {
   left: calc(var(--s) * var(--legend-left)); right: calc(var(--s) * var(--legend-right));
   top: calc(var(--s) * 8px); height: calc(var(--s) * 12px);
-  line-height: calc(var(--s) * 12px); font-size: calc(var(--s) * 8px); letter-spacing: 0;
+  line-height: calc(var(--s) * 12px); font-size: calc(var(--s) * 9px); letter-spacing: 0;
 }
 .lt-bezel:not(.lt-ph) .lt-key:not(.lt-key--start):active .lt-key-legend,
 .lt-bezel:not(.lt-ph) .lt-key:not(.lt-key--start).is-pressed .lt-key-legend {
@@ -259,8 +258,8 @@ const LEGEND_CSS = `
 .lt-key.is-lit { position: relative; }
 .lt-key.is-lit::after { content: ''; position: absolute; pointer-events: none;
   left: calc(var(--s) * 9px); top: calc(var(--s) * 5px); width: calc(var(--s) * 77px); height: calc(var(--s) * 15px);
-  background: rgba(126,255,191,.16); mix-blend-mode: screen;
-  box-shadow: 0 0 calc(var(--s) * 6px) rgba(126,255,191,.55), inset 0 0 calc(var(--s) * 3px) rgba(126,255,191,.5); }
+  background: rgba(var(--lt-rgb),.16); mix-blend-mode: screen;
+  box-shadow: 0 0 calc(var(--s) * 6px) rgba(var(--lt-rgb),.55), inset 0 0 calc(var(--s) * 3px) rgba(var(--lt-rgb),.5); }
 `;
 
 export const BEZEL_EXTRA_CSS = LEGEND_CSS;
@@ -290,12 +289,12 @@ const PLACEHOLDER_CSS = `
 .lt-ph .lt-key.is-focus { background: #e0e3dc; }
 .lt-ph .lt-key:active { background: #9aa39f; }
 .lt-ph .lt-key.is-disabled { cursor: default; background: #9aa39f; }
-.lt-ph .lt-key.is-disabled .lt-key-legend { color: #33676a; }
+.lt-ph .lt-key.is-disabled .lt-key-legend { color: var(--lt-faint); }
 .lt-ph .lt-key--notready .lt-key-legend { color: #ff4f6a; }
 .lt-ph .lt-lamp { flex: none; width: calc(var(--s) * 10px); height: calc(var(--s) * 9px);
   margin: calc(var(--s) * 11px) calc(var(--s) * 1px) 0 calc(var(--s) * 2px); background: #20202a; }
 .lt-ph .lt-lamp + .lt-key { margin-left: 0; }
-.lt-ph .lt-lamp--ready { background: #7effbf; }
+.lt-ph .lt-lamp--ready { background: var(--lt-ph); }
 .lt-ph .lt-lamp--notready { background: #ff4f6a; }
 .lt-ph .lt-grille-slot { flex: 1 1 0; min-width: 0; }
 .lt-ph .lt-tray { flex: none; position: relative; display: flex; margin-top: calc(var(--s) * 1px);

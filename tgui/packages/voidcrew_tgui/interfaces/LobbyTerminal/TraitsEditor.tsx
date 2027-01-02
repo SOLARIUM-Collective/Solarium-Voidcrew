@@ -30,9 +30,9 @@ import { usePrefsCatalog } from './usePrefsCatalog';
 
 type Filter = 'good' | 'bad' | 'other' | 'classes';
 const FILTERS: [Filter, string][] = [
-  ['good', 'GOOD'],
-  ['bad', 'BAD'],
-  ['other', 'OTHER'],
+  ['good', 'ПЛЮСЫ'],
+  ['bad', 'МИНУСЫ'],
+  ['other', 'ПРОЧЕЕ'],
   ['classes', 'КЛАССЫ'],
 ];
 
@@ -349,7 +349,7 @@ function TakenHead(props: {
       {points !== null && (
         <>
           <Put x={x + 3} y={y} cls="dim">
-            {'POINTS'}
+            {'ОЧКИ'}
           </Put>
           <Put
             x={x + 10}
@@ -362,7 +362,7 @@ function TakenHead(props: {
       )}
       {maxGood !== 0 && (
         <RPut x={x + w - 3} y={y} cls={capped ? 'amb' : 'dim'}>
-          {maxGood === -1 ? `GOOD ${good}` : `GOOD ${good}/${maxGood}`}
+          {maxGood === -1 ? `ПЛЮСЫ ${good}` : `ПЛЮСЫ ${good}/${maxGood}`}
         </RPut>
       )}
     </>

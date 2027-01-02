@@ -14,7 +14,7 @@ import { useBackend } from 'tgui/backend';
 import { ColorEntry, parseHex } from './ColorEntry';
 import { HairstylePicker } from './HairstylePicker';
 import { useBack } from './nav';
-import { Btn, Cycler, Field, Panel, Put, pad, Swatch, wrap } from './term';
+import { Btn, cut, Cycler, Field, Panel, Put, pad, Swatch, wrap } from './term';
 import {
   AGE_MAX,
   AGE_MIN,
@@ -107,7 +107,8 @@ const NUMERIC_STEPS: Record<string, number> = {
 /** Lists longer than this open the paged list when the value is clicked. */
 const PICK_OVER = 12;
 /** Label column width. */
-const LW = 12;
+const LW = Math.max(...Object.values(LABELS).map((label) => label.length)) + 1;
+const PLAY = 'ПРОСЛУШАТЬ';
 
 const labelOf = (key: string) =>
   LABELS[key] ||
@@ -238,14 +239,14 @@ export function BodyEditor(props: CellBox) {
       // A palette that can't sit beside the cycler gets more rows (heightOf).
       h: 1,
       draw: (L, V, ry, end) => {
-        let VW = widthFor(V, end, pair ? 11 : key === 'voice_pack' ? 9 : 0);
+        let VW = widthFor(V, end, pair ? 11 : key === 'voice_pack' ? PLAY.length + 5 : 0);
         if (pair && VW < 12) {
           VW = widthFor(V, end, 3);
         }
         const after = V + VW + 5;
         const out: ReactNode[] = [
           <Put key={`${key}-l`} x={L} y={ry} cls="dim">
-            {labelOf(key)}
+            {cut(labelOf(key), LW - 1)}
           </Put>,
           <Cycler
             key={`${key}-v`}
@@ -262,13 +263,13 @@ export function BodyEditor(props: CellBox) {
         if (pair) {
           out.push(colour(pair, after, ry, end));
         }
-        if (key === 'voice_pack' && after + 8 <= end) {
+        if (key === 'voice_pack' && after + PLAY.length + 4 <= end) {
           out.push(
             <Btn
               key="play"
               x={after}
               y={ry}
-              label="ПРОСЛУШАТЬ"
+              label={PLAY}
               onClick={() => act('char_voice_play')}
             />,
           );
@@ -336,7 +337,7 @@ export function BodyEditor(props: CellBox) {
       h: 1,
       draw: (L, V, ry) => [
         <Put key={`${key}-l`} x={L} y={ry} cls="dim">
-          {labelOf(key)}
+          {cut(labelOf(key), LW - 1)}
         </Put>,
         <Cycler
           key={`${key}-v`}
@@ -356,7 +357,7 @@ export function BodyEditor(props: CellBox) {
     h: 1,
     draw: (L, V, ry, end) => [
       <Put key={`${key}-l`} x={L} y={ry} cls="dim">
-        {labelOf(key)}
+        {cut(labelOf(key), LW - 1)}
       </Put>,
       colour(key, V, ry, end),
     ],
@@ -474,7 +475,7 @@ export function BodyEditor(props: CellBox) {
           />,
           <Btn
             key="cf-no"
-            x={L + 12}
+            x={L + 13}
             y={ry + lines.length}
             label="ОТМЕНА"
             onClick={() => act('char_confirm', { ok: 0 })}
@@ -545,18 +546,20 @@ export function BodyEditor(props: CellBox) {
     return pages;
   };
   const cap = last - flowTop + 1;
+  // Each column must hold a label, a six-cell cycler and the voice preview key.
+  const twoColumns = w >= 2 * (4 + LW + 10 + 1 + PLAY.length + 4) + 2;
   let pages = layout(1, cap);
-  if (pages.length > 1 && w >= 64) {
+  if (pages.length > 1 && twoColumns) {
     pages = layout(2, cap);
   }
   if (pages.length > 1) {
-    pages = layout(w >= 64 ? 2 : 1, cap - 1);
+    pages = layout(twoColumns ? 2 : 1, cap - 1);
   }
   const pg = Math.min(page, pages.length - 1);
 
   // ---- NAME, across the top
   const V0 = L0 + LW;
-  const fw = Math.max(8, Math.min(24, x + w - V0 - 16));
+  const fw = Math.max(8, Math.min(24, x + w - V0 - 17));
   const nameRow = (
     <div onBlur={commitName}>
       <Put x={L0} y={nameY} cls="dim">

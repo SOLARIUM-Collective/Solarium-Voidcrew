@@ -4,4 +4,5 @@
 export * from './autotranslate';
 export * from './bark_voice';
 export * from './intents';
+export * from './lobby';
 export * from './tutorials';

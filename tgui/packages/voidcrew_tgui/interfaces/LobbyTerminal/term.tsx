@@ -82,14 +82,14 @@ export function Put(props: PutProps) {
     left: Math.round(x * cw),
     top: Math.round(y * ch),
   };
-  if (bg) {
+  const shown = focus.focused ? hoverCls ?? cls : cls;
+  if (bg && shown !== 'inv' && shown !== 'inva') {
     style.background = 'var(--lt-bg)';
   }
   if (onClick) {
     style.cursor = 'pointer';
     style.zIndex = 5;
   }
-  const shown = focus.focused && hoverCls ? hoverCls : cls;
   return (
     <span
       ref={focus.ref}
@@ -257,6 +257,7 @@ export function Frame(props: FrameProps) {
   const { cw, ch, s } = useGrid();
   const bw = Math.max(3, Math.round(s) + 1);
   const style: CSSProperties = {
+    boxSizing: 'content-box',
     borderWidth: bw,
     left: x * cw + cw / 2 - bw / 2,
     top: y * ch + ch / 2 - bw / 2,
@@ -397,8 +398,8 @@ export function Swatch(props: {
         background: hex,
         border: `${bw}px solid ${lit ? 'var(--lt-ph)' : 'var(--lt-faint)'}`,
         boxShadow: sel
-          ? '0 0 6px rgba(126,255,191,.7), inset 0 0 0 1px #07130d'
-          : 'inset 0 0 0 1px #07130d',
+          ? '0 0 6px rgba(var(--lt-rgb),.7), inset 0 0 0 1px var(--lt-bg)'
+          : 'inset 0 0 0 1px var(--lt-bg)',
         cursor: onClick ? 'pointer' : undefined,
         zIndex: 4,
       }}
@@ -555,16 +556,20 @@ export function lpad(str: string | number, n: number): string {
 /** Word-wraps to lines of at most w characters. */
 export function wrap(text: string, w: number): string[] {
   const out: string[] = [];
-  if (w <= 0) {
+  if (w < 1) {
     return out;
   }
   let line = '';
   const words: string[] = [];
   for (const word of text.split(/\s+/)) {
-    // A word longer than a line is split, so nothing runs past the box.
-    for (let i = 0; i < word.length; i += w) {
-      words.push(word.slice(i, i + w));
+    // Prefer the hyphen in a long compound name before splitting inside a word.
+    let rest = word;
+    while (rest.length > w) {
+      const split = rest.lastIndexOf('-', w - 1) + 1 || w;
+      words.push(rest.slice(0, split));
+      rest = rest.slice(split);
     }
+    words.push(rest);
   }
   for (const word of words) {
     if (`${line} ${word}`.trim().length > w) {
@@ -585,33 +590,35 @@ export function wrap(text: string, w: number): string[] {
 /** Terminal CSS. Scoped under .lt-tui so the short class names can't leak. */
 export const TERM_CSS = `
 .lt-crt { position: absolute; inset: 0; overflow: hidden;
-  background: radial-gradient(ellipse at 50% 45%, #0c2018 0%, var(--lt-bg) 60%, #040a07 100%); }
-.lt-tui { --lt-ph: #7effbf; --lt-dim: #3f9a76; --lt-faint: #2b6450; --lt-amb: #ffc41f; --lt-red: #ff5f6f;
-  position: absolute; font-family: 'VCR', 'Consolas', monospace; color: var(--lt-ph); white-space: pre;
-  text-shadow: 0 0 3px rgba(126,255,191,.55), 0 0 9px rgba(126,255,191,.18); user-select: none; }
+  background: radial-gradient(ellipse at 50% 45%, var(--lt-center) 0%, var(--lt-bg) 60%, var(--lt-edge) 100%); }
+.lt-tui { --lt-amb: #ffc41f; --lt-red: #ff5f6f;
+  position: absolute; font-family: 'JetBrains Mono', 'Consolas', monospace; font-variant-ligatures: none; color: var(--lt-ph); white-space: pre;
+  text-shadow: 0 0 4px rgba(var(--lt-rgb),.2); user-select: none; }
 .lt-tui span { position: absolute; }
-.lt-tui .dim { color: var(--lt-dim); text-shadow: 0 0 3px rgba(63,154,118,.45); }
+.lt-tui .dim { color: var(--lt-dim); text-shadow: none; }
 .lt-tui .faint { color: var(--lt-faint); text-shadow: none; }
-.lt-tui .amb { color: var(--lt-amb); text-shadow: 0 0 3px rgba(255,196,31,.55), 0 0 9px rgba(255,196,31,.2); }
-.lt-tui .red { color: var(--lt-red); text-shadow: 0 0 3px rgba(255,95,111,.55), 0 0 9px rgba(255,95,111,.2); }
-.lt-tui .inv { background: var(--lt-ph); color: var(--lt-bg); text-shadow: 0 0 6px rgba(126,255,191,.6); box-shadow: 0 0 8px rgba(126,255,191,.35); }
-.lt-tui .inva { background: var(--lt-amb); color: #160f02; box-shadow: 0 0 8px rgba(255,196,31,.35); text-shadow: none; }
+.lt-tui .lt-never { color: #9da5ab; text-shadow: none; }
+.lt-tui .lt-low { color: #69e884; text-shadow: none; }
+.lt-tui .amb { color: var(--lt-amb); text-shadow: none; }
+.lt-tui .red { color: var(--lt-red); text-shadow: none; }
+.lt-tui .inv { background: var(--lt-ph); color: var(--lt-bg); text-shadow: none; }
+.lt-tui .inva { background: var(--lt-amb); color: #160f02; text-shadow: none; }
 .lt-tui .lt-box { position: absolute; border-style: double; border-color: var(--lt-ph);
-  box-shadow: 0 0 5px rgba(126,255,191,.35), inset 0 0 5px rgba(126,255,191,.18); }
-.lt-tui .lt-box.dimb { border-color: var(--lt-dim); box-shadow: 0 0 4px rgba(63,154,118,.3); }
+  box-shadow: 0 0 5px rgba(var(--lt-rgb),.35), inset 0 0 5px rgba(var(--lt-rgb),.18); }
+.lt-tui .lt-box.dimb { border-color: var(--lt-faint); box-shadow: none; }
 .lt-tui .lt-rule { position: absolute; border-top-style: solid; border-color: var(--lt-faint); }
-.lt-tui .lt-blk { position: absolute; background: var(--lt-ph); box-shadow: 0 0 6px rgba(126,255,191,.5); }
+.lt-tui .lt-blk { position: absolute; background: var(--lt-ph); box-shadow: 0 0 6px rgba(var(--lt-rgb),.5); }
 .lt-tui .lt-blk.dim { background: var(--lt-dim); box-shadow: none; }
 .lt-tui .lt-blk.ablk { background: var(--lt-amb); box-shadow: 0 0 6px rgba(255,196,31,.5); }
 .lt-tui .lt-blk.rblk { background: var(--lt-red); box-shadow: 0 0 6px rgba(255,95,111,.5); }
 .lt-tui .lt-blk.faint { background: var(--lt-faint); box-shadow: none; }
 .lt-glass { position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background: radial-gradient(ellipse at 28% 18%, rgba(255,255,255,.045), transparent 38%),
-    radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); }
+    radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.22) 100%); }
 .lt-scan { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .lt-vscreen { position: absolute; box-sizing: border-box; overflow: hidden; background: #050607;
-  border: 1px solid #1d3a2e; outline: 3px solid #0a1410; outline-offset: 0;
-  box-shadow: 0 0 0 4px #1d3a2e, inset 0 0 18px rgba(0,0,0,.9), inset 0 2px 6px rgba(0,0,0,.8); }
+  border: 1px solid var(--lt-border); outline: 3px solid var(--lt-outline); outline-offset: 0;
+  box-shadow: 0 0 0 4px var(--lt-border), inset 0 0 18px rgba(0,0,0,.9), inset 0 2px 6px rgba(0,0,0,.8); }
 .lt-vscan { position: absolute; inset: 0; pointer-events: none; z-index: 3;
   background: repeating-linear-gradient(to bottom, rgba(0,0,0,.10) 0 1px, transparent 1px 3px),
     radial-gradient(ellipse at 30% 15%, rgba(255,255,255,.04), transparent 45%);

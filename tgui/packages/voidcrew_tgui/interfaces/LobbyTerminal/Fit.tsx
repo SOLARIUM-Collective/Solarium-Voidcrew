@@ -51,7 +51,7 @@ function stepsOf(fit: ShipFit): Step[] {
   const { hull, finish } = fit;
   if (hull.finishes.length) {
     steps.push({
-      label: 'FINISH',
+      label: 'ОТДЕЛКА',
       slot: null,
       opts: hull.finishes,
       pick: Math.max(
@@ -137,7 +137,7 @@ export function Fit(props: { ctx: YardCtx; hull: Hull }) {
             0,
             ...s.opts.map(
               (o) =>
-                Math.min(2, wrap(jobsText((o as Finish).jobs), w - 12).length) +
+                Math.min(2, wrap(jobsText((o as Finish).jobs), w - 13).length) +
                 1,
             ),
           );
@@ -145,7 +145,8 @@ export function Fit(props: { ctx: YardCtx; hull: Hull }) {
         return n;
       }),
     ) + (narrow ? 7 : 6);
-  const ph = Math.max(narrow ? 6 : 9, Math.min(Math.floor(h * 0.62), h - need));
+  const minPic = Math.min(narrow ? 6 : 9, h - (narrow ? 10 : 9));
+  const ph = Math.max(4, minPic, Math.min(Math.floor(h * 0.62), h - need));
 
   if (!narrow) {
     // Step list, total and crew.
@@ -208,12 +209,12 @@ export function Fit(props: { ctx: YardCtx; hull: Hull }) {
       y++;
     }
     out.push(<Rule key="rule" x={1} y={y - 1} w={lw - 2} />);
-    const tot = costOf(bill.total) || 'NOTHING DUE';
+    const tot = costOf(bill.total) || 'БЕСПЛАТНО';
     const totLines = wrap(tot, lw - 13);
     const short = Object.keys(bill.short).length > 0;
     out.push(
       <Put key="tl" x={3} y={y + 1} cls="dim">
-        TOTAL
+        ИТОГО
       </Put>,
     );
     totLines.forEach((l, i) => {
@@ -368,11 +369,12 @@ export function Fit(props: { ctx: YardCtx; hull: Hull }) {
   const o = S.opts[S.pick];
   if (o) {
     const jl =
-      S.slot === null ? wrap(jobsText((o as Finish).jobs), w - 12) : [];
-    const rowsFree =
-      by - (narrow ? 2 : 1) - y - (jl.length ? jl.length + 1 : 0);
+      S.slot === null ? wrap(jobsText((o as Finish).jobs), w - 13) : [];
+    // In narrow mode the line above the keys already holds the crew total.
+    const end = by - (narrow ? 1 : 0);
+    const rowsFree = end - y - (jl.length ? jl.length + 1 : 0);
     wrap(o.desc, w - 6)
-      .slice(0, Math.max(1, rowsFree))
+      .slice(0, Math.min(end - y, Math.max(1, rowsFree)))
       .forEach((l, i) => {
         out.push(
           <Put key={`od${i}`} x={x + 3} y={y++} cls="dim">
@@ -380,16 +382,16 @@ export function Fit(props: { ctx: YardCtx; hull: Hull }) {
           </Put>,
         );
       });
-    if (jl.length) {
-      y++;
+    if (jl.length && y < end) {
+      if (y + jl.length < end) y++;
       out.push(
         <Put key="ocl" x={x + 3} y={y} cls="dim">
           ЭКИПАЖ
         </Put>,
       );
-      jl.slice(0, Math.max(1, by - (narrow ? 2 : 1) - y)).forEach((l, i) => {
+      jl.slice(0, end - y).forEach((l, i) => {
         out.push(
-          <Put key={`oc${i}`} x={x + 9} y={y++}>
+          <Put key={`oc${i}`} x={x + 10} y={y++}>
             {l}
           </Put>,
         );
@@ -406,8 +408,8 @@ export function Fit(props: { ctx: YardCtx; hull: Hull }) {
     );
     if (tot) {
       out.push(
-        <Put key="ntv" x={x + 12} y={by - 1} cls={short ? 'red' : 'amb'}>
-          {tot.slice(0, w - 15)}
+        <Put key="ntv" x={x + 14} y={by - 1} cls={short ? 'red' : 'amb'}>
+          {cut(tot, w - 17)}
         </Put>,
       );
     }

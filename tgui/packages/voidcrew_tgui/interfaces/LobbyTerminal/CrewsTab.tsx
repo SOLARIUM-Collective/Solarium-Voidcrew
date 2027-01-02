@@ -64,8 +64,8 @@ export function CrewsTab() {
   // With the memo column it starts at the mockup's share of the width (column 70 of 126).
   const memo = Math.round((cols * 70) / 126);
   const st = showMemo ? memo - 10 : lw - 11;
-  const open = st - (showMemo ? 7 : 6);
-  const crewCol = open - (showMemo ? 7 : 6);
+  const open = st - 9;
+  const crewCol = open - 7;
   const name = 3;
   const cls = name + Math.min(26, Math.round((crewCol - name) * 0.58));
 
@@ -236,7 +236,7 @@ export function CrewsTab() {
 
   return (
     <>
-      <Frame x={0} y={TOP} w={lw} h={h} title={`CREWS  ${crews.length}`}>
+      <Frame x={0} y={TOP} w={lw} h={h} title={`ЭКИПАЖИ  ${crews.length}`}>
         {out}
       </Frame>
       {!!selected && (

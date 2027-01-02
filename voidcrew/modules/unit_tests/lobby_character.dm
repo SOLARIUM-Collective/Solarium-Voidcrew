@@ -95,10 +95,26 @@
 	TEST_ASSERT(!term.act("char_slot", list("slot" = "abc")), "slot abc accepted")
 	TEST_ASSERT_EQUAL(prefs.default_slot, start_slot, "bad slot changed the slot")
 	var/other_slot = start_slot == 1 ? 2 : 1
+	prefs.savefile.remove_entry("character[other_slot]")
 	TEST_ASSERT(term.act("char_slot", list("slot" = other_slot)), "valid slot refused")
 	TEST_ASSERT_EQUAL(prefs.default_slot, other_slot, "slot not switched")
 	TEST_ASSERT(term.act("char_slot", list("slot" = start_slot)), "switching back refused")
+	TEST_ASSERT(isnull(prefs.savefile.get_entry("character[other_slot]")), "browsing an empty slot created a character")
 	TEST_ASSERT_EQUAL(prefs.read_preference(/datum/preference/numeric/age), 31, "slot switch lost the age")
+
+	// Saving only an age change must keep the new slot's generated name and leave the original intact.
+	TEST_ASSERT(term.act("char_slot", list("slot" = other_slot)), "empty slot refused")
+	var/generated_name = prefs.read_preference(/datum/preference/name/real_name)
+	var/new_age = prefs.read_preference(/datum/preference/numeric/age) == 32 ? 33 : 32
+	TEST_ASSERT(term.act("char_set", list("key" = "age", "value" = new_age, "slot" = other_slot)), "age edit on new character refused")
+	TEST_ASSERT(term.act("char_slot", list("slot" = start_slot)), "switching away from edited slot refused")
+	var/list/profiles = prefs.create_character_profiles()
+	TEST_ASSERT_EQUAL(profiles[other_slot], generated_name, "new character missing from the slot list")
+	TEST_ASSERT_EQUAL(profiles[start_slot], name, "new character overwrote the original name")
+	TEST_ASSERT_EQUAL(prefs.read_preference(/datum/preference/numeric/age), 31, "new character overwrote the original age")
+	TEST_ASSERT(term.act("char_slot", list("slot" = other_slot)), "saved character refused")
+	TEST_ASSERT_EQUAL(prefs.read_preference(/datum/preference/numeric/age), new_age, "new character lost its edit")
+	TEST_ASSERT(term.act("char_slot", list("slot" = start_slot)), "could not restore original slot")
 	prefs.all_quirks = list()
 	term.act("char_set", list("key" = "species", "value" = SPECIES_HUMAN))
 

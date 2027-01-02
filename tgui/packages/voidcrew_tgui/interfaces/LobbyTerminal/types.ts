@@ -33,6 +33,8 @@ export type BezelSpec = {
 };
 
 export type ShellData = {
+  lobby_theme?: string;
+  lobby_custom_color?: string;
   phase: Phase;
   /** playing: deciseconds since round start. loading/pregame: countdown seconds, -1 = delayed. Else 0. */
   clock: number;
