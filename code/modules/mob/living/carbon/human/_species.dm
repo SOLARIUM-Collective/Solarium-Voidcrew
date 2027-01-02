@@ -509,20 +509,21 @@ GLOBAL_LIST_EMPTY(features_by_species)
 				species_human.overlays_standing[EYES_LAYER] = eye_organ.generate_body_overlay(species_human)
 				species_human.apply_overlay(EYES_LAYER)
 
+// SOLARIUM EDIT START: keep wrist overlays visible for species without underwear.
 	var/list/standing = list()
-// SOLARIUM EDIT START: extra human inventory
 #if defined(ASTRAMILITARUM) && defined(HORUSHERESY)
 	if(species_human.wrists && !(species_human.check_obscured_slots() & ITEM_SLOT_GLOVES))
 		standing += species_human.wrists.build_worn_icon(default_layer = GLOVES_LAYER, default_icon_file = species_human.wrists.worn_icon)
 #endif
-// SOLARIUM EDIT END
 	if(HAS_TRAIT(species_human, TRAIT_NO_UNDERWEAR))
 		if(length(standing))
 			species_human.overlays_standing[BODY_LAYER] = standing
 			species_human.apply_overlay(BODY_LAYER)
 		return
+// SOLARIUM EDIT END
 
 	// Underwear, Undershirts & Socks
+	// SOLARIUM EDIT: standing is now initialized before the underwear check.
 	if(species_human.underwear)
 		var/datum/sprite_accessory/underwear/underwear = SSaccessories.underwear_list[species_human.underwear]
 		var/mutable_appearance/underwear_overlay
